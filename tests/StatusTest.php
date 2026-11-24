@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Youvision\ThinkResponse\Tests;
+namespace Initearth\ThinkResponse\Tests;
 
 use PHPUnit\Framework\TestCase;
 use think\facade\Lang;
-use Youvision\ThinkResponse\Support\Status;
-use youvision\enum\think\support\enums\HttpStatusCode;
+use Initearth\ThinkResponse\Support\Status;
+use Initearth\enum\think\support\enums\HttpStatusCode;
 
 final class StatusTest extends TestCase
 {

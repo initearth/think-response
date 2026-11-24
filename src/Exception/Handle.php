@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Youvision\ThinkResponse\Exception;
+namespace Initearth\ThinkResponse\Exception;
 
 use think\db\exception\DataNotFoundException;
 use think\db\exception\ModelNotFoundException;
@@ -13,9 +13,9 @@ use think\exception\ValidateException;
 use think\Request;
 use think\Response as ThinkResponse;
 use Throwable;
-use Youvision\ThinkResponse\Response;
-use Youvision\ThinkResponse\Support\Status;
-use youvision\enum\think\support\enums\HttpStatusCode;
+use Initearth\ThinkResponse\Response;
+use Initearth\ThinkResponse\Support\Status;
+use Initearth\enum\think\support\enums\HttpStatusCode;
 
 class Handle extends BaseHandle
 {

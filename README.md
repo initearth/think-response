@@ -10,7 +10,7 @@
 - 支持模型、集合、数组、分页数据
 - 支持字段隐藏、字段别名（例如 `message` 改为 `msg`、分页内层 `data.data` 改为 `data.list`）
 - 支持业务码多语言消息
-- 基于 `youvision/think-enum` 的 `HttpStatusCode` 枚举管理 HTTP 状态码，支持语言包覆盖状态描述
+- 基于 `initearth/think-enum` 的 `HttpStatusCode` 枚举管理 HTTP 状态码，支持语言包覆盖状态描述
 - 内置统一异常处理，可自动接管 ThinkPHP 默认异常处理器
 - 兼容 ThinkPHP 8 的 Facade 与服务自动发现
 
@@ -18,12 +18,12 @@
 
 - PHP >= 8.1
 - ThinkPHP 8
-- youvision/think-enum ^1.0（安装时自动引入）
+- initearth/think-enum ^1.0（安装时自动引入）
 
 ## 安装
 
 ```bash
-composer require youvision/think-response
+composer require initearth/think-response
 ```
 
 发布配置文件（可选）：
@@ -35,7 +35,7 @@ php think vendor:publish
 ## 快速开始
 
 ```php
-use Youvision\ThinkResponse\Facade\Response;
+use Initearth\ThinkResponse\Facade\Response;
 
 class UserController
 {
@@ -215,12 +215,12 @@ return Response::localize(200101);
 
 ### HTTP 状态码描述
 
-HTTP 状态码由 `youvision/think-enum` 的 `youvision\enum\think\support\enums\HttpStatusCode` 枚举统一校验。内置中文描述优先；未内置的状态码（如 `402`、`418`）可以在应用语言包中补充，键名为「枚举类名（小写）+ 状态码」：
+HTTP 状态码由 `initearth/think-enum` 的 `Initearth\enum\think\support\enums\HttpStatusCode` 枚举统一校验。内置中文描述优先；未内置的状态码（如 `402`、`418`）可以在应用语言包中补充，键名为「枚举类名（小写）+ 状态码」：
 
 ```php
 // app/lang/zh-cn.php（需 config/lang.php 开启 allow_group）
 return [
-    'youvision\enum\think\support\enums\httpstatuscode' => [
+    'Initearth\enum\think\support\enums\httpstatuscode' => [
         402 => '需要付款',
         418 => '我是茶壶',
     ],
@@ -250,7 +250,7 @@ return [
 ```php
 namespace app;
 
-use Youvision\ThinkResponse\Exception\Handle as ResponseHandle;
+use Initearth\ThinkResponse\Exception\Handle as ResponseHandle;
 
 class ExceptionHandle extends ResponseHandle
 {

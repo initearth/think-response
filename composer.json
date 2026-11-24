@@ -1,5 +1,5 @@
 {
-  "name": "youvision/think-response",
+  "name": "initearth/think-response",
   "authors": [
     {
       "name": "initearth",
@@ -23,14 +23,14 @@
     "php": ">=8.1",
     "ext-json": "*",
     "topthink/framework": "^8.0",
-    "youvision/think-enum": "^1.0"
+    "initearth/think-enum": "^1.0"
   },
   "require-dev": {
     "phpunit/phpunit": "^10.5"
   },
   "autoload": {
     "psr-4": {
-      "Youvision\\ThinkResponse\\": "src/"
+      "Initearth\\ThinkResponse\\": "src/"
     },
     "files": [
       "src/helper.php"
@@ -38,13 +38,13 @@
   },
   "autoload-dev": {
     "psr-4": {
-      "Youvision\\ThinkResponse\\Tests\\": "tests/"
+      "Initearth\\ThinkResponse\\Tests\\": "tests/"
     }
   },
   "extra": {
     "think": {
       "services": [
-        "Youvision\\ThinkResponse\\Service"
+        "Initearth\\ThinkResponse\\Service"
       ],
       "config": {
         "response": "config/response.php"

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Youvision\ThinkResponse\Facade;
+namespace Initearth\ThinkResponse\Facade;
 
 use think\Facade;
-use Youvision\ThinkResponse\Response as ResponseService;
+use Initearth\ThinkResponse\Response as ResponseService;
 
 /**
  * @method static \think\Response success($data = null, string $message = '', int $code = 200, array $headers = [], array $options = [])
@@ -22,7 +22,7 @@ use Youvision\ThinkResponse\Response as ResponseService;
  * @method static \think\Response errorMethodNotAllowed(string $message = '', $errors = null, array $headers = [])
  * @method static \think\Response errorInternal(string $message = '', $errors = null, array $headers = [])
  *
- * @see \Youvision\ThinkResponse\Response
+ * @see \Initearth\ThinkResponse\Response
  */
 class Response extends Facade
 {

@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Youvision\ThinkResponse;
+namespace Initearth\ThinkResponse;
 
 use think\exception\Handle as ThinkHandle;
 use think\Service as BaseService;
-use Youvision\ThinkResponse\Contracts\Formatter as FormatterContract;
-use Youvision\ThinkResponse\Exception\Handle;
-use Youvision\ThinkResponse\Support\Formatter;
+use Initearth\ThinkResponse\Contracts\Formatter as FormatterContract;
+use Initearth\ThinkResponse\Exception\Handle;
+use Initearth\ThinkResponse\Support\Formatter;
 
 class Service extends BaseService
 {

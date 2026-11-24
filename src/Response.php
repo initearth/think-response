@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Youvision\ThinkResponse;
+namespace Initearth\ThinkResponse;
 
 use think\Response as ThinkResponse;
-use Youvision\ThinkResponse\Contracts\Formatter;
-use youvision\enum\think\support\enums\HttpStatusCode;
+use Initearth\ThinkResponse\Contracts\Formatter;
+use Initearth\enum\think\support\enums\HttpStatusCode;
 
 class Response
 {

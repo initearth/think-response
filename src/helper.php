@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use think\Response as ThinkResponse;
-use Youvision\ThinkResponse\Response;
+use Initearth\ThinkResponse\Response;
 
 if (!function_exists('json_success')) {
     function json_success($data = null, string $message = '', int $code = 200, array $headers = [], array $options = []): ThinkResponse

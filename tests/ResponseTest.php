@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Youvision\ThinkResponse\Tests;
+namespace Initearth\ThinkResponse\Tests;
 
 use PHPUnit\Framework\TestCase;
 use think\Response as ThinkResponse;
-use Youvision\ThinkResponse\Contracts\Formatter;
-use Youvision\ThinkResponse\Response;
+use Initearth\ThinkResponse\Contracts\Formatter;
+use Initearth\ThinkResponse\Response;
 
 final class ResponseTest extends TestCase
 {

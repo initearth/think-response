@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Youvision\ThinkResponse\Contracts;
+namespace Initearth\ThinkResponse\Contracts;
 
 use think\Paginator;
 use think\Response as ThinkResponse;

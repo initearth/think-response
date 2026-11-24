@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Youvision\ThinkResponse\Tests\Support;
+namespace Initearth\ThinkResponse\Tests\Support;
 
 use PHPUnit\Framework\TestCase;
 use think\facade\Lang;
 use think\Paginator;
-use Youvision\ThinkResponse\Support\Formatter;
+use Initearth\ThinkResponse\Support\Formatter;
 
 final class FormatterTest extends TestCase
 {

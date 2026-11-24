@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Youvision\ThinkResponse\Support;
+namespace Initearth\ThinkResponse\Support;
 
 use think\contract\Arrayable;
 use think\facade\Lang;
@@ -10,8 +10,8 @@ use think\helper\Arr;
 use think\Paginator;
 use think\Response as ThinkResponse;
 use Throwable;
-use Youvision\ThinkResponse\Contracts\Formatter as FormatterContract;
-use youvision\enum\think\support\enums\HttpStatusCode;
+use Initearth\ThinkResponse\Contracts\Formatter as FormatterContract;
+use Initearth\enum\think\support\enums\HttpStatusCode;
 
 class Formatter implements FormatterContract
 {

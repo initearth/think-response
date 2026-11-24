@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Youvision\ThinkResponse\Support;
+namespace Initearth\ThinkResponse\Support;
 
 use think\facade\Lang;
 use Throwable;
-use youvision\enum\think\support\enums\HttpStatusCode;
+use Initearth\enum\think\support\enums\HttpStatusCode;
 
 final class Status
 {
