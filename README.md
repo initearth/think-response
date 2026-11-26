@@ -13,6 +13,7 @@
 - 支持按业务码枚举类查找多语言消息
 - 基于 `initearth/think-enum` 的 `HttpStatusCode` 枚举管理 HTTP 状态码，支持语言包覆盖状态描述
 - 内置统一异常处理，可自动接管 ThinkPHP 默认异常处理器
+- 可选的 HTML 模板跳转：Ajax/JSON 仍返回统一结构，HTML 使用 think-view 模板
 - 兼容 ThinkPHP 8 的 Facade 与服务自动发现
 
 ## 环境
@@ -20,6 +21,7 @@
 - PHP >= 8.3
 - ThinkPHP 8
 - initearth/think-enum dev-main（本地 path 仓库）
+- topthink/think-view ^2.0
 
 ## 安装
 
@@ -133,8 +135,6 @@ return [
 ];
 ```
 
-本项目仍兼容旧格式：`response_200101`、`response.200101`、`枚举类名.200101`。
-
 ## 分页
 
 ```php
@@ -196,6 +196,68 @@ json_success($data, $message, $code);
 json_fail($message, $code, $errors);
 ```
 
+## HTML 模板跳转
+
+本包内置基于 `think-view` 的跳转模板。普通 HTML 请求渲染模板，Ajax/JSON 请求仍返回标准五字段 JSON。
+
+控制器中引入 trait：
+
+```php
+use Initearth\ThinkResponse\Concerns\WithJump;
+
+class BaseController
+{
+    use WithJump;
+}
+```
+
+使用：
+
+```php
+return $this->html('登录成功', $user, 200101, null, 'index/index', null, 2);
+return $this->html('登录失败', null, 500102, null, 'login/index');
+return $this->redirect('/admin/index/index');
+```
+
+也可通过 Facade 调用：
+
+```php
+use Initearth\ThinkResponse\Facade\Response;
+
+Response::html('登录成功', $user, 200101, null, 'index/index');
+Response::html('登录失败', null, 500102, null, 'login/index');
+Response::redirect('/admin/index/index');
+```
+
+模板变量：
+
+| 变量 | 说明 |
+| --- | --- |
+| `$status` | `success`、`error`、`fail` |
+| `$code` | 业务码，与 JSON 响应一致 |
+| `$message` | 已 HTML 转义的提示信息 |
+| `$data` | 原始数据 |
+| `$error` | 错误数据 |
+| `$meta.jump.url` | 已 HTML 转义的跳转地址 |
+| `$meta.jump.urlJson` | 已 JSON 编码的跳转地址，供 JS 使用 |
+| `$meta.jump.wait` | 等待秒数 |
+| `$meta.jump.back` | 是否返回上一页 |
+
+配置位于 `config/response.php` 的 `jump` 段：
+
+```php
+'jump' => [
+    'success_tmpl'          => null,
+    'error_tmpl'            => null,
+    'default_url'           => '/',
+    'allowed_referer_hosts' => [],
+    'wait'                  => 3,
+    'auto'                  => false,
+],
+```
+
+`success_tmpl` / `error_tmpl` 支持传入自定义 think-view 模板绝对路径；路径不存在时自动回退到内置模板。
+
 ## 字段配置
 
 在 `config/response.php` 中调整：
@@ -242,23 +304,14 @@ const SERVICE_LOGIN_ERROR      = 500102;
 3. `config/response.php` 的 `messages`
 4. 内置的 HTTP 状态码中文描述
 
-语言包 `app/lang/zh-cn.php` 或 `app/lang/zh-cn.response.php`：
+语言包使用 `think-enum` 的标准键名，位于 `app/lang/zh-cn/enums.php`（需要 `config/lang.php` 开启 `allow_group`）：
 
 ```php
-return [
-    'response_200101' => '注册成功',
-    'response_500102' => '登录失败',
-];
-```
+use App\Enums\ResponseCode;
 
-如果 `config/lang.php` 中开启了 `allow_group`，也可以使用分组写法：
-
-```php
 return [
-    'response' => [
-        '200101' => '注册成功',
-        '500102' => '登录失败',
-    ],
+    strtolower(ResponseCode::class . '.200101') => '注册成功',
+    strtolower(ResponseCode::class . '.500102') => '登录失败',
 ];
 ```
 
@@ -279,8 +332,6 @@ return [
     strtolower(HttpStatusCode::class . '.418') => '我是茶壶',
 ];
 ```
-
-也兼容旧键名 `strtolower(HttpStatusCode::class) . '.402'` 与 `HttpStatusCode::class . '.402'`。
 
 未配置语言包时使用 `config/response.php` 的 `default_message` 兜底。
 

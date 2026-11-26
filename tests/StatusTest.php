@@ -30,17 +30,9 @@ final class StatusTest extends TestCase
         self::assertSame('服务器内部错误', Status::message(500));
     }
 
-    public function testMessageFromLanguagePack(): void
-    {
-        $key = strtolower(HttpStatusCode::class) . '.402';
-        Lang::$messages[$key] = '需要付款';
-
-        self::assertSame('需要付款', Status::message(402, 'fallback'));
-    }
-
     public function testMessageFromEnumDescription(): void
     {
-        $key = strtolower('response.' . HttpStatusCode::class . '.402');
+        $key = strtolower('enums.' . HttpStatusCode::class . '.402');
         Lang::$messages[$key] = '需要付款';
 
         self::assertSame('需要付款', Status::message(402, 'fallback'));
@@ -48,7 +40,7 @@ final class StatusTest extends TestCase
 
     public function testMessageLoadsLanguagePackOnDemand(): void
     {
-        $key = strtolower(HttpStatusCode::class) . '.402';
+        $key = strtolower('enums.' . HttpStatusCode::class . '.402');
         Lang::$source[$key] = '需要付款';
         self::assertFalse(Lang::has($key), '语言项尚未加载');
 
@@ -81,13 +73,6 @@ final class StatusTest extends TestCase
         self::assertSame('success', Status::businessStatus(200101));
         self::assertSame('error', Status::businessStatus(404001));
         self::assertSame('fail', Status::businessStatus(500102));
-    }
-
-    public function testUppercaseLanguageKeyStillWorks(): void
-    {
-        Lang::$messages[HttpStatusCode::class . '.402'] = '需要付款';
-
-        self::assertSame('需要付款', Status::message(402, 'fallback'));
     }
 
     public function testStatusEnum(): void

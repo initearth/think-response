@@ -53,7 +53,6 @@ final class FormatterTest extends TestCase
 
     public function testExplicitMessageTakesPriority(): void
     {
-        Lang::$messages['response_200101'] = '语言包消息';
         $formatter = new Formatter([
             'messages'        => [200101 => '配置消息'],
             'default_message' => ['success' => '默认消息'],
@@ -66,8 +65,9 @@ final class FormatterTest extends TestCase
 
     public function testLangMessageTakesPriorityOverConfig(): void
     {
-        Lang::$messages['response_200101'] = '语言包消息';
+        Lang::$messages[strtolower('enums.' . FormatterTestCode::class . '.200101')] = '语言包消息';
         $formatter = new Formatter([
+            'enum'            => FormatterTestCode::class,
             'messages'        => [200101 => '配置消息'],
             'default_message' => ['success' => '默认消息'],
         ]);
@@ -77,22 +77,13 @@ final class FormatterTest extends TestCase
         self::assertSame('语言包消息', $result['message']);
     }
 
-    public function testGroupedLangMessage(): void
-    {
-        Lang::$messages['response.200101'] = '分组语言包消息';
-        $formatter = new Formatter();
-
-        $result = $formatter->format(null, '', 200101);
-
-        self::assertSame('分组语言包消息', $result['message']);
-    }
-
     public function testLangMessageLoadsOnDemand(): void
     {
-        Lang::$source['response_200101'] = '按需加载消息';
-        self::assertFalse(Lang::has('response_200101'), '语言项尚未加载');
+        $key = strtolower('enums.' . FormatterTestCode::class . '.200101');
+        Lang::$source[$key] = '按需加载消息';
+        self::assertFalse(Lang::has($key), '语言项尚未加载');
 
-        $formatter = new Formatter();
+        $formatter = new Formatter(['enum' => FormatterTestCode::class]);
         $result = $formatter->format(null, '', 200101);
 
         self::assertSame('按需加载消息', $result['message']);
@@ -101,7 +92,6 @@ final class FormatterTest extends TestCase
     public function testConfigMessageTakesPriorityOverStatus(): void
     {
         $formatter = new Formatter([
-            'lang'            => '',
             'messages'        => [200101 => '配置消息'],
             'default_message' => ['success' => '默认消息'],
         ]);
@@ -114,7 +104,6 @@ final class FormatterTest extends TestCase
     public function testDefaultMessageFallback(): void
     {
         $formatter = new Formatter([
-            'lang'            => '',
             'messages'        => [],
             'default_message' => ['success' => '成功兜底', 'fail' => '失败兜底'],
         ]);

@@ -16,7 +16,7 @@ return [
     | 业务码枚举与语言包
     |--------------------------------------------------------------------------
     | enum       ：应用业务码枚举类，需为 BackedEnum，例如 App\Enums\ResponseCode::class
-    | locale     ：按枚举类查找消息时的语言分组名
+    | locale     ：think-enum 语言包分组名，键名为 strtolower(locale . '.' . enumClass . '.' . value)
     | strict_code：非法业务码是否直接抛出 InvalidArgumentException
     */
     'enum'        => null,
@@ -75,23 +75,6 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | 语言包名称
-    |--------------------------------------------------------------------------
-    | ThinkPHP 8 的应用语言包位于 app/lang/{langSet}.php 或 app/lang/{langSet}.response.php
-    |
-    | 平面书写（推荐，无需修改 lang 配置）：
-    | app/lang/zh-cn.php 返回 ['response_200101' => '注册成功']
-    |
-    | 分组书写（需要 config/lang.php 中 allow_group 为 true）：
-    | app/lang/zh-cn.php 返回 ['response' => ['200101' => '注册成功']]
-    |
-    | 也可以直接使用业务码作为键名，例如 200101 => '注册成功'
-    | 设为空字符串表示不读取语言包
-    */
-    'lang' => 'response',
-
-    /*
-    |--------------------------------------------------------------------------
     | 默认消息
     |--------------------------------------------------------------------------
     | 业务码和 HTTP 状态码都找不到对应消息时使用
@@ -140,5 +123,24 @@ return [
                 'expose'  => false,
             ],
         ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | HTML 模板跳转
+    |--------------------------------------------------------------------------
+    | success_tmpl / error_tmpl：自定义 think-view 模板绝对路径，为空或文件不存在时使用内置模板
+    | default_url：success() 未指定地址且 Referer 不可用时的回退地址，留空表示不跳转
+    | allowed_referer_hosts：允许的外部 Referer 域名，默认只接受同源
+    | wait：默认等待秒数
+    | auto：保留项，当前版本仅通过 Response::html() / Response::redirect() 显式启用
+    */
+    'jump' => [
+        'success_tmpl'          => null,
+        'error_tmpl'            => null,
+        'default_url'           => '/',
+        'allowed_referer_hosts' => [],
+        'wait'                  => 3,
+        'auto'                  => false,
     ],
 ];

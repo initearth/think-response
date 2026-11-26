@@ -21,6 +21,8 @@ use think\Facade;
  * @method static \think\Response errorNotFound(string $message = '', mixed $errors = null, array $headers = [], array $options = [])
  * @method static \think\Response errorMethodNotAllowed(string $message = '', mixed $errors = null, array $headers = [], array $options = [])
  * @method static \think\Response errorInternal(string $message = '', mixed $errors = null, array $headers = [], array $options = [])
+ * @method static never html(string $message = '', mixed $data = null, \BackedEnum|int $code = 200, mixed $errors = null, ?string $url = null, ?bool $back = null, int $wait = 3, array $headers = [], array $options = [])
+ * @method static never redirect(string $url, int $code = 302, array $with = [], bool $safe = true)
  *
  * @see \Initearth\ThinkResponse\Response
  */

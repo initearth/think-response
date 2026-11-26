@@ -119,7 +119,8 @@ final class ResponseCode
         $key = strtolower($locale . '.' . $case::class . '.' . $case->value);
 
         try {
-            if (!Lang::has($key)) {
+            $message = Lang::get($key);
+            if ($message === '' || $message === $key) {
                 return null;
             }
 

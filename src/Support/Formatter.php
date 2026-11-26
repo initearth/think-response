@@ -9,7 +9,6 @@ use Initearth\enum\think\support\enums\HttpStatusCode;
 use Initearth\ThinkResponse\Contracts\Formatter as FormatterContract;
 use InvalidArgumentException;
 use think\contract\Arrayable;
-use think\facade\Lang;
 use think\helper\Arr;
 use think\Paginator;
 use think\Response as ThinkResponse;
@@ -26,7 +25,6 @@ class Formatter implements FormatterContract
         'locale'          => 'enums',
         'paginate_key'    => 'data',
         'messages'        => [],
-        'lang'            => 'response',
         'strict_code'     => false,
         'default_message' => [
             'success' => '操作成功',
@@ -162,55 +160,22 @@ class Formatter implements FormatterContract
 
     protected function langMessage(int $code): ?string
     {
-        $cacheKey = implode('|', [
-            $code,
-            (string) ($this->config['lang'] ?? ''),
-            (string) ($this->config['enum'] ?? ''),
-            (string) ($this->config['locale'] ?? ''),
-        ]);
+        $enum = trim((string) ($this->config['enum'] ?? ''));
+        if ($enum === '' || !enum_exists($enum) || !is_subclass_of($enum, BackedEnum::class)) {
+            return null;
+        }
+
+        $locale   = trim((string) ($this->config['locale'] ?? ''));
+        $cacheKey = implode('|', [$code, $enum, $locale]);
 
         if (array_key_exists($cacheKey, $this->messageCache)) {
             return $this->messageCache[$cacheKey];
         }
 
-        $keys = [(string) $code];
+        $case    = ResponseCode::case($enum, $code);
+        $message = $case === null ? null : ResponseCode::description($case, $locale);
 
-        $enum = trim((string) ($this->config['enum'] ?? ''));
-        if ($enum !== '' && enum_exists($enum) && is_subclass_of($enum, BackedEnum::class)) {
-            $locale = trim((string) ($this->config['locale'] ?? ''));
-
-            $case = ResponseCode::case($enum, $code);
-            if ($case !== null) {
-                $message = ResponseCode::description($case, $locale);
-                if ($message !== null) {
-                    return $this->messageCache[$cacheKey] = $message;
-                }
-            }
-
-            $enumKeys = $locale !== ''
-                ? [$locale . '.' . $enum . '.' . $code, $enum . '.' . $code]
-                : [$enum . '.' . $code];
-
-            $enumKeys[] = strtolower(($locale !== '' ? $locale . '.' : '') . $enum . '.' . $code);
-            $keys = [...$enumKeys, ...$keys];
-        }
-
-        $lang = trim((string) ($this->config['lang'] ?? ''));
-        if ($lang !== '') {
-            $keys = [$lang . '.' . $code, $lang . '_' . $code, ...$keys];
-        }
-
-        foreach ($keys as $key) {
-            try {
-                $message = Lang::get($key);
-                if ($message !== '' && $message !== $key) {
-                    return $this->messageCache[$cacheKey] = $message;
-                }
-            } catch (Throwable) {
-            }
-        }
-
-        return $this->messageCache[$cacheKey] = null;
+        return $this->messageCache[$cacheKey] = $message;
     }
 
     protected function formatData(mixed $data): mixed

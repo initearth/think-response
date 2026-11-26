@@ -6,8 +6,6 @@ namespace Initearth\ThinkResponse\Support;
 
 use Initearth\enum\think\support\enums\HttpStatusCode;
 use Initearth\ThinkResponse\Enums\ResponseStatus;
-use think\facade\Lang;
-use Throwable;
 
 final class Status
 {
@@ -47,26 +45,9 @@ final class Status
 
         $status = HttpStatusCode::tryFrom($code);
         if ($status !== null) {
-            $keys = [
-                strtolower(HttpStatusCode::class) . '.' . $code,
-                HttpStatusCode::class . '.' . $code,
-            ];
-
-            foreach ($keys as $key) {
-                try {
-                    $message = Lang::get($key);
-                    if ($message !== '' && $message !== $key) {
-                        return $message;
-                    }
-                } catch (Throwable) {
-                }
-            }
-
-            foreach (['response', 'enums'] as $group) {
-                $message = ResponseCode::description($status, $group);
-                if ($message !== null) {
-                    return $message;
-                }
+            $message = ResponseCode::description($status, 'enums');
+            if ($message !== null) {
+                return $message;
             }
         }
 
