@@ -34,11 +34,12 @@ final class JumpRendererTest extends TestCase
             ->with(
                 self::stringContains('dispatch_jump.html'),
                 self::callback(function (array $vars): bool {
-                    self::assertSame('success', $vars['status']);
-                    self::assertSame(200101, $vars['code']);
-                    self::assertSame('&lt;b&gt;ok&lt;/b&gt;', $vars['message']);
-                    self::assertSame(['id' => 1], $vars['data']);
-                    self::assertEquals((object) [], $vars['error']);
+                    self::assertSame(['response', 'meta'], array_keys($vars));
+                    self::assertSame('success', $vars['response']['status']);
+                    self::assertSame(200101, $vars['response']['code']);
+                    self::assertSame('&lt;b&gt;ok&lt;/b&gt;', $vars['response']['message']);
+                    self::assertSame(['id' => 1], $vars['response']['data']);
+                    self::assertEquals((object) [], $vars['response']['error']);
                     self::assertSame('https://example.com/?a=1&amp;b=2', $vars['meta']['jump']['url']);
                     self::assertStringContainsString('\\u0026', $vars['meta']['jump']['urlJson']);
                     self::assertSame(5, $vars['meta']['jump']['wait']);

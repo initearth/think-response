@@ -6,6 +6,7 @@
 
 - 固定响应字段：`status`、`code`、`message`、`data`、`error`
 - 成功、失败、异常响应格式统一
+- 支持 `Response::json()` 返回原始 JSON，不套用统一结构
 - `code` 支持 `int` 与 `BackedEnum` 业务码，非法码可配置降级或抛异常
 - 业务码自动映射 HTTP 状态码，支持严格模式与固定 200/500 模式
 - 支持模型、集合、数组、分页数据，分页包含 `total_pages` 与 `links`
@@ -13,14 +14,14 @@
 - 支持按业务码枚举类查找多语言消息
 - 基于 `initearth/think-enum` 的 `HttpStatusCode` 枚举管理 HTTP 状态码，支持语言包覆盖状态描述
 - 内置统一异常处理，可自动接管 ThinkPHP 默认异常处理器
-- 可选的 HTML 模板跳转：Ajax/JSON 仍返回统一结构，HTML 使用 think-view 模板
+- 内置 HTML 模板跳转：`Response::html()` / `Response::redirect()`，HTML 使用 think-view 并以 `response + meta` 数组渲染，Ajax/JSON 仍返回统一结构
 - 兼容 ThinkPHP 8 的 Facade 与服务自动发现
 
 ## 环境
 
 - PHP >= 8.3
 - ThinkPHP 8
-- initearth/think-enum dev-main（本地 path 仓库）
+- initearth/think-enum dev-main
 - topthink/think-view ^2.0
 
 ## 安装
@@ -34,6 +35,10 @@ composer require initearth/think-response
 ```bash
 php think vendor:publish
 ```
+
+该命令会发布 `config/response.php`，HTML 跳转配置也在该文件的 `jump` 段中，不会生成 `config/jump.php`。
+
+本地开发时，本项目通过 `../think-enum` 的 Composer path 仓库接入 `initearth/think-enum`；正式发布前请替换为稳定依赖来源。
 
 ## 快速开始
 
@@ -118,6 +123,13 @@ enum ResponseCode: int
 'strict_code' => false,
 ```
 
+说明：
+
+- `enum`：应用业务码枚举类，也可来自独立 Composer 包
+- `locale`：`think-enum` 语言包分组名
+- `strict_code`：非法业务码是否直接抛异常
+- 当前 HTTP 状态码仍由业务码前三位推导；`enum` 主要用于消息解析
+
 即可直接使用枚举：
 
 ```php
@@ -170,7 +182,37 @@ return Response::success(User::paginate(10));
 }
 ```
 
+### layui table 适配
+
+layui table 默认识别 `code/msg/count/data`。保持统一响应结构时，可在前端使用 `parseData` 转换：
+
+```js
+table.render({
+  elem: '#userTable',
+  url: '/users',
+  parseData: function (res) {
+    var pagination =
+      (res.data && res.data.meta && res.data.meta.pagination) || {};
+
+    return {
+      code: res.status === 'success' ? 0 : (res.code || 1),
+      msg: res.message || '',
+      count: pagination.total ?? pagination.count ?? 0,
+      data: (res.data && res.data.data) || []
+    };
+  }
+});
+```
+
+如果修改了 `paginate_key`，例如改为 `list`，请把 `res.data.data` 调整为 `res.data.list`。
+
 ## 常用方法
+
+`Response::json()` 返回原始数据，不套用 `status/code/message/data/error` 结构：
+
+```php
+Response::json($data, $code, $headers, $options);
+```
 
 ```php
 Response::success($data, $message, $code);
@@ -198,7 +240,7 @@ json_fail($message, $code, $errors);
 
 ## HTML 模板跳转
 
-本包内置基于 `think-view` 的跳转模板。普通 HTML 请求渲染模板，Ajax/JSON 请求仍返回标准五字段 JSON。
+本包内置基于 `think-view` 的跳转模板。普通 HTML 请求以 `response` 与 `meta` 两个数组渲染模板，Ajax/JSON 请求仍返回标准五字段 JSON。
 
 控制器中引入 trait：
 
@@ -214,8 +256,20 @@ class BaseController
 使用：
 
 ```php
-return $this->html('登录成功', $user, 200101, null, 'index/index', null, 2);
-return $this->html('登录失败', null, 500102, null, 'login/index');
+return $this->html([
+    'message' => '登录成功',
+    'data'    => $user,
+    'code'    => 200101,
+    'url'     => 'index/index',
+    'wait'    => 2,
+]);
+
+return $this->html([
+    'message' => '登录失败',
+    'code'    => 500102,
+    'url'     => 'login/index',
+]);
+
 return $this->redirect('/admin/index/index');
 ```
 
@@ -224,20 +278,37 @@ return $this->redirect('/admin/index/index');
 ```php
 use Initearth\ThinkResponse\Facade\Response;
 
-Response::html('登录成功', $user, 200101, null, 'index/index');
-Response::html('登录失败', null, 500102, null, 'login/index');
+Response::html([
+    'message' => '登录成功',
+    'data'    => $user,
+    'code'    => 200101,
+    'url'     => 'index/index',
+]);
+
+Response::html([
+    'message' => '登录失败',
+    'code'    => 500102,
+    'url'     => 'login/index',
+]);
+
 Response::redirect('/admin/index/index');
 ```
 
+`Response::html()` 接收一个数组配置。支持键：`message`、`data`、`code`、`errors`、`url`、`back`、`wait`、`headers`、`options`。
+
 模板变量：
+
+模板接收两个数组变量：`$response` 与 `$meta`。响应内容不是 JSON 字符串；`$meta.jump.urlJson` 仅是供 JS 使用的 URL 字面量。
 
 | 变量 | 说明 |
 | --- | --- |
-| `$status` | `success`、`error`、`fail` |
-| `$code` | 业务码，与 JSON 响应一致 |
-| `$message` | 已 HTML 转义的提示信息 |
-| `$data` | 原始数据 |
-| `$error` | 错误数据 |
+| `$response` | 标准响应数组 |
+| `$response.status` | `success`、`error`、`fail` |
+| `$response.code` | 业务码，与 JSON 响应一致 |
+| `$response.message` | 已 HTML 转义的提示信息 |
+| `$response.data` | 原始数据 |
+| `$response.error` | 错误数据 |
+| `$meta` | 跳转元信息数组 |
 | `$meta.jump.url` | 已 HTML 转义的跳转地址 |
 | `$meta.jump.urlJson` | 已 JSON 编码的跳转地址，供 JS 使用 |
 | `$meta.jump.wait` | 等待秒数 |
@@ -247,16 +318,39 @@ Response::redirect('/admin/index/index');
 
 ```php
 'jump' => [
+    // 成功跳转模板绝对路径；为空或文件不存在时使用内置模板
     'success_tmpl'          => null,
+    // 失败跳转模板绝对路径；为空或文件不存在时使用内置模板
     'error_tmpl'            => null,
+    // Response::html() 未指定 url 且 Referer 不可用时的回退地址
     'default_url'           => '/',
+    // 允许的外部 Referer 域名；默认只接受同源
     'allowed_referer_hosts' => [],
+    // 默认等待秒数
     'wait'                  => 3,
+    // 保留项；当前版本仅通过 Response::html() / Response::redirect() 显式启用
     'auto'                  => false,
 ],
 ```
 
-`success_tmpl` / `error_tmpl` 支持传入自定义 think-view 模板绝对路径；路径不存在时自动回退到内置模板。
+`success_tmpl` / `error_tmpl` 支持传入自定义 think-view 模板绝对路径；路径不存在时自动回退到内置模板。自定义模板请使用 `$response.*` 与 `$meta.jump.*` 读取变量，例如：
+
+```html
+<div class="message">{$response.message}</div>
+
+{if $meta.jump.back}
+<button type="button" onclick="history.back()">返回上一页</button>
+{elseif $meta.jump.url != ''}
+<a href="{$meta.jump.url}">立即跳转</a>
+<script>
+setTimeout(function () {
+    window.location.href = {$meta.jump.urlJson|raw};
+}, {$meta.jump.wait * 1000});
+</script>
+{/if}
+```
+
+`auto` 是保留项；当前版本仅通过 `Response::html()` / `Response::redirect()` 显式启用模板跳转，不会改变 `Response::success()` / `Response::fail()` 的默认行为。
 
 ## 字段配置
 
@@ -265,7 +359,6 @@ Response::redirect('/admin/index/index');
 ```php
 'fields' => [
     'message'   => ['show' => true, 'alias' => 'msg'],
-    'debug'     => ['show' => false],
     'data.data' => ['show' => true, 'alias' => 'data.list'],
 ],
 ```
@@ -288,7 +381,7 @@ Response::redirect('/admin/index/index');
 
 ## 业务码与消息
 
-业务码采用「HTTP 状态码前三位 + 三位业务编号」的形式：
+当前版本支持 3 位 HTTP 状态码和 6 位业务码，业务码采用「HTTP 状态码前三位 + 三位业务编号」的形式：
 
 ```php
 const SERVICE_REGISTER_SUCCESS = 200101;
@@ -296,6 +389,8 @@ const SERVICE_LOGIN_ERROR      = 500102;
 ```
 
 `200101` 的 HTTP 状态码为 `200`，`status` 为 `success`；`500102` 的 HTTP 状态码为 `500`，`status` 为 `fail`。
+
+当前版本不支持 `0` 作为成功码；`0` 会被视为非法码，默认降级为 `500`，开启 `strict_code` 时会抛异常。
 
 消息读取优先级：
 

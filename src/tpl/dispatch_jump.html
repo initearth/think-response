@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{$message}</title>
+    <title>{$response.message}</title>
     {if !$meta.jump.back && $meta.jump.url != '' && $meta.jump.wait > 0}
     <meta http-equiv="refresh" content="{$meta.jump.wait};url={$meta.jump.url}">
     {/if}
@@ -16,7 +16,7 @@
 </head>
 <body>
 <div class="jump-box">
-    <div class="jump-msg">{$message}</div>
+    <div class="jump-msg">{$response.message}</div>
     {if $meta.jump.back}
     <button class="jump-link" type="button" onclick="history.back()">返回上一页</button>
     <script>history.back();</script>

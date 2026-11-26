@@ -30,6 +30,18 @@ final class ResponseTest extends TestCase
         ));
     }
 
+    public function testJsonReturnsRawJson(): void
+    {
+        $response = (new Response($this->createStub(Formatter::class)))->json(
+            ['id' => 1],
+            201,
+            ['X-Test' => '1']
+        );
+
+        self::assertSame(201, $response->getCode());
+        self::assertSame('{"id":1}', $response->getContent());
+    }
+
     public function testFailDelegatesToFormatter(): void
     {
         $expected = $this->createStub(ThinkResponse::class);

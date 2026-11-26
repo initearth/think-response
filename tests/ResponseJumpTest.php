@@ -35,7 +35,11 @@ final class ResponseJumpTest extends TestCase
 
         $response = new Response($formatter, $renderer);
 
-        $exception = $this->catchJump(static fn () => $response->html('ok', ['id' => 1], 200));
+        $exception = $this->catchJump(static fn () => $response->html([
+            'message' => 'ok',
+            'data'    => ['id' => 1],
+            'code'    => 200,
+        ]));
 
         self::assertSame($jsonResponse, $exception->getResponse());
     }
@@ -65,7 +69,11 @@ final class ResponseJumpTest extends TestCase
         $response = new Response($formatter, $renderer);
 
         $exception = $this->catchJump(
-            static fn () => $response->html('参数错误', null, 422, $errors)
+            static fn () => $response->html([
+                'message' => '参数错误',
+                'code'    => 422,
+                'errors'  => $errors,
+            ])
         );
 
         self::assertSame($jsonResponse, $exception->getResponse());
@@ -95,7 +103,15 @@ final class ResponseJumpTest extends TestCase
         $response = new Response($formatter, $renderer);
 
         $exception = $this->catchJump(
-            static fn () => $response->html('登录成功', ['id' => 1], 200101, null, '/done', false, 5, ['X-Test' => '1'])
+            static fn () => $response->html([
+                'message' => '登录成功',
+                'data'    => ['id' => 1],
+                'code'    => 200101,
+                'url'     => '/done',
+                'back'    => false,
+                'wait'    => 5,
+                'headers' => ['X-Test' => '1'],
+            ])
         );
 
         self::assertSame($viewResponse, $exception->getResponse());

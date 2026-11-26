@@ -23,6 +23,13 @@ final readonly class Response
     ) {
     }
 
+    public function json(mixed $data = null, BackedEnum|int $code = HttpStatusCode::HTTP_OK->value, array $headers = [], array $options = []): ThinkResponse
+    {
+        return ThinkResponse::create($data, 'json', ResponseCode::httpStatus($code))
+            ->header($headers)
+            ->options($options);
+    }
+
     public function success(mixed $data = null, string $message = '', BackedEnum|int $code = HttpStatusCode::HTTP_OK->value, array $headers = [], array $options = []): ThinkResponse
     {
         return $this->formatter->success($data, $message, $code, $headers, $options);
@@ -88,17 +95,48 @@ final readonly class Response
         return $this->fail($message, HttpStatusCode::HTTP_INTERNAL_SERVER_ERROR->value, $errors, $headers, $options);
     }
 
-    public function html(
-        string $message = '',
-        mixed $data = null,
-        BackedEnum|int $code = HttpStatusCode::HTTP_OK->value,
-        mixed $errors = null,
-        ?string $url = null,
-        ?bool $back = null,
-        int $wait = 3,
-        array $headers = [],
-        array $options = []
-    ): never {
+    public function html(array $config = []): never
+    {
+        $allowed = ['message', 'data', 'code', 'errors', 'url', 'back', 'wait', 'headers', 'options'];
+        $unknown = array_diff(array_keys($config), $allowed);
+        if ($unknown !== []) {
+            throw new InvalidArgumentException(sprintf('Unknown html option(s): %s.', implode(', ', $unknown)));
+        }
+
+        $message = $config['message'] ?? '';
+        $data    = $config['data'] ?? null;
+        $code    = $config['code'] ?? HttpStatusCode::HTTP_OK->value;
+        $errors  = $config['errors'] ?? null;
+        $url     = $config['url'] ?? null;
+        $back    = $config['back'] ?? null;
+        $wait    = $config['wait'] ?? 3;
+        $headers = $config['headers'] ?? [];
+        $options = $config['options'] ?? [];
+
+        if (!is_string($message)) {
+            throw new InvalidArgumentException('html.message must be a string.');
+        }
+
+        if (!$code instanceof BackedEnum && !is_int($code)) {
+            throw new InvalidArgumentException('html.code must be a BackedEnum or int.');
+        }
+
+        if ($url !== null && !is_string($url)) {
+            throw new InvalidArgumentException('html.url must be a string or null.');
+        }
+
+        if ($back !== null && !is_bool($back)) {
+            throw new InvalidArgumentException('html.back must be a bool or null.');
+        }
+
+        if (!is_int($wait)) {
+            throw new InvalidArgumentException('html.wait must be an int.');
+        }
+
+        if (!is_array($headers) || !is_array($options)) {
+            throw new InvalidArgumentException('html.headers and html.options must be arrays.');
+        }
+
         $failed  = ResponseCode::status($code) !== ResponseStatus::Success;
         $payload = $this->formatter->format($data, $message, $code, $errors, $failed);
 

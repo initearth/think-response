@@ -170,12 +170,14 @@ class JumpRenderer implements JumpRendererContract
         }
 
         return [
-            'status'  => $status,
-            'code'    => $code,
-            'message' => htmlspecialchars((string) $message, self::HTML_ESCAPE_FLAGS, 'UTF-8'),
-            'data'    => $payload['data'] ?? null,
-            'error'   => $payload['error'] ?? (object) [],
-            'meta'    => [
+            'response' => [
+                'status'  => $status,
+                'code'    => $code,
+                'message' => htmlspecialchars((string) $message, self::HTML_ESCAPE_FLAGS, 'UTF-8'),
+                'data'    => $payload['data'] ?? null,
+                'error'   => $payload['error'] ?? (object) [],
+            ],
+            'meta'     => [
                 'jump' => [
                     'url'     => htmlspecialchars($url, self::HTML_ESCAPE_FLAGS, 'UTF-8'),
                     'urlJson' => $urlJson,

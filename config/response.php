@@ -130,17 +130,24 @@ return [
     | HTML 模板跳转
     |--------------------------------------------------------------------------
     | success_tmpl / error_tmpl：自定义 think-view 模板绝对路径，为空或文件不存在时使用内置模板
-    | default_url：success() 未指定地址且 Referer 不可用时的回退地址，留空表示不跳转
+    | 模板变量：response.* 为响应内容，meta.jump.* 为跳转元信息
+    | default_url：Response::html() 未指定地址且 Referer 不可用时的回退地址，留空表示不跳转
     | allowed_referer_hosts：允许的外部 Referer 域名，默认只接受同源
     | wait：默认等待秒数
     | auto：保留项，当前版本仅通过 Response::html() / Response::redirect() 显式启用
     */
     'jump' => [
+        // 成功跳转模板绝对路径；为空或文件不存在时使用内置模板
         'success_tmpl'          => null,
+        // 失败跳转模板绝对路径；为空或文件不存在时使用内置模板
         'error_tmpl'            => null,
+        // Response::html() 未指定 url 且 Referer 不可用时的回退地址
         'default_url'           => '/',
+        // 允许的外部 Referer 域名；默认只接受同源
         'allowed_referer_hosts' => [],
+        // 默认等待秒数
         'wait'                  => 3,
+        // 保留项；当前版本仅通过 Response::html() / Response::redirect() 显式启用
         'auto'                  => false,
     ],
 ];
