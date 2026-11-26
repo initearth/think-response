@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkResponse\Tests\Support;
 
+use Initearth\enum\think\support\traits\EnumEnhance;
+use Initearth\ThinkResponse\Support\Formatter;
+use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use think\facade\Lang;
 use think\Paginator;
-use Initearth\ThinkResponse\Support\Formatter;
 
 final class FormatterTest extends TestCase
 {
@@ -147,7 +149,7 @@ final class FormatterTest extends TestCase
 
     public function testNestedFieldAlias(): void
     {
-        $paginator = $this->createMock(Paginator::class);
+        $paginator = $this->createStub(Paginator::class);
         $paginator->method('items')->willReturn([['id' => 1]]);
         $paginator->method('count')->willReturn(1);
         $paginator->method('listRows')->willReturn(10);
@@ -170,7 +172,7 @@ final class FormatterTest extends TestCase
 
     public function testPaginate(): void
     {
-        $paginator = $this->createMock(Paginator::class);
+        $paginator = $this->createStub(Paginator::class);
         $paginator->method('items')->willReturn([['id' => 1]]);
         $paginator->method('count')->willReturn(1);
         $paginator->method('listRows')->willReturn(10);
@@ -183,13 +185,73 @@ final class FormatterTest extends TestCase
         $result = $formatter->format($paginator, '', 200);
 
         self::assertSame([['id' => 1]], $result['data']['data']);
-        self::assertSame([
-            'count'        => 1,
-            'per_page'     => 10,
-            'current_page' => 2,
-            'last_page'    => 3,
-            'total'        => 21,
-            'has_more'     => true,
-        ], $result['data']['meta']['pagination']);
+        self::assertSame(1, $result['data']['meta']['pagination']['count']);
+        self::assertSame(10, $result['data']['meta']['pagination']['per_page']);
+        self::assertSame(2, $result['data']['meta']['pagination']['current_page']);
+        self::assertSame(3, $result['data']['meta']['pagination']['last_page']);
+        self::assertSame(21, $result['data']['meta']['pagination']['total']);
+        self::assertSame(3, $result['data']['meta']['pagination']['total_pages']);
+        self::assertTrue($result['data']['meta']['pagination']['has_more']);
+        self::assertArrayHasKey('links', $result['data']['meta']['pagination']);
     }
+
+    public function testNoContentHasEmptyBody(): void
+    {
+        $response = (new Formatter())->success([], '', 204);
+
+        self::assertSame(204, $response->getCode());
+        self::assertSame('', $response->getContent());
+    }
+
+    public function testStringErrorIsNormalized(): void
+    {
+        $result = (new Formatter())->format(null, '', 500, 'boom', true);
+
+        self::assertSame(['message' => 'boom'], $result['error']);
+    }
+
+    public function testInvalidCodeFallsBackTo500(): void
+    {
+        $result = (new Formatter())->format(null, '', 999999);
+
+        self::assertSame(500, $result['code']);
+        self::assertSame('fail', $result['status']);
+    }
+
+    public function testStrictCodeThrows(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        (new Formatter(['strict_code' => true]))->format(null, '', 999999);
+    }
+
+    public function testDuplicateAliasThrows(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        new Formatter([
+            'fields' => [
+                'message' => ['show' => true, 'alias' => 'code'],
+                'code'    => ['show' => true, 'alias' => 'code'],
+            ],
+        ]);
+    }
+
+    public function testEnumBasedMessage(): void
+    {
+        Lang::$messages[strtolower('enums.' . FormatterTestCode::class . '.200101')] = '枚举消息';
+
+        $formatter = new Formatter(['enum' => FormatterTestCode::class]);
+        $result = $formatter->format(null, '', FormatterTestCode::LoginSuccess);
+
+        self::assertSame('枚举消息', $result['message']);
+        self::assertSame(200101, $result['code']);
+    }
+}
+
+enum FormatterTestCode: int
+{
+    use EnumEnhance;
+
+    case LoginSuccess = 200101;
 }

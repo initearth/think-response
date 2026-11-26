@@ -4,38 +4,62 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkResponse\Support;
 
+use BackedEnum;
+use Initearth\enum\think\support\enums\HttpStatusCode;
+use Initearth\ThinkResponse\Contracts\Formatter as FormatterContract;
+use InvalidArgumentException;
 use think\contract\Arrayable;
 use think\facade\Lang;
 use think\helper\Arr;
 use think\Paginator;
 use think\Response as ThinkResponse;
 use Throwable;
-use Initearth\ThinkResponse\Contracts\Formatter as FormatterContract;
-use Initearth\enum\think\support\enums\HttpStatusCode;
 
 class Formatter implements FormatterContract
 {
-    protected array $config;
+    private const int MAX_NORMALIZE_DEPTH = 64;
+
+    private const array DEFAULT_CONFIG = [
+        'error_code'      => false,
+        'enum'            => null,
+        'fields'          => [],
+        'locale'          => 'enums',
+        'paginate_key'    => 'data',
+        'messages'        => [],
+        'lang'            => 'response',
+        'strict_code'     => false,
+        'default_message' => [
+            'success' => '操作成功',
+            'fail'    => '操作失败',
+        ],
+    ];
+
+    protected readonly array $config;
+
+    private array $messageCache = [];
 
     public function __construct(array $config = [])
     {
-        $this->config = array_replace_recursive(static::defaultConfig(), $config);
+        $this->config = array_replace_recursive(self::DEFAULT_CONFIG, $config);
+        $this->validateConfig();
     }
 
-    public function success($data = null, string $message = '', int $code = 200, array $headers = [], array $options = []): ThinkResponse
+    public function success(mixed $data = null, string $message = '', BackedEnum|int $code = 200, array $headers = [], array $options = []): ThinkResponse
     {
         return $this->build($data, $message, $code, null, false, $headers, $options);
     }
 
-    public function fail(string $message = '', int $code = 500, $errors = null, array $headers = [], array $options = []): ThinkResponse
+    public function fail(string $message = '', BackedEnum|int $code = 500, mixed $errors = null, array $headers = [], array $options = []): ThinkResponse
     {
         return $this->build(null, $message, $code, $errors, true, $headers, $options);
     }
 
-    public function format($data = null, string $message = '', int $code = 200, $errors = null, bool $failed = false): array
+    public function format(mixed $data = null, string $message = '', BackedEnum|int $code = 200, mixed $errors = null, bool $failed = false): array
     {
+        $code = $this->normalizeCode($code);
+
         $payload = [
-            'status'  => Status::businessStatus($code),
+            'status'  => ResponseCode::status($code)->value,
             'code'    => $code,
             'message' => $this->resolveMessage($code, $message, $failed),
             'data'    => $this->formatData($data),
@@ -47,8 +71,9 @@ class Formatter implements FormatterContract
 
     public function paginate(Paginator $paginator): array
     {
-        $key   = (string) ($this->config['paginate_key'] ?? 'data');
-        $items = $this->normalize($paginator->items());
+        $key       = (string) ($this->config['paginate_key'] ?? 'data');
+        $items     = $this->normalize($paginator->items());
+        $lastPage  = $paginator->lastPage();
 
         return [
             $key   => $items ?? [],
@@ -57,37 +82,56 @@ class Formatter implements FormatterContract
                     'count'        => $paginator->count(),
                     'per_page'     => $paginator->listRows(),
                     'current_page' => $paginator->currentPage(),
-                    'last_page'    => $paginator->lastPage(),
+                    'last_page'    => $lastPage,
                     'total'        => $this->paginatorTotal($paginator),
+                    'total_pages'  => $lastPage,
                     'has_more'     => $paginator->hasMore(),
+                    'links'        => $this->paginationLinks($paginator),
                 ],
             ],
         ];
     }
 
-    protected function build($data, string $message, int $code, $errors, bool $failed, array $headers, array $options): ThinkResponse
+    protected function build(mixed $data, string $message, BackedEnum|int $code, mixed $errors, bool $failed, array $headers, array $options): ThinkResponse
     {
+        $code       = $this->normalizeCode($code);
+        $httpStatus = $this->httpStatus($code, $failed);
+
+        if (in_array($httpStatus, [
+            HttpStatusCode::HTTP_NO_CONTENT->value,
+            205,
+        ], true)) {
+            return ThinkResponse::create('', 'html', $httpStatus)
+                ->header($headers)
+                ->options($options);
+        }
+
         $payload = $this->format($data, $message, $code, $errors, $failed);
 
-        return ThinkResponse::create($payload, 'json', $this->httpStatus($code, $failed))
+        return ThinkResponse::create($payload, 'json', $httpStatus)
             ->header($headers)
             ->options($options);
+    }
+
+    protected function normalizeCode(BackedEnum|int $code): int
+    {
+        return ResponseCode::normalize($code, (bool) ($this->config['strict_code'] ?? false));
     }
 
     protected function httpStatus(int $code, bool $failed): int
     {
         if ($failed) {
-            $errorCode = (int) ($this->config['error_code'] ?? 0);
+            $errorCode = $this->config['error_code'] ?? false;
 
-            if (in_array($errorCode, [
+            if ($errorCode !== false && in_array((int) $errorCode, [
                 HttpStatusCode::HTTP_OK->value,
                 HttpStatusCode::HTTP_INTERNAL_SERVER_ERROR->value,
             ], true)) {
-                return $errorCode;
+                return (int) $errorCode;
             }
         }
 
-        return Status::httpPrefix($code);
+        return ResponseCode::httpStatus($code);
     }
 
     protected function resolveMessage(int $code, string $message, bool $failed): string
@@ -118,10 +162,40 @@ class Formatter implements FormatterContract
 
     protected function langMessage(int $code): ?string
     {
-        $lang = trim((string) ($this->config['lang'] ?? ''));
+        $cacheKey = implode('|', [
+            $code,
+            (string) ($this->config['lang'] ?? ''),
+            (string) ($this->config['enum'] ?? ''),
+            (string) ($this->config['locale'] ?? ''),
+        ]);
+
+        if (array_key_exists($cacheKey, $this->messageCache)) {
+            return $this->messageCache[$cacheKey];
+        }
 
         $keys = [(string) $code];
 
+        $enum = trim((string) ($this->config['enum'] ?? ''));
+        if ($enum !== '' && enum_exists($enum) && is_subclass_of($enum, BackedEnum::class)) {
+            $locale = trim((string) ($this->config['locale'] ?? ''));
+
+            $case = ResponseCode::case($enum, $code);
+            if ($case !== null) {
+                $message = ResponseCode::description($case, $locale);
+                if ($message !== null) {
+                    return $this->messageCache[$cacheKey] = $message;
+                }
+            }
+
+            $enumKeys = $locale !== ''
+                ? [$locale . '.' . $enum . '.' . $code, $enum . '.' . $code]
+                : [$enum . '.' . $code];
+
+            $enumKeys[] = strtolower(($locale !== '' ? $locale . '.' : '') . $enum . '.' . $code);
+            $keys = [...$enumKeys, ...$keys];
+        }
+
+        $lang = trim((string) ($this->config['lang'] ?? ''));
         if ($lang !== '') {
             $keys = [$lang . '.' . $code, $lang . '_' . $code, ...$keys];
         }
@@ -129,17 +203,17 @@ class Formatter implements FormatterContract
         foreach ($keys as $key) {
             try {
                 $message = Lang::get($key);
-                if (is_string($message) && $message !== '' && $message !== $key) {
-                    return $message;
+                if ($message !== '' && $message !== $key) {
+                    return $this->messageCache[$cacheKey] = $message;
                 }
             } catch (Throwable) {
             }
         }
 
-        return null;
+        return $this->messageCache[$cacheKey] = null;
     }
 
-    protected function formatData($data)
+    protected function formatData(mixed $data): mixed
     {
         if ($data instanceof Paginator) {
             return $this->paginate($data);
@@ -154,32 +228,40 @@ class Formatter implements FormatterContract
         return $data;
     }
 
-    protected function formatError($errors)
+    protected function formatError(mixed $errors): mixed
     {
         if ($errors === null || $errors === '' || $errors === []) {
             return (object) [];
         }
 
+        if (is_string($errors)) {
+            return ['message' => $errors];
+        }
+
         return $this->normalize($errors);
     }
 
-    protected function normalize($value)
+    protected function normalize(mixed $value, int $depth = 0): mixed
     {
+        if ($depth > self::MAX_NORMALIZE_DEPTH) {
+            throw new InvalidArgumentException('Maximum normalization depth exceeded.');
+        }
+
         if ($value instanceof Arrayable) {
-            return $this->normalize($value->toArray());
+            return $this->normalize($value->toArray(), $depth + 1);
         }
 
         if ($value instanceof \JsonSerializable) {
-            return $this->normalize($value->jsonSerialize());
+            return $this->normalize($value->jsonSerialize(), $depth + 1);
         }
 
         if (is_object($value) && method_exists($value, 'toArray')) {
-            return $this->normalize($value->toArray());
+            return $this->normalize($value->toArray(), $depth + 1);
         }
 
         if (is_array($value)) {
             foreach ($value as $key => $item) {
-                $value[$key] = $this->normalize($item);
+                $value[$key] = $this->normalize($item, $depth + 1);
             }
         }
 
@@ -193,6 +275,34 @@ class Formatter implements FormatterContract
         } catch (Throwable) {
             return null;
         }
+    }
+
+    protected function paginationLinks(Paginator $paginator): array
+    {
+        $current  = $paginator->currentPage();
+        $previous = null;
+        $next     = null;
+
+        try {
+            $urls = $paginator->getUrlRange(
+                max(1, $current - 1),
+                $current + 1
+            );
+
+            if ($current > 1) {
+                $previous = $urls[$current - 1] ?? null;
+            }
+
+            if ($paginator->hasMore()) {
+                $next = $urls[$current + 1] ?? null;
+            }
+        } catch (Throwable) {
+        }
+
+        return [
+            'previous' => $previous,
+            'next'     => $next,
+        ];
     }
 
     protected function applyFields(array $payload): array
@@ -241,16 +351,55 @@ class Formatter implements FormatterContract
 
     protected static function defaultConfig(): array
     {
-        return [
-            'error_code'      => false,
-            'fields'          => [],
-            'paginate_key'    => 'data',
-            'messages'        => [],
-            'lang'            => 'response',
-            'default_message' => [
-                'success' => '操作成功',
-                'fail'    => '操作失败',
-            ],
-        ];
+        return self::DEFAULT_CONFIG;
+    }
+
+    private function validateConfig(): void
+    {
+        $errorCode = $this->config['error_code'] ?? false;
+        if ($errorCode !== false && !in_array((int) $errorCode, [
+            HttpStatusCode::HTTP_OK->value,
+            HttpStatusCode::HTTP_INTERNAL_SERVER_ERROR->value,
+        ], true)) {
+            throw new InvalidArgumentException('response.error_code must be false, 200 or 500.');
+        }
+
+        $fields = (array) ($this->config['fields'] ?? []);
+        $aliases = [];
+
+        foreach ($fields as $field => $options) {
+            $options = is_array($options) ? $options : ['show' => (bool) $options];
+            if (!(bool) ($options['show'] ?? true)) {
+                continue;
+            }
+
+            $alias = (string) ($options['alias'] ?? $field);
+            if (isset($aliases[$alias])) {
+                throw new InvalidArgumentException(sprintf('Duplicate response field alias: %s', $alias));
+            }
+
+            $aliases[$alias] = $field;
+        }
+
+        foreach ($fields as $field => $options) {
+            if (!str_contains($field, '.')) {
+                continue;
+            }
+
+            $root = strstr($field, '.', true);
+            if (!is_string($root) || !isset($fields[$root])) {
+                continue;
+            }
+
+            $rootOptions = is_array($fields[$root]) ? $fields[$root] : ['show' => (bool) $fields[$root]];
+            $rootAlias   = (string) ($rootOptions['alias'] ?? $root);
+            if ($rootAlias !== $root) {
+                throw new InvalidArgumentException(sprintf(
+                    'Nested field %s must be rewritten with alias %s.',
+                    $field,
+                    $rootAlias
+                ));
+            }
+        }
     }
 }

@@ -13,6 +13,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | 业务码枚举与语言包
+    |--------------------------------------------------------------------------
+    | enum       ：应用业务码枚举类，需为 BackedEnum，例如 App\Enums\ResponseCode::class
+    | locale     ：按枚举类查找消息时的语言分组名
+    | strict_code：非法业务码是否直接抛出 InvalidArgumentException
+    */
+    'enum'        => null,
+    'locale'      => 'enums',
+    'strict_code' => false,
+
+    /*
+    |--------------------------------------------------------------------------
     | 响应字段
     |--------------------------------------------------------------------------
     | show  ：是否输出该字段
@@ -98,10 +110,13 @@ return [
     | always   ：是否所有请求都返回 JSON 异常响应
     |            false 时仅对期望 JSON 的请求生效（Accept 含 json、AJAX 或 JSON 请求体）
     | debug    ：是否在响应中显示异常原始消息，null 表示跟随 app.debug
-    | map      ：异常类 => [code, message, expose]
-    |            code   ：业务码，前三位同时决定 HTTP 状态码
-    |            message：对外显示的消息
-    |            expose ：是否显示异常自身的消息（默认 false）
+    | map      ：异常类 => [code, message, expose, error, headers, options]
+    |            code    ：业务码，前三位同时决定 HTTP 状态码
+    |            message ：对外显示的消息
+    |            expose  ：是否用异常自身消息覆盖 message（默认 false）
+    |            error   ：覆盖 error 字段
+    |            headers ：附加响应头
+    |            options ：传递给 ThinkResponse::options()
     */
     'exception' => [
         'enable'   => true,

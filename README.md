@@ -6,19 +6,20 @@
 
 - 固定响应字段：`status`、`code`、`message`、`data`、`error`
 - 成功、失败、异常响应格式统一
+- `code` 支持 `int` 与 `BackedEnum` 业务码，非法码可配置降级或抛异常
 - 业务码自动映射 HTTP 状态码，支持严格模式与固定 200/500 模式
-- 支持模型、集合、数组、分页数据
+- 支持模型、集合、数组、分页数据，分页包含 `total_pages` 与 `links`
 - 支持字段隐藏、字段别名（例如 `message` 改为 `msg`、分页内层 `data.data` 改为 `data.list`）
-- 支持业务码多语言消息
+- 支持按业务码枚举类查找多语言消息
 - 基于 `initearth/think-enum` 的 `HttpStatusCode` 枚举管理 HTTP 状态码，支持语言包覆盖状态描述
 - 内置统一异常处理，可自动接管 ThinkPHP 默认异常处理器
 - 兼容 ThinkPHP 8 的 Facade 与服务自动发现
 
 ## 环境
 
-- PHP >= 8.1
+- PHP >= 8.3
 - ThinkPHP 8
-- initearth/think-enum ^1.0（安装时自动引入）
+- initearth/think-enum dev-main（本地 path 仓库）
 
 ## 安装
 
@@ -87,6 +88,53 @@ return Response::fail('账户或密码错误', 401);
 }
 ```
 
+## 业务码枚举
+
+推荐在应用中集中定义业务码：
+
+```php
+namespace App\Enums;
+
+use Initearth\enum\think\support\traits\EnumEnhance;
+
+enum ResponseCode: int
+{
+    use EnumEnhance;
+
+    case LoginSuccess = 200101;
+    case LoginError   = 500102;
+}
+```
+
+`EnumEnhance` 来自 `initearth/think-enum`，提供 `fromValue()`、`description()`、`toArray()` 等能力。
+
+然后在 `config/response.php` 中注册：
+
+```php
+'enum'        => \App\Enums\ResponseCode::class,
+'locale'      => 'enums',
+'strict_code' => false,
+```
+
+即可直接使用枚举：
+
+```php
+Response::success($token, '登录成功', ResponseCode::LoginSuccess);
+Response::fail('', ResponseCode::LoginError);
+```
+
+语言包按 `think-enum` 的约定查找，键名为「分组名 + 枚举类名 + 枚举值」的小写形式：
+
+```php
+// app/lang/zh-cn/enums.php
+return [
+    strtolower(\App\Enums\ResponseCode::class . '.200101') => '登录成功',
+    strtolower(\App\Enums\ResponseCode::class . '.500102') => '登录失败',
+];
+```
+
+本项目仍兼容旧格式：`response_200101`、`response.200101`、`枚举类名.200101`。
+
 ## 分页
 
 ```php
@@ -109,7 +157,12 @@ return Response::success(User::paginate(10));
         "current_page": 1,
         "last_page": 3,
         "total": 21,
-        "has_more": true
+        "total_pages": 3,
+        "has_more": true,
+        "links": {
+          "previous": null,
+          "next": "/users?page=2"
+        }
       }
     }
   },
@@ -215,17 +268,19 @@ return Response::localize(200101);
 
 ### HTTP 状态码描述
 
-HTTP 状态码由 `initearth/think-enum` 的 `Initearth\enum\think\support\enums\HttpStatusCode` 枚举统一校验。内置中文描述优先；未内置的状态码（如 `402`、`418`）可以在应用语言包中补充，键名为「枚举类名（小写）+ 状态码」：
+HTTP 状态码由 `initearth/think-enum` 的 `Initearth\enum\think\support\enums\HttpStatusCode` 枚举统一校验。内置中文描述优先；未内置的状态码（如 `402`、`418`）可以通过 `think-enum` 的枚举描述机制补充：
 
 ```php
-// app/lang/zh-cn.php（需 config/lang.php 开启 allow_group）
+// app/lang/zh-cn/enums.php（需 config/lang.php 开启 allow_group）
+use Initearth\enum\think\support\enums\HttpStatusCode;
+
 return [
-    'Initearth\enum\think\support\enums\httpstatuscode' => [
-        402 => '需要付款',
-        418 => '我是茶壶',
-    ],
+    strtolower(HttpStatusCode::class . '.402') => '需要付款',
+    strtolower(HttpStatusCode::class . '.418') => '我是茶壶',
 ];
 ```
+
+也兼容旧键名 `strtolower(HttpStatusCode::class) . '.402'` 与 `HttpStatusCode::class . '.402'`。
 
 未配置语言包时使用 `config/response.php` 的 `default_message` 兜底。
 
@@ -281,10 +336,15 @@ class ExceptionHandle extends ResponseHandle
             'code'    => 400001,
             'message' => '业务处理失败',
             'expose'  => false,
+            'error'   => null,
+            'headers' => [],
+            'options' => [],
         ],
     ],
 ],
 ```
+
+`expose` 为 `true` 时，会使用异常自身消息覆盖 `message`。`error`、`headers`、`options` 分别用于覆盖响应错误字段、响应头和 `ThinkResponse::options()` 参数。
 
 表单验证异常响应：
 

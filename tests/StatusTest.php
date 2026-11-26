@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkResponse\Tests;
 
+use Initearth\enum\think\support\enums\HttpStatusCode;
+use Initearth\ThinkResponse\Support\Status;
 use PHPUnit\Framework\TestCase;
 use think\facade\Lang;
-use Initearth\ThinkResponse\Support\Status;
-use Initearth\enum\think\support\enums\HttpStatusCode;
 
 final class StatusTest extends TestCase
 {
@@ -32,7 +32,15 @@ final class StatusTest extends TestCase
 
     public function testMessageFromLanguagePack(): void
     {
-        $key = HttpStatusCode::class . '.402';
+        $key = strtolower(HttpStatusCode::class) . '.402';
+        Lang::$messages[$key] = '需要付款';
+
+        self::assertSame('需要付款', Status::message(402, 'fallback'));
+    }
+
+    public function testMessageFromEnumDescription(): void
+    {
+        $key = strtolower('response.' . HttpStatusCode::class . '.402');
         Lang::$messages[$key] = '需要付款';
 
         self::assertSame('需要付款', Status::message(402, 'fallback'));
@@ -40,7 +48,7 @@ final class StatusTest extends TestCase
 
     public function testMessageLoadsLanguagePackOnDemand(): void
     {
-        $key = HttpStatusCode::class . '.402';
+        $key = strtolower(HttpStatusCode::class) . '.402';
         Lang::$source[$key] = '需要付款';
         self::assertFalse(Lang::has($key), '语言项尚未加载');
 
@@ -73,5 +81,19 @@ final class StatusTest extends TestCase
         self::assertSame('success', Status::businessStatus(200101));
         self::assertSame('error', Status::businessStatus(404001));
         self::assertSame('fail', Status::businessStatus(500102));
+    }
+
+    public function testUppercaseLanguageKeyStillWorks(): void
+    {
+        Lang::$messages[HttpStatusCode::class . '.402'] = '需要付款';
+
+        self::assertSame('需要付款', Status::message(402, 'fallback'));
+    }
+
+    public function testStatusEnum(): void
+    {
+        self::assertSame('success', Status::status(200101)->value);
+        self::assertSame('error', Status::status(404001)->value);
+        self::assertSame('fail', Status::status(500102)->value);
     }
 }

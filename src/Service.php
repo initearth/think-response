@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkResponse;
 
-use think\exception\Handle as ThinkHandle;
-use think\Service as BaseService;
 use Initearth\ThinkResponse\Contracts\Formatter as FormatterContract;
 use Initearth\ThinkResponse\Exception\Handle;
 use Initearth\ThinkResponse\Support\Formatter;
+use think\exception\Handle as ThinkHandle;
+use think\Service as BaseService;
+use Throwable;
 
 class Service extends BaseService
 {
@@ -19,7 +20,7 @@ class Service extends BaseService
         });
 
         $this->app->bind(Response::class, function () {
-            return new Response($this->app->make(FormatterContract::class, [], true));
+            return new Response($this->app->make(FormatterContract::class));
         });
 
         $this->registerExceptionHandler();
@@ -33,11 +34,24 @@ class Service extends BaseService
             return;
         }
 
-        $override = (bool) ($config['override'] ?? false);
-
-        if ($override || !$this->app->bound(ThinkHandle::class)) {
+        if ((bool) ($config['override'] ?? false) || $this->shouldReplaceDefaultHandler()) {
             $this->app->bind(ThinkHandle::class, Handle::class);
             $this->app->delete(ThinkHandle::class);
+        }
+    }
+
+    protected function shouldReplaceDefaultHandler(): bool
+    {
+        if (!$this->app->bound(ThinkHandle::class)) {
+            return true;
+        }
+
+        try {
+            $handler = $this->app->make(ThinkHandle::class);
+
+            return $handler::class === ThinkHandle::class;
+        } catch (Throwable) {
+            return true;
         }
     }
 }

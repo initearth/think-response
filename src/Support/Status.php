@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkResponse\Support;
 
+use Initearth\enum\think\support\enums\HttpStatusCode;
+use Initearth\ThinkResponse\Enums\ResponseStatus;
 use think\facade\Lang;
 use Throwable;
-use Initearth\enum\think\support\enums\HttpStatusCode;
 
 final class Status
 {
-    public const MESSAGES = [
+    public const array MESSAGES = [
         100 => '继续',
         101 => '切换协议',
         200 => '操作成功',
@@ -44,14 +45,28 @@ final class Status
             return self::MESSAGES[$code];
         }
 
-        if (HttpStatusCode::tryFrom($code) !== null) {
-            $key = HttpStatusCode::class . '.' . $code;
-            try {
-                $message = Lang::get($key);
-                if (is_string($message) && $message !== '' && $message !== $key) {
+        $status = HttpStatusCode::tryFrom($code);
+        if ($status !== null) {
+            $keys = [
+                strtolower(HttpStatusCode::class) . '.' . $code,
+                HttpStatusCode::class . '.' . $code,
+            ];
+
+            foreach ($keys as $key) {
+                try {
+                    $message = Lang::get($key);
+                    if ($message !== '' && $message !== $key) {
+                        return $message;
+                    }
+                } catch (Throwable) {
+                }
+            }
+
+            foreach (['response', 'enums'] as $group) {
+                $message = ResponseCode::description($status, $group);
+                if ($message !== null) {
                     return $message;
                 }
-            } catch (Throwable) {
             }
         }
 
@@ -60,21 +75,16 @@ final class Status
 
     public static function httpPrefix(int $code): int
     {
-        $prefix = (int) substr((string) $code, 0, 3);
+        return ResponseCode::httpStatus($code);
+    }
 
-        return HttpStatusCode::tryFrom($prefix) !== null
-            ? $prefix
-            : HttpStatusCode::HTTP_INTERNAL_SERVER_ERROR->value;
+    public static function status(int $code): ResponseStatus
+    {
+        return ResponseCode::status($code);
     }
 
     public static function businessStatus(int $code): string
     {
-        $prefix = self::httpPrefix($code);
-
-        return match (true) {
-            $prefix >= HttpStatusCode::HTTP_BAD_REQUEST->value && $prefix < HttpStatusCode::HTTP_INTERNAL_SERVER_ERROR->value => 'error',
-            $prefix >= HttpStatusCode::HTTP_INTERNAL_SERVER_ERROR->value                                                  => 'fail',
-            default                                                                                                        => 'success',
-        };
+        return self::status($code)->value;
     }
 }

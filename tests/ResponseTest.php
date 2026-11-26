@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkResponse\Tests;
 
-use PHPUnit\Framework\TestCase;
-use think\Response as ThinkResponse;
 use Initearth\ThinkResponse\Contracts\Formatter;
 use Initearth\ThinkResponse\Response;
+use PHPUnit\Framework\TestCase;
+use think\Response as ThinkResponse;
 
 final class ResponseTest extends TestCase
 {
     public function testSuccessDelegatesToFormatter(): void
     {
-        $expected = $this->createMock(ThinkResponse::class);
+        $expected = $this->createStub(ThinkResponse::class);
         $formatter = $this->createMock(Formatter::class);
         $formatter->expects(self::once())
             ->method('success')
@@ -32,7 +32,7 @@ final class ResponseTest extends TestCase
 
     public function testFailDelegatesToFormatter(): void
     {
-        $expected = $this->createMock(ThinkResponse::class);
+        $expected = $this->createStub(ThinkResponse::class);
         $formatter = $this->createMock(Formatter::class);
         $formatter->expects(self::once())
             ->method('fail')
@@ -49,18 +49,18 @@ final class ResponseTest extends TestCase
         $formatter->expects(self::once())
             ->method('success')
             ->with(['id' => 1], '', 201, ['Location' => '/users/1'], [])
-            ->willReturn($this->createMock(ThinkResponse::class));
+            ->willReturn($this->createStub(ThinkResponse::class));
 
         (new Response($formatter))->created(['id' => 1], '', '/users/1');
     }
 
-    public function testCreatedOverridesExistingLocationHeader(): void
+    public function testExplicitLocationHeaderWins(): void
     {
         $formatter = $this->createMock(Formatter::class);
         $formatter->expects(self::once())
             ->method('success')
-            ->with(null, '', 201, ['Location' => '/ignored'], [])
-            ->willReturn($this->createMock(ThinkResponse::class));
+            ->with(null, '', 201, ['Location' => '/custom'], [])
+            ->willReturn($this->createStub(ThinkResponse::class));
 
         self::assertInstanceOf(
             ThinkResponse::class,
@@ -74,9 +74,20 @@ final class ResponseTest extends TestCase
         $formatter->expects(self::once())
             ->method('success')
             ->with([], '', 204, [], [])
-            ->willReturn($this->createMock(ThinkResponse::class));
+            ->willReturn($this->createStub(ThinkResponse::class));
 
         (new Response($formatter))->noContent();
+    }
+
+    public function testBackedEnumCodeIsDelegated(): void
+    {
+        $formatter = $this->createMock(Formatter::class);
+        $formatter->expects(self::once())
+            ->method('success')
+            ->with(null, '', TestResponseCode::LoginSuccess, [], [])
+            ->willReturn($this->createStub(ThinkResponse::class));
+
+        (new Response($formatter))->success(null, '', TestResponseCode::LoginSuccess);
     }
 
     public function testErrorHelpersUseExpectedCodes(): void
@@ -94,10 +105,15 @@ final class ResponseTest extends TestCase
             $formatter = $this->createMock(Formatter::class);
             $formatter->expects(self::once())
                 ->method('fail')
-                ->with('', $code, null, [])
-                ->willReturn($this->createMock(ThinkResponse::class));
+                ->with('', $code, null, [], [])
+                ->willReturn($this->createStub(ThinkResponse::class));
 
             (new Response($formatter))->{$method}();
         }
     }
+}
+
+enum TestResponseCode: int
+{
+    case LoginSuccess = 200101;
 }
