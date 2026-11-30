@@ -55,6 +55,7 @@ final readonly class Response
         return $this->success($data, $message, HttpStatusCode::HTTP_ACCEPTED->value, $this->locationHeader($location, $headers), $options);
     }
 
+    // 204 响应不包含正文；$message 仅为保持调用签名兼容而保留。
     public function noContent(string $message = '', array $headers = [], array $options = []): ThinkResponse
     {
         return $this->success([], $message, HttpStatusCode::HTTP_NO_CONTENT->value, $headers, $options);
@@ -137,10 +138,11 @@ final readonly class Response
             throw new InvalidArgumentException('html.headers and html.options must be arrays.');
         }
 
-        $failed  = ResponseCode::status($code) !== ResponseStatus::Success;
-        $payload = $this->formatter->format($data, $message, $code, $errors, $failed);
+        $status   = ResponseCode::status($code);
+        $failed   = $status !== ResponseStatus::Success;
+        $renderer = $this->jumpRenderer();
 
-        if (!$this->jumpRenderer()->isHtml()) {
+        if (!$renderer->isHtml()) {
             $response = $failed
                 ? $this->formatter->fail($message, $code, $errors, $headers, $options)
                 : $this->formatter->success($data, $message, $code, $headers, $options);
@@ -148,8 +150,11 @@ final readonly class Response
             throw new HttpResponseException($response);
         }
 
+        $payload           = $this->formatter->format($data, $message, $code, $errors, $failed);
+        $payload['status'] = $status->value;
+
         throw new HttpResponseException(
-            $this->jumpRenderer()->render($payload, $url, $back, $wait, $headers)
+            $renderer->render($payload, $url, $back, $wait, $headers)
         );
     }
 

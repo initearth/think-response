@@ -15,7 +15,8 @@ return [
     |--------------------------------------------------------------------------
     | 业务码枚举与语言包
     |--------------------------------------------------------------------------
-    | enum       ：应用业务码枚举类，需为 BackedEnum，例如 App\Enums\ResponseCode::class
+    | enum       ：业务码枚举类或枚举类数组，需为 BackedEnum，按顺序查找消息
+    |             例如 App\Enums\ResponseCode::class 或 [App\Enums\ResponseCode::class, JwtErrorCode::class]
     | locale     ：think-enum 语言包分组名，键名为 strtolower(locale . '.' . enumClass . '.' . value)
     | strict_code：非法业务码是否直接抛出 InvalidArgumentException
     */
@@ -133,6 +134,7 @@ return [
     | 模板变量：response.* 为响应内容，meta.jump.* 为跳转元信息
     | default_url：Response::html() 未指定地址且 Referer 不可用时的回退地址，留空表示不跳转
     | allowed_referer_hosts：允许的外部 Referer 域名，默认只接受同源
+    | allowed_redirect_hosts：允许显式跳转到的外部域名，为空时不限制
     | wait：默认等待秒数
     | auto：保留项，当前版本仅通过 Response::html() / Response::redirect() 显式启用
     */
@@ -145,6 +147,8 @@ return [
         'default_url'           => '/',
         // 允许的外部 Referer 域名；默认只接受同源
         'allowed_referer_hosts' => [],
+        // 允许显式跳转到的外部域名；为空时不限制，非空时始终允许相对地址与同源地址
+        'allowed_redirect_hosts' => [],
         // 默认等待秒数
         'wait'                  => 3,
         // 保留项；当前版本仅通过 Response::html() / Response::redirect() 显式启用

@@ -226,6 +226,24 @@ final class FormatterTest extends TestCase
         ]);
     }
 
+    public function testSwappedFieldAliasesKeepBothFields(): void
+    {
+        $formatter = new Formatter([
+            'fields' => [
+                'status'  => ['show' => true, 'alias' => 'code'],
+                'code'    => ['show' => true, 'alias' => 'status'],
+                'message' => ['show' => true, 'alias' => 'message'],
+            ],
+        ]);
+
+        $result = $formatter->format(['id' => 1], 'ok', 200);
+
+        self::assertSame('success', $result['code']);
+        self::assertSame(200, $result['status']);
+        self::assertSame('ok', $result['message']);
+        self::assertSame(['id' => 1], $result['data']);
+    }
+
     public function testEnumBasedMessage(): void
     {
         Lang::$messages[strtolower('enums.' . FormatterTestCode::class . '.200101')] = '枚举消息';
@@ -236,6 +254,36 @@ final class FormatterTest extends TestCase
         self::assertSame('枚举消息', $result['message']);
         self::assertSame(200101, $result['code']);
     }
+
+    public function testFindsMessageFromSecondEnum(): void
+    {
+        Lang::$messages[strtolower('enums.' . SecondaryFormatterTestCode::class . '.401006')] = '令牌需要刷新';
+
+        $formatter = new Formatter([
+            'enum' => [FormatterTestCode::class, SecondaryFormatterTestCode::class],
+        ]);
+
+        self::assertSame('令牌需要刷新', $formatter->format(null, '', 401006)['message']);
+    }
+
+    public function testFirstEnumWinsWhenCodeDuplicated(): void
+    {
+        Lang::$messages[strtolower('enums.' . FormatterTestCode::class . '.200101')] = '主枚举';
+        Lang::$messages[strtolower('enums.' . SecondaryFormatterTestCode::class . '.200101')] = '次枚举';
+
+        $formatter = new Formatter([
+            'enum' => [FormatterTestCode::class, SecondaryFormatterTestCode::class],
+        ]);
+
+        self::assertSame('主枚举', $formatter->format(null, '', 200101)['message']);
+    }
+
+    public function testInvalidEnumConfigThrows(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        new Formatter(['enum' => [\stdClass::class]]);
+    }
 }
 
 enum FormatterTestCode: int
@@ -243,4 +291,12 @@ enum FormatterTestCode: int
     use EnumEnhance;
 
     case LoginSuccess = 200101;
+}
+
+enum SecondaryFormatterTestCode: int
+{
+    use EnumEnhance;
+
+    case LoginSuccess = 200101;
+    case TokenNeedsRefresh = 401006;
 }

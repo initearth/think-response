@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Initearth\ThinkResponse\Exception;
 
 use Initearth\enum\think\support\enums\HttpStatusCode;
+use Initearth\ThinkResponse\Contracts\ResponsiveException;
 use Initearth\ThinkResponse\Response;
+use Initearth\ThinkResponse\Support\RequestNegotiation;
 use think\db\exception\DataNotFoundException;
 use think\db\exception\ModelNotFoundException;
 use think\exception\Handle as BaseHandle;
@@ -66,11 +68,7 @@ class Handle extends BaseHandle
             return true;
         }
 
-        if ($request->isJson() || $request->isAjax()) {
-            return true;
-        }
-
-        return str_contains(strtolower((string) $request->header('accept', '')), 'json');
+        return RequestNegotiation::wantsJson($request);
     }
 
     protected function renderJson(Throwable $e): ThinkResponse
@@ -90,7 +88,11 @@ class Handle extends BaseHandle
         $message = '';
         $expose  = false;
 
-        if ($e instanceof HttpException) {
+        if ($e instanceof ResponsiveException) {
+            $code    = $e->responseCode();
+            $message = $e->responseMessage() ?? '';
+            $expose  = false;
+        } elseif ($e instanceof HttpException) {
             $code    = $e->getStatusCode();
             $message = $e->getMessage();
             $expose  = true;

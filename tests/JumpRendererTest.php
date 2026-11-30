@@ -21,6 +21,7 @@ final class JumpRendererTest extends TestCase
 
         Container::setInstance(new Container());
 
+        Container::getInstance()->instance('lang', new \stdClass());
         Container::getInstance()->instance('request', new TestRequest());
         Container::getInstance()->instance(Cookie::class, $this->createStub(Cookie::class));
     }
@@ -86,6 +87,13 @@ final class JumpRendererTest extends TestCase
         self::assertFalse($renderer->isHtml());
     }
 
+    public function testHtmlDetectionHonorsAcceptHeader(): void
+    {
+        Container::getInstance()->instance('request', (new Request())->withHeader(['Accept' => 'application/json']));
+
+        self::assertFalse((new JumpRenderer())->isHtml());
+    }
+
     public function testUrlFilter(): void
     {
         $renderer = new class () extends JumpRenderer {
@@ -101,6 +109,28 @@ final class JumpRendererTest extends TestCase
         self::assertSame('', $renderer->filter('/\\evil.example'));
         self::assertSame('', $renderer->filter("/done\nSet-Cookie: x=1"));
         self::assertSame('/done', $renderer->filter('/done'));
+    }
+
+    public function testRedirectHostAllowlist(): void
+    {
+        $renderer = new class (['allowed_redirect_hosts' => ['good.example']]) extends JumpRenderer {
+            public function resolve(string $url): string
+            {
+                return $this->resolveUrl($url);
+            }
+        };
+
+        self::assertSame('/done', $renderer->resolve('/done'));
+        self::assertSame('https://example.com/done', $renderer->resolve('https://example.com/done'));
+        self::assertSame('https://good.example/done', $renderer->resolve('https://good.example/done'));
+        self::assertSame('', $renderer->resolve('https://evil.example/done'));
+    }
+
+    public function testUnsafeRedirectStillFiltersDangerousScheme(): void
+    {
+        $response = (new JumpRenderer())->redirect('javascript:alert(1)', 302, [], false);
+
+        self::assertSame('', $response->getHeader('Location'));
     }
 
     public function testMissingCustomTemplateFallsBackToDefault(): void

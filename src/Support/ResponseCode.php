@@ -144,7 +144,12 @@ final class ResponseCode
             }
         }
 
-        $case = $enumClass::{$caseName};
+        $constant = $enumClass . '::' . $caseName;
+        if (!defined($constant)) {
+            throw new InvalidArgumentException(sprintf('%s::%s is not a valid enum case.', $enumClass, $caseName));
+        }
+
+        $case = constant($constant);
         if (!$case instanceof BackedEnum) {
             throw new InvalidArgumentException(sprintf('%s::%s is not a backed enum case.', $enumClass, $caseName));
         }

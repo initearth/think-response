@@ -11,7 +11,6 @@ use Initearth\ThinkResponse\Support\Formatter;
 use Initearth\ThinkResponse\Support\JumpRenderer;
 use think\exception\Handle as ThinkHandle;
 use think\Service as BaseService;
-use Throwable;
 
 class Service extends BaseService
 {
@@ -55,12 +54,6 @@ class Service extends BaseService
             return true;
         }
 
-        try {
-            $handler = $this->app->make(ThinkHandle::class);
-
-            return $handler::class === ThinkHandle::class;
-        } catch (Throwable) {
-            return true;
-        }
+        return $this->app->getAlias(ThinkHandle::class) === ThinkHandle::class;
     }
 }

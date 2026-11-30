@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php: ['8.3', '8.4', '8.5']
+        php: ['8.4', '8.5']
 
     name: PHP ${{ matrix.php }}
 
@@ -21,11 +21,14 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
-          coverage: none
+          coverage: pcov
           tools: composer:v2
 
       - name: Validate composer.json
         run: composer validate --strict
+
+      - name: Checkout think-enum path repository
+        run: git clone --depth 1 --branch v1.0 https://github.com/initearth/think-enum.git ../think-enum
 
       - name: Install dependencies
         run: composer update --prefer-dist --no-interaction --no-progress
@@ -33,11 +36,11 @@ jobs:
       - name: Lint PHP files
         run: php -l $(find src tests config -name '*.php' -print)
 
-      - name: PHPUnit
-        run: vendor/bin/phpunit
+      - name: PHPUnit with coverage
+        run: composer test:coverage
 
       - name: PHPStan
-        run: vendor/bin/phpstan analyse --no-progress
+        run: composer analyse
 
       - name: PHP-CS-Fixer
-        run: vendor/bin/php-cs-fixer fix --dry-run --diff
+        run: composer cs-check

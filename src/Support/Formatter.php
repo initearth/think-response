@@ -160,20 +160,42 @@ class Formatter implements FormatterContract
 
     protected function langMessage(int $code): ?string
     {
-        $enum = trim((string) ($this->config['enum'] ?? ''));
-        if ($enum === '' || !enum_exists($enum) || !is_subclass_of($enum, BackedEnum::class)) {
+        $configured = $this->config['enum'] ?? null;
+        $enums      = is_array($configured) ? array_values($configured) : ($configured === null || $configured === '' ? [] : [$configured]);
+
+        if ($enums === []) {
             return null;
         }
 
         $locale   = trim((string) ($this->config['locale'] ?? ''));
-        $cacheKey = implode('|', [$code, $enum, $locale]);
+        $cacheKey = implode('|', [$code, implode(',', array_map('strval', $enums)), $locale]);
 
         if (array_key_exists($cacheKey, $this->messageCache)) {
             return $this->messageCache[$cacheKey];
         }
 
-        $case    = ResponseCode::case($enum, $code);
-        $message = $case === null ? null : ResponseCode::description($case, $locale);
+        $message = null;
+
+        foreach ($enums as $enum) {
+            if (!is_string($enum)) {
+                continue;
+            }
+
+            $enum = trim($enum);
+            if ($enum === '' || !enum_exists($enum) || !is_subclass_of($enum, BackedEnum::class)) {
+                continue;
+            }
+
+            $case = ResponseCode::case($enum, $code);
+            if ($case === null) {
+                continue;
+            }
+
+            $message = ResponseCode::description($case, $locale);
+            if ($message !== null && $message !== '') {
+                break;
+            }
+        }
 
         return $this->messageCache[$cacheKey] = $message;
     }
@@ -248,6 +270,7 @@ class Formatter implements FormatterContract
         $previous = null;
         $next     = null;
 
+        // 部分 Paginator 实现不提供 URL 生成能力，失败时仅省略 links。
         try {
             $urls = $paginator->getUrlRange(
                 max(1, $current - 1),
@@ -272,46 +295,68 @@ class Formatter implements FormatterContract
 
     protected function applyFields(array $payload): array
     {
+        $original = $payload;
+        $result   = $payload;
+        $removals = [];
+        $aliases  = [];
+
         foreach ((array) ($this->config['fields'] ?? []) as $field => $options) {
             $options = is_array($options) ? $options : ['show' => (bool) $options];
             $show    = (bool) ($options['show'] ?? true);
             $alias   = (string) ($options['alias'] ?? $field);
 
             if (str_contains($field, '.')) {
-                if (!Arr::has($payload, $field)) {
+                if (!Arr::has($original, $field)) {
                     continue;
                 }
 
                 if (!$show) {
-                    Arr::forget($payload, $field);
+                    $removals[] = $field;
                     continue;
                 }
 
                 if ($alias !== $field) {
-                    $value = Arr::get($payload, $field);
-                    Arr::forget($payload, $field);
-                    Arr::set($payload, $alias, $value);
+                    $removals[]       = $field;
+                    $aliases[$alias] = Arr::get($original, $field);
                 }
 
                 continue;
             }
 
-            if (!array_key_exists($field, $payload)) {
+            if (!array_key_exists($field, $original)) {
                 continue;
             }
 
             if (!$show) {
-                unset($payload[$field]);
+                $removals[] = $field;
                 continue;
             }
 
             if ($alias !== $field) {
-                $payload[$alias] = $payload[$field];
-                unset($payload[$field]);
+                $removals[]       = $field;
+                $aliases[$alias] = $original[$field];
             }
         }
 
-        return $payload;
+        foreach ($removals as $field) {
+            if (str_contains($field, '.')) {
+                Arr::forget($result, $field);
+                continue;
+            }
+
+            unset($result[$field]);
+        }
+
+        foreach ($aliases as $alias => $value) {
+            if (str_contains($alias, '.')) {
+                Arr::set($result, $alias, $value);
+                continue;
+            }
+
+            $result[$alias] = $value;
+        }
+
+        return $result;
     }
 
     protected static function defaultConfig(): array
@@ -327,6 +372,21 @@ class Formatter implements FormatterContract
             HttpStatusCode::HTTP_INTERNAL_SERVER_ERROR->value,
         ], true)) {
             throw new InvalidArgumentException('response.error_code must be false, 200 or 500.');
+        }
+
+        $configuredEnum = $this->config['enum'] ?? null;
+        if ($configuredEnum !== null && !is_string($configuredEnum) && !is_array($configuredEnum)) {
+            throw new InvalidArgumentException('response.enum must be a backed enum class or a list of them.');
+        }
+
+        $enumClasses = is_array($configuredEnum)
+            ? $configuredEnum
+            : ($configuredEnum === null || $configuredEnum === '' ? [] : [$configuredEnum]);
+
+        foreach ($enumClasses as $enumClass) {
+            if (!is_string($enumClass) || !enum_exists($enumClass) || !is_subclass_of($enumClass, BackedEnum::class)) {
+                throw new InvalidArgumentException('response.enum must be a backed enum class or a list of them.');
+            }
         }
 
         $fields = (array) ($this->config['fields'] ?? []);

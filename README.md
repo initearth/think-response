@@ -1,28 +1,26 @@
 # think-response
 
-为 ThinkPHP 8 API 项目提供规范统一的响应数据结构。
+为 ThinkPHP 8 API 提供统一响应结构、业务码规范、异常响应和 HTML 跳转能力。可与 `initearth/think-jwt` 直接集成，形成一致的认证失败响应。
 
 ## 特性
 
-- 固定响应字段：`status`、`code`、`message`、`data`、`error`
-- 成功、失败、异常响应格式统一
-- 支持 `Response::json()` 返回原始 JSON，不套用统一结构
-- `code` 支持 `int` 与 `BackedEnum` 业务码，非法码可配置降级或抛异常
-- 业务码自动映射 HTTP 状态码，支持严格模式与固定 200/500 模式
-- 支持模型、集合、数组、分页数据，分页包含 `total_pages` 与 `links`
-- 支持字段隐藏、字段别名（例如 `message` 改为 `msg`、分页内层 `data.data` 改为 `data.list`）
-- 支持按业务码枚举类查找多语言消息
-- 基于 `initearth/think-enum` 的 `HttpStatusCode` 枚举管理 HTTP 状态码，支持语言包覆盖状态描述
-- 内置统一异常处理，可自动接管 ThinkPHP 默认异常处理器
-- 内置 HTML 模板跳转：`Response::html()` / `Response::redirect()`，HTML 使用 think-view 并以 `response + meta` 数组渲染，Ajax/JSON 仍返回统一结构
-- 兼容 ThinkPHP 8 的 Facade 与服务自动发现
+- 固定五字段响应：`status`、`code`、`message`、`data`、`error`
+- 支持 3 位 HTTP 状态码与 6 位业务码，业务码前三位自动映射 HTTP 状态
+- `code` 支持 `int` 与 `BackedEnum`，非法码可降级或抛异常
+- 支持 `Formatter`、`JumpRenderer` 容器替换
+- 支持模型、集合、数组、分页数据的统一格式化
+- 支持字段隐藏、字段别名和点路径别名
+- 支持业务码枚举与多语言消息
+- 内置统一异常处理器，支持异常映射与 `ResponsiveException` 契约
+- 内置 HTML 模板跳转，Ajax/JSON 请求仍返回统一结构
+- 兼容 ThinkPHP 8 Facade 与服务自动发现
 
 ## 环境
 
-- PHP >= 8.3
-- ThinkPHP 8
-- initearth/think-enum dev-main
-- topthink/think-view ^2.0
+- PHP `>= 8.4`
+- ThinkPHP `^8.1`
+- `initearth/think-enum ^1.0`
+- `topthink/think-view ^2.0`
 
 ## 安装
 
@@ -30,15 +28,48 @@
 composer require initearth/think-response
 ```
 
-发布配置文件（可选）：
+发布配置（可选）：
 
 ```bash
 php think vendor:publish
 ```
 
-该命令会发布 `config/response.php`，HTML 跳转配置也在该文件的 `jump` 段中，不会生成 `config/jump.php`。
+会发布 `config/response.php`。本地开发通过 `../think-enum` 的 Composer path 仓库接入稳定版 `think-enum v1.0`；Composer 不会继承依赖包声明的 `repositories`，该配置仅用于本地开发。
 
-本地开发时，本项目通过 `../think-enum` 的 Composer path 仓库接入 `initearth/think-enum`；正式发布前请替换为稳定依赖来源。
+## 响应结构
+
+默认结构：
+
+```json
+{
+  "status": "success",
+  "code": 200000,
+  "message": "操作成功",
+  "data": {
+    "id": 1,
+    "nickname": "admin"
+  },
+  "error": {}
+}
+```
+
+字段说明：
+
+| 字段 | 说明 |
+| --- | --- |
+| `status` | `success`、`error`、`fail` |
+| `code` | 业务码；6 位码前三位代表 HTTP 状态码 |
+| `message` | 对外提示信息 |
+| `data` | 业务数据；空数据输出 `{}` |
+| `error` | 错误详情；空错误输出 `{}` |
+
+`status` 由业务码前三位推导：
+
+| HTTP 前缀 | status |
+| --- | --- |
+| `2xx` | `success` |
+| `4xx` | `error` |
+| `5xx` | `fail` |
 
 ## 快速开始
 
@@ -49,55 +80,82 @@ class UserController
 {
     public function index()
     {
-        return Response::success(User::select());
-    }
-
-    public function read(int $id)
-    {
-        return Response::success(User::find($id));
+        return Response::success(User::select(), '获取成功', 200000);
     }
 
     public function save()
     {
-        return Response::created(['id' => 1]);
+        return Response::created(['id' => 1], '创建成功', '/users/1');
+    }
+
+    public function remove()
+    {
+        return Response::fail('删除失败', 500001);
     }
 }
 ```
 
-成功响应：
-
-```json
-{
-  "status": "success",
-  "code": 200,
-  "message": "操作成功",
-  "data": {
-    "id": 1,
-    "nickname": "admin"
-  },
-  "error": {}
-}
-```
-
-失败响应：
+辅助函数：
 
 ```php
-return Response::fail('账户或密码错误', 401);
+json_success($data, $message, $code, $headers, $options);
+json_fail($message, $code, $errors, $headers, $options);
 ```
 
-```json
-{
-  "status": "error",
-  "code": 401,
-  "message": "账户或密码错误",
-  "data": {},
-  "error": {}
-}
+## 常用方法
+
+```php
+Response::json($data, $code, $headers, $options);
+
+Response::success($data, $message, $code, $headers, $options);
+Response::ok($message, $code);
+Response::localize($code);
+Response::created($data, $message, $location);
+Response::accepted($data, $message, $location);
+Response::noContent();
+
+Response::fail($message, $code, $errors, $headers, $options);
+Response::errorBadRequest($message, $errors);
+Response::errorUnauthorized($message, $errors);
+Response::errorForbidden($message, $errors);
+Response::errorNotFound($message, $errors);
+Response::errorMethodNotAllowed($message, $errors);
+Response::errorInternal($message, $errors);
 ```
 
-## 业务码枚举
+说明：
 
-推荐在应用中集中定义业务码：
+- `Response::json()` 返回原始 JSON，不套用五字段结构。
+- `Response::noContent()` 返回 HTTP `204` 空响应体；签名中的 `$message` 不输出。
+- `created()` / `accepted()` 会自动写入 `Location` 响应头，除非调用方已显式提供。
+- `localize($code)` 等价于 `ok('', $code)`，适合只传业务码、由语言包解析消息的场景。
+
+## 业务码规范
+
+本项目支持两类码：
+
+- 3 位码：直接使用标准 HTTP 状态码，例如 `200`、`401`、`422`。
+- 6 位码：`HTTP 状态码前三位 + 三位业务编号`，例如 `401005`。
+
+6 位码前三位必须是受支持的 HTTP 状态码；非法码默认降级为 `500`，开启 `strict_code` 时抛 `InvalidArgumentException`。`0` 不是合法成功码。
+
+建议分段：
+
+| 编号范围 | 用途 |
+| --- | --- |
+| `000`~`099` | 通用成功/失败 |
+| `100`~`199` | 用户、认证、权限 |
+| `200`~`299` | 参数、资源、表单 |
+| `300`~`399` | 订单、支付、业务流程 |
+| `400`~`499` | 第三方服务、集成调用 |
+| `500`~`599` | 系统异常、依赖故障 |
+| `900`~`999` | 保留、未知错误 |
+
+业务码发布后不要复用或改变含义。客户端应始终以 `status + code` 判断结果，不要依赖消息文本。
+
+### 枚举与消息
+
+推荐集中定义业务码：
 
 ```php
 namespace App\Enums;
@@ -113,50 +171,60 @@ enum ResponseCode: int
 }
 ```
 
-`EnumEnhance` 来自 `initearth/think-enum`，提供 `fromValue()`、`description()`、`toArray()` 等能力。
-
-然后在 `config/response.php` 中注册：
+注册到 `config/response.php`：
 
 ```php
-'enum'        => \App\Enums\ResponseCode::class,
-'locale'      => 'enums',
-'strict_code' => false,
+'enum' => [
+    \App\Enums\ResponseCode::class,
+    \think\Enums\JwtErrorCode::class,
+],
 ```
 
-说明：
+`enum` 支持单个枚举类名或枚举类名数组。多个枚举按顺序查找消息，首个命中的生效。
 
-- `enum`：应用业务码枚举类，也可来自独立 Composer 包
-- `locale`：`think-enum` 语言包分组名
-- `strict_code`：非法业务码是否直接抛异常
-- 当前 HTTP 状态码仍由业务码前三位推导；`enum` 主要用于消息解析
+消息查找优先级：
 
-即可直接使用枚举：
+1. 方法显式传入的 `message`
+2. 语言包中的消息
+3. `config/response.php` 的 `messages`
+4. 内置 HTTP 状态码中文描述
 
-```php
-Response::success($token, '登录成功', ResponseCode::LoginSuccess);
-Response::fail('', ResponseCode::LoginError);
-```
-
-语言包按 `think-enum` 的约定查找，键名为「分组名 + 枚举类名 + 枚举值」的小写形式：
+语言包键名：
 
 ```php
 // app/lang/zh-cn/enums.php
+use App\Enums\ResponseCode;
+
 return [
-    strtolower(\App\Enums\ResponseCode::class . '.200101') => '登录成功',
-    strtolower(\App\Enums\ResponseCode::class . '.500102') => '登录失败',
+    strtolower(ResponseCode::class . '.200101') => '登录成功',
+    strtolower(ResponseCode::class . '.500102') => '登录失败',
 ];
 ```
+
+### HTTP 状态码策略
+
+默认 HTTP 状态码取业务码前三位：
+
+```php
+'error_code' => false, // 严格模式：按业务码前三位
+'error_code' => 200,   // 所有失败响应返回 HTTP 200
+'error_code' => 500,   // 所有失败响应返回 HTTP 500
+```
+
+无论 HTTP 状态如何配置，响应体的 `status` 与 `code` 始终按业务码生成。
 
 ## 分页
 
 ```php
-return Response::success(User::paginate(10));
+return Response::success(User::paginate(15));
 ```
+
+分页数据位于 `data` 中：
 
 ```json
 {
   "status": "success",
-  "code": 200,
+  "code": 200000,
   "message": "操作成功",
   "data": {
     "data": [
@@ -165,10 +233,10 @@ return Response::success(User::paginate(10));
     "meta": {
       "pagination": {
         "count": 1,
-        "per_page": 10,
+        "per_page": 15,
         "current_page": 1,
         "last_page": 3,
-        "total": 21,
+        "total": 31,
         "total_pages": 3,
         "has_more": true,
         "links": {
@@ -182,9 +250,9 @@ return Response::success(User::paginate(10));
 }
 ```
 
-### layui table 适配
+`paginate_key` 可用于修改列表字段名，默认 `data`。修改后需同步调整 `fields` 中的点路径。
 
-layui table 默认识别 `code/msg/count/data`。保持统一响应结构时，可在前端使用 `parseData` 转换：
+### layui table 适配
 
 ```js
 table.render({
@@ -204,43 +272,86 @@ table.render({
 });
 ```
 
-如果修改了 `paginate_key`，例如改为 `list`，请把 `res.data.data` 调整为 `res.data.list`。
-
-## 常用方法
-
-`Response::json()` 返回原始数据，不套用 `status/code/message/data/error` 结构：
+## 字段配置
 
 ```php
-Response::json($data, $code, $headers, $options);
+'fields' => [
+    'message'   => ['show' => true, 'alias' => 'msg'],
+    'error'     => ['show' => false],
+    'data.data' => ['show' => true, 'alias' => 'data.list'],
+],
 ```
+
+字段别名支持点路径。修改顶层字段别名时，嵌套字段的点路径需同步修改。配置别名时基于原始 payload 一次性改写，支持字段互换。
+
+## 异常处理
+
+内置异常处理器会在以下情况返回统一 JSON：
+
+- `Accept` 包含 `json`
+- AJAX 请求
+- JSON 请求体
+
+设置 `exception.always = true` 可让所有请求都返回 JSON 异常响应。
+
+### 自动接管
+
+应用未绑定自定义 `think\exception\Handle` 时，服务提供者会自动接管默认异常处理器。
+
+已有自定义异常处理器时，可继承本包处理器：
 
 ```php
-Response::success($data, $message, $code);
-Response::ok($message);
-Response::localize(200101);
-Response::created($data, $message, $location);
-Response::accepted($data, $message, $location);
-Response::noContent($message);
+namespace app;
 
-Response::fail($message, $code, $errors);
-Response::errorBadRequest($message);
-Response::errorUnauthorized($message);
-Response::errorForbidden($message);
-Response::errorNotFound($message);
-Response::errorMethodNotAllowed($message);
-Response::errorInternal($message);
+use Initearth\ThinkResponse\Exception\Handle as ResponseHandle;
+
+class ExceptionHandle extends ResponseHandle
+{
+}
 ```
 
-辅助函数：
+也可设置 `exception.override = true` 强制替换，但应用自身异常处理器会失效。
+
+### 异常映射
 
 ```php
-json_success($data, $message, $code);
-json_fail($message, $code, $errors);
+'exception' => [
+    'map' => [
+        \think\exception\ValidateException::class => [
+            'code'    => 422001,
+            'message' => '验证失败',
+            'expose'  => true,
+        ],
+        \app\exception\BusinessException::class => [
+            'code'    => 400001,
+            'message' => '业务处理失败',
+            'expose'  => false,
+            'error'   => null,
+            'headers' => [],
+            'options' => [],
+        ],
+    ],
+],
 ```
 
-## HTML 模板跳转
+`expose = true` 时，异常自身消息会覆盖配置中的 `message`。
 
-本包内置基于 `think-view` 的跳转模板。普通 HTML 请求以 `response` 与 `meta` 两个数组渲染模板，Ajax/JSON 请求仍返回标准五字段 JSON。
+### ResponsiveException
+
+实现 `Initearth\ThinkResponse\Contracts\ResponsiveException` 的异常会优先由异常处理器读取：
+
+```php
+interface ResponsiveException
+{
+    public function responseCode(): int;
+
+    public function responseMessage(): ?string;
+}
+```
+
+这样第三方包可以定义自己的异常与业务码，无需在 `exception.map` 中逐条配置。
+
+## HTML 跳转
 
 控制器中引入 trait：
 
@@ -264,12 +375,6 @@ return $this->html([
     'wait'    => 2,
 ]);
 
-return $this->html([
-    'message' => '登录失败',
-    'code'    => 500102,
-    'url'     => 'login/index',
-]);
-
 return $this->redirect('/admin/index/index');
 ```
 
@@ -279,252 +384,156 @@ return $this->redirect('/admin/index/index');
 use Initearth\ThinkResponse\Facade\Response;
 
 Response::html([
-    'message' => '登录成功',
-    'data'    => $user,
-    'code'    => 200101,
-    'url'     => 'index/index',
-]);
-
-Response::html([
     'message' => '登录失败',
-    'code'    => 500102,
+    'code'    => 401005,
     'url'     => 'login/index',
 ]);
 
 Response::redirect('/admin/index/index');
 ```
 
-`Response::html()` 接收一个数组配置。支持键：`message`、`data`、`code`、`errors`、`url`、`back`、`wait`、`headers`、`options`。
+`Response::html()` 支持键：`message`、`data`、`code`、`errors`、`url`、`back`、`wait`、`headers`、`options`。
 
 模板变量：
-
-模板接收两个数组变量：`$response` 与 `$meta`。响应内容不是 JSON 字符串；`$meta.jump.urlJson` 仅是供 JS 使用的 URL 字面量。
 
 | 变量 | 说明 |
 | --- | --- |
 | `$response` | 标准响应数组 |
 | `$response.status` | `success`、`error`、`fail` |
-| `$response.code` | 业务码，与 JSON 响应一致 |
+| `$response.code` | 业务码 |
 | `$response.message` | 已 HTML 转义的提示信息 |
 | `$response.data` | 原始数据 |
-| `$response.error` | 错误数据 |
-| `$meta` | 跳转元信息数组 |
+| `$response.error` | 错误详情 |
 | `$meta.jump.url` | 已 HTML 转义的跳转地址 |
 | `$meta.jump.urlJson` | 已 JSON 编码的跳转地址，供 JS 使用 |
 | `$meta.jump.wait` | 等待秒数 |
 | `$meta.jump.back` | 是否返回上一页 |
 
-配置位于 `config/response.php` 的 `jump` 段：
+跳转配置：
 
 ```php
 'jump' => [
-    // 成功跳转模板绝对路径；为空或文件不存在时使用内置模板
-    'success_tmpl'          => null,
-    // 失败跳转模板绝对路径；为空或文件不存在时使用内置模板
-    'error_tmpl'            => null,
-    // Response::html() 未指定 url 且 Referer 不可用时的回退地址
-    'default_url'           => '/',
-    // 允许的外部 Referer 域名；默认只接受同源
-    'allowed_referer_hosts' => [],
-    // 默认等待秒数
-    'wait'                  => 3,
-    // 保留项；当前版本仅通过 Response::html() / Response::redirect() 显式启用
-    'auto'                  => false,
+    'success_tmpl'           => null,
+    'error_tmpl'             => null,
+    'default_url'            => '/',
+    'allowed_referer_hosts'  => [],
+    'allowed_redirect_hosts' => [],
+    'wait'                   => 3,
+    'auto'                   => false,
 ],
 ```
 
-`success_tmpl` / `error_tmpl` 支持传入自定义 think-view 模板绝对路径；路径不存在时自动回退到内置模板。自定义模板请使用 `$response.*` 与 `$meta.jump.*` 读取变量，例如：
+`allowed_redirect_hosts` 非空时，显式外部跳转仅允许列表中的域名；相对地址和同源地址始终允许。`redirect()` 的 `safe = false` 会跳过域名白名单，但仍过滤危险 scheme 与换行符。
 
-```html
-<div class="message">{$response.message}</div>
+## 与 think-jwt 集成
 
-{if $meta.jump.back}
-<button type="button" onclick="history.back()">返回上一页</button>
-{elseif $meta.jump.url != ''}
-<a href="{$meta.jump.url}">立即跳转</a>
-<script>
-setTimeout(function () {
-    window.location.href = {$meta.jump.urlJson|raw};
-}, {$meta.jump.wait * 1000});
-</script>
-{/if}
-```
+`think-response` 不依赖 `think-jwt`。认证语义由 `think-jwt` 定义，响应外壳与消息解析由本包统一处理：
 
-`auto` 是保留项；当前版本仅通过 `Response::html()` / `Response::redirect()` 显式启用模板跳转，不会改变 `Response::success()` / `Response::fail()` 的默认行为。
+- `JwtException` 实现 `ResponsiveException`
+- Token 类错误统一返回 HTTP `401`
+- 权限不足由应用层返回 HTTP `403`
+- 对外 `code` 统一使用 6 位业务码
+- 消息由 `JwtErrorCode` 维护，不暴露 JWT 库原始异常
 
-## 字段配置
+业务码表：
 
-在 `config/response.php` 中调整：
+| 业务码 | HTTP | status | 含义 |
+| --- | --- | --- | --- |
+| `200000` | 200 | success | 通用成功 |
+| `200100` | 200 | success | 令牌签发成功 |
+| `200102` | 200 | success | 令牌刷新成功 |
+| `200103` | 200 | success | 令牌注销成功 |
+| `401001` | 401 | error | 令牌格式异常 |
+| `401002` | 401 | error | 签名无效 |
+| `401003` | 401 | error | 令牌尚未生效 |
+| `401004` | 401 | error | 载荷缺少必要字段 |
+| `401005` | 401 | error | 未提供令牌 |
+| `401006` | 401 | error | 令牌需要刷新 |
+| `401007` | 401 | error | 令牌已过期 |
+| `401008` | 401 | error | 令牌已注销 |
+| `401009` | 401 | error | 令牌算法或声明不被接受 |
+| `403001` | 403 | error | 已认证但无权限 |
+| `500100` | 500 | fail | 令牌签发失败 |
+| `500101` | 500 | fail | 未配置 JWT 密钥 |
+| `500102` | 500 | fail | JWT 服务端配置异常 |
+| `500103` | 500 | fail | 认证处理异常 |
+
+异常处理器已启用时，中间件可直接抛出异常：
 
 ```php
-'fields' => [
-    'message'   => ['show' => true, 'alias' => 'msg'],
-    'data.data' => ['show' => true, 'alias' => 'data.list'],
-],
-```
+use think\Exception\JwtException;
 
-响应会变为：
-
-```json
-{
-  "status": "success",
-  "code": 200,
-  "msg": "操作成功",
-  "data": {
-    "list": []
-  },
-  "error": {}
+try {
+    $payload = Jwt::Parse(Jwt::getClientToken(), 1);
+} catch (JwtException $e) {
+    throw $e;
 }
 ```
 
-`show` 为 `false` 时该字段不会输出；`alias` 支持点路径。修改顶层字段别名时，嵌套字段的点路径需要同步修改。
-
-## 业务码与消息
-
-当前版本支持 3 位 HTTP 状态码和 6 位业务码，业务码采用「HTTP 状态码前三位 + 三位业务编号」的形式：
+未启用时手动转换：
 
 ```php
-const SERVICE_REGISTER_SUCCESS = 200101;
-const SERVICE_LOGIN_ERROR      = 500102;
+use Initearth\ThinkResponse\Facade\Response;
+use think\exception\HttpResponseException;
+
+throw new HttpResponseException(Response::fail('', $e->responseCode()));
 ```
 
-`200101` 的 HTTP 状态码为 `200`，`status` 为 `success`；`500102` 的 HTTP 状态码为 `500`，`status` 为 `fail`。
+## 前端 request 对接约定
 
-当前版本不支持 `0` 作为成功码；`0` 会被视为非法码，默认降级为 `500`，开启 `strict_code` 时会抛异常。
+后端同时返回 HTTP 状态码和统一响应体，前端应遵守以下约定：
 
-消息读取优先级：
+1. 业务结果以响应体 `status` 与 `code` 为准，不只看 HTTP 状态。
+2. 默认 HTTP `2xx` 表示传输成功；`4xx` / `5xx` 会进入前端 request 的 reject 分支，需在响应错误拦截器中读取 `error.response.data`。
+3. `4010xx` 表示认证失败，可用于触发刷新令牌或跳转登录；`403001` 表示权限不足。
+4. 成功响应直接取 `data`；失败响应展示 `message`，需要详情时读取 `error`。
 
-1. 方法中显式传入的 `message`
-2. 语言包中的消息
-3. `config/response.php` 的 `messages`
-4. 内置的 HTTP 状态码中文描述
+建议前端统一归一化：
 
-语言包使用 `think-enum` 的标准键名，位于 `app/lang/zh-cn/enums.php`（需要 `config/lang.php` 开启 `allow_group`）：
+```js
+function normalizeResponse(response) {
+  var body = response && response.data ? response.data : response;
 
-```php
-use App\Enums\ResponseCode;
-
-return [
-    strtolower(ResponseCode::class . '.200101') => '注册成功',
-    strtolower(ResponseCode::class . '.500102') => '登录失败',
-];
-```
-
-```php
-return Response::localize(200101);
-```
-
-### HTTP 状态码描述
-
-HTTP 状态码由 `initearth/think-enum` 的 `Initearth\enum\think\support\enums\HttpStatusCode` 枚举统一校验。内置中文描述优先；未内置的状态码（如 `402`、`418`）可以通过 `think-enum` 的枚举描述机制补充：
-
-```php
-// app/lang/zh-cn/enums.php（需 config/lang.php 开启 allow_group）
-use Initearth\enum\think\support\enums\HttpStatusCode;
-
-return [
-    strtolower(HttpStatusCode::class . '.402') => '需要付款',
-    strtolower(HttpStatusCode::class . '.418') => '我是茶壶',
-];
-```
-
-未配置语言包时使用 `config/response.php` 的 `default_message` 兜底。
-
-## 异常处理
-
-包内置的异常处理器会在以下情况返回统一 JSON：
-
-- 请求头 `Accept` 包含 `json`
-- AJAX 请求
-- 请求体为 JSON
-
-如需所有请求都返回 JSON，将配置项 `exception.always` 设为 `true`。
-
-### 自动接管
-
-当应用没有自定义 `think\exception\Handle` 绑定时，服务提供者会自动接管默认异常处理器，无需额外操作。
-
-### 已有自定义异常处理器
-
-如果 `app/provider.php` 中绑定了自己的异常处理器，可将其改为继承包的处理器：
-
-```php
-namespace app;
-
-use Initearth\ThinkResponse\Exception\Handle as ResponseHandle;
-
-class ExceptionHandle extends ResponseHandle
-{
-}
-```
-
-也可以在 `config/response.php` 中设置：
-
-```php
-'exception' => [
-    'override' => true,
-],
-```
-
-强制替换自定义异常处理器（应用自身的异常处理逻辑会失效）。
-
-### 异常映射
-
-```php
-'exception' => [
-    'map' => [
-        \think\exception\ValidateException::class => [
-            'code'    => 422,
-            'message' => '验证失败',
-            'expose'  => true,
-        ],
-        \app\exception\BusinessException::class => [
-            'code'    => 400001,
-            'message' => '业务处理失败',
-            'expose'  => false,
-            'error'   => null,
-            'headers' => [],
-            'options' => [],
-        ],
-    ],
-],
-```
-
-`expose` 为 `true` 时，会使用异常自身消息覆盖 `message`。`error`、`headers`、`options` 分别用于覆盖响应错误字段、响应头和 `ThinkResponse::options()` 参数。
-
-表单验证异常响应：
-
-```json
-{
-  "status": "error",
-  "code": 422,
-  "message": "验证失败",
-  "data": {},
-  "error": {
-    "email": [
-      "邮箱不能为空"
-    ]
+  if (!body || typeof body.status !== 'string') {
+    return { ok: true, code: 0, message: '', data: body, error: {} };
   }
+
+  return {
+    ok: body.status === 'success',
+    code: body.code,
+    message: body.message || '',
+    data: body.data || {},
+    error: body.error || {}
+  };
 }
 ```
 
-## 失败响应 HTTP 状态码
+## 配置项
 
-```php
-// 严格模式：业务码前三位作为 HTTP 状态码
-'error_code' => false,
+| 配置 | 默认值 | 说明 |
+| --- | --- | --- |
+| `error_code` | `false` | 失败响应 HTTP 状态策略：`false` / `200` / `500` |
+| `enum` | `null` | 业务码枚举类名或类名数组 |
+| `locale` | `enums` | 语言包分组名 |
+| `strict_code` | `false` | 非法业务码是否抛异常 |
+| `fields` | 见配置文件 | 字段显示与别名 |
+| `paginate_key` | `data` | 分页列表字段名 |
+| `messages` | `[]` | 业务码对应消息 |
+| `default_message` | 成功/失败中文 | 兜底消息 |
+| `exception` | 见配置文件 | 异常处理器配置 |
+| `jump` | 见配置文件 | HTML 跳转配置 |
 
-// 所有失败响应返回 HTTP 200
-'error_code' => 200,
+## 开发
 
-// 所有失败响应返回 HTTP 500
-'error_code' => 500,
+```bash
+composer test
+composer test:coverage
+composer analyse
+composer cs-check
+composer cs-fix
 ```
 
-## ThinkPHP-PanGu - 盘古ThinkPHP开源索引!
-面向 ThinkPHP 的开源工程索引：组件、框架、服务与发布工具，按能力组织，持续整理。
-- 仓库地址：**<https://github.com/initearth/ThinkPHP-PanGu/>**
-- 在线站点：**<https://initearth.github.io/ThinkPHP-PanGu/>**
+`test:coverage` 需要安装 `pcov` 或 Xdebug。
 
 ## 许可
 

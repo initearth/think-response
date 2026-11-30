@@ -29,9 +29,7 @@ class JumpRenderer implements JumpRendererContract
 
     public function isHtml(): bool
     {
-        $request = $this->request();
-
-        return !$request->isJson() && !$request->isAjax();
+        return RequestNegotiation::wantsHtml($this->request());
     }
 
     public function render(array $payload, ?string $url, ?bool $back, int $wait, array $headers): ThinkResponse
@@ -60,6 +58,8 @@ class JumpRenderer implements JumpRendererContract
     {
         if ($safe) {
             $url = $this->resolveUrl($url);
+        } else {
+            $url = $this->filterUrl($url) ?? '';
         }
 
         /** @var \think\response\Redirect $redirect */
@@ -89,7 +89,11 @@ class JumpRenderer implements JumpRendererContract
     {
         $url = $this->filterUrl($url);
 
-        return $url === '' ? '' : $this->buildJumpUrl($url);
+        if ($url === '' || !$this->isAllowedRedirectUrl($url)) {
+            return '';
+        }
+
+        return $this->buildJumpUrl($url);
     }
 
     protected function requestReferer(): string
@@ -127,6 +131,40 @@ class JumpRenderer implements JumpRendererContract
         }
 
         return false;
+    }
+
+    protected function isAllowedRedirectUrl(string $url): bool
+    {
+        $allowed = $this->config['allowed_redirect_hosts'] ?? [];
+        if (!is_array($allowed) || $allowed === []) {
+            return true;
+        }
+
+        $host = parse_url($url, PHP_URL_HOST);
+        if (!is_string($host) || $host === '') {
+            return true;
+        }
+
+        $host = strtolower($host);
+        if ($host === $this->normalizedRequestHost()) {
+            return true;
+        }
+
+        foreach ($allowed as $item) {
+            if (is_string($item) && $host === strtolower($item)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    protected function normalizedRequestHost(): string
+    {
+        $host = $this->request()->host(true);
+        $normalized = parse_url('http://' . $host, PHP_URL_HOST);
+
+        return strtolower(is_string($normalized) && $normalized !== '' ? $normalized : $host);
     }
 
     protected function defaultJumpUrl(): string

@@ -26,22 +26,25 @@
       "options": {
         "symlink": true,
         "versions": {
-          "initearth/think-enum": "dev-main"
+          "initearth/think-enum": "1.0.0"
         }
       }
     }
   ],
   "require": {
-    "php": "^8.3",
+    "php": ">=8.4",
     "ext-json": "*",
-    "initearth/think-enum": "dev-main",
-    "topthink/framework": "^8.0",
+    "initearth/think-enum": "^1.0",
+    "topthink/framework": "^8.1",
     "topthink/think-view": "^2.0"
   },
   "require-dev": {
     "friendsofphp/php-cs-fixer": "^3.0",
     "phpstan/phpstan": "^2.0",
     "phpunit/phpunit": "^12.0"
+  },
+  "suggest": {
+    "ext-pcov": "运行 composer test:coverage 生成覆盖率报告时需要。"
   },
   "autoload": {
     "psr-4": {
@@ -67,9 +70,6 @@
     }
   },
   "config": {
-    "platform": {
-      "php": "8.3.0"
-    },
     "sort-packages": true
   },
   "scripts": {

@@ -58,6 +58,13 @@ final class ResponseCodeTest extends TestCase
         self::assertSame(200101, ResponseCode::fromCase(ResponseCodeFixture::class, 'LoginSuccess'));
     }
 
+    public function testFromCaseRejectsUnknownCase(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        ResponseCode::fromCase(ResponseCodeFixture::class, 'Missing');
+    }
+
     public function testValueRejectsNonNumericStringEnum(): void
     {
         $this->expectException(InvalidArgumentException::class);

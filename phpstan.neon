@@ -4,7 +4,5 @@ parameters:
         - src
         - tests
     ignoreErrors:
-        - message: '#Function app not found\.#'
-          path: src/helper.php
         - message: '#Trait Initearth\\ThinkResponse\\Concerns\\WithJump is used zero times#'
           path: src/Concerns/WithJump.php
