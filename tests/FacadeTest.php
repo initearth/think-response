@@ -10,7 +10,7 @@ use PHPUnit\Framework\TestCase;
 use think\Container;
 use think\Response as ThinkResponse;
 
-final class HelperAndFacadeTest extends TestCase
+final class FacadeTest extends TestCase
 {
     private ResponseSpy $spy;
 
@@ -26,20 +26,6 @@ final class HelperAndFacadeTest extends TestCase
     {
         Container::setInstance(new Container());
         Container::getInstance()->instance('lang', new \stdClass());
-    }
-
-    public function testJsonSuccessHelperDelegates(): void
-    {
-        \json_success(['id' => 1], 'ok', 201);
-
-        self::assertSame(['success', ['id' => 1], 'ok', 201, [], []], $this->spy->calls[0]);
-    }
-
-    public function testJsonFailHelperDelegates(): void
-    {
-        \json_fail('bad', 422, ['email' => 'required']);
-
-        self::assertSame(['fail', 'bad', 422, ['email' => 'required'], [], []], $this->spy->calls[0]);
     }
 
     public function testFacadeDelegatesToContainerBinding(): void

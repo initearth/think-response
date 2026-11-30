@@ -49,10 +49,7 @@
   "autoload": {
     "psr-4": {
       "Initearth\\ThinkResponse\\": "src/"
-    },
-    "files": [
-      "src/helper.php"
-    ]
+    }
   },
   "autoload-dev": {
     "psr-4": {

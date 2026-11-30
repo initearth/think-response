@@ -55,42 +55,6 @@ final class ResponseTest extends TestCase
         self::assertSame($expected, $response->fail('error', 422, ['field' => 'required']));
     }
 
-    public function testCreatedSetsLocationHeader(): void
-    {
-        $formatter = $this->createMock(Formatter::class);
-        $formatter->expects(self::once())
-            ->method('success')
-            ->with(['id' => 1], '', 201, ['Location' => '/users/1'], [])
-            ->willReturn($this->createStub(ThinkResponse::class));
-
-        (new Response($formatter))->created(['id' => 1], '', '/users/1');
-    }
-
-    public function testExplicitLocationHeaderWins(): void
-    {
-        $formatter = $this->createMock(Formatter::class);
-        $formatter->expects(self::once())
-            ->method('success')
-            ->with(null, '', 201, ['Location' => '/custom'], [])
-            ->willReturn($this->createStub(ThinkResponse::class));
-
-        self::assertInstanceOf(
-            ThinkResponse::class,
-            (new Response($formatter))->created(null, '', '/ignored', ['Location' => '/custom'])
-        );
-    }
-
-    public function testNoContentUses204(): void
-    {
-        $formatter = $this->createMock(Formatter::class);
-        $formatter->expects(self::once())
-            ->method('success')
-            ->with([], '', 204, [], [])
-            ->willReturn($this->createStub(ThinkResponse::class));
-
-        (new Response($formatter))->noContent();
-    }
-
     public function testBackedEnumCodeIsDelegated(): void
     {
         $formatter = $this->createMock(Formatter::class);
@@ -100,28 +64,6 @@ final class ResponseTest extends TestCase
             ->willReturn($this->createStub(ThinkResponse::class));
 
         (new Response($formatter))->success(null, '', TestResponseCode::LoginSuccess);
-    }
-
-    public function testErrorHelpersUseExpectedCodes(): void
-    {
-        $codes = [
-            'errorBadRequest'        => 400,
-            'errorUnauthorized'      => 401,
-            'errorForbidden'         => 403,
-            'errorNotFound'          => 404,
-            'errorMethodNotAllowed'  => 405,
-            'errorInternal'          => 500,
-        ];
-
-        foreach ($codes as $method => $code) {
-            $formatter = $this->createMock(Formatter::class);
-            $formatter->expects(self::once())
-                ->method('fail')
-                ->with('', $code, null, [], [])
-                ->willReturn($this->createStub(ThinkResponse::class));
-
-            (new Response($formatter))->{$method}();
-        }
     }
 }
 

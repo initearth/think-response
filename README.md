@@ -85,7 +85,7 @@ class UserController
 
     public function save()
     {
-        return Response::created(['id' => 1], '创建成功', '/users/1');
+        return Response::success(['id' => 1], '创建成功', 201001, ['Location' => '/users/1']);
     }
 
     public function remove()
@@ -95,40 +95,21 @@ class UserController
 }
 ```
 
-辅助函数：
-
-```php
-json_success($data, $message, $code, $headers, $options);
-json_fail($message, $code, $errors, $headers, $options);
-```
-
 ## 常用方法
 
 ```php
 Response::json($data, $code, $headers, $options);
 
 Response::success($data, $message, $code, $headers, $options);
-Response::ok($message, $code);
-Response::localize($code);
-Response::created($data, $message, $location);
-Response::accepted($data, $message, $location);
-Response::noContent();
-
 Response::fail($message, $code, $errors, $headers, $options);
-Response::errorBadRequest($message, $errors);
-Response::errorUnauthorized($message, $errors);
-Response::errorForbidden($message, $errors);
-Response::errorNotFound($message, $errors);
-Response::errorMethodNotAllowed($message, $errors);
-Response::errorInternal($message, $errors);
 ```
 
 说明：
 
 - `Response::json()` 返回原始 JSON，不套用五字段结构。
-- `Response::noContent()` 返回 HTTP `204` 空响应体；签名中的 `$message` 不输出。
-- `created()` / `accepted()` 会自动写入 `Location` 响应头，除非调用方已显式提供。
-- `localize($code)` 等价于 `ok('', $code)`，适合只传业务码、由语言包解析消息的场景。
+- 需要 `Location` 响应头时，直接通过 `$headers` 传入，例如 `Response::success($data, '创建成功', 201001, ['Location' => '/users/1'])`。
+- `success([], '', 204)` 会返回 HTTP `204` 空响应体。
+- 其他状态码直接传对应业务码，例如 `Response::fail('数据不存在', 404)`。
 
 ## 业务码规范
 
