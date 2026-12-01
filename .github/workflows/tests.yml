@@ -28,7 +28,7 @@ jobs:
         run: composer validate --strict
 
       - name: Checkout think-enum path repository
-        run: git clone --depth 1 --branch v1.0 https://github.com/initearth/think-enum.git ../think-enum
+        run: git clone --depth 1 --branch main https://github.com/initearth/think-enum.git ../think-enum
 
       - name: Install dependencies
         run: composer update --prefer-dist --no-interaction --no-progress

@@ -5,5 +5,7 @@ declare(strict_types=1);
 use app\enums\ResponseCode;
 
 return [
-    ResponseCode::class . '.i:401007' => '语言包消息：令牌已过期',
+    'enums' => [
+        ResponseCode::class . '.i:401007' => '语言包消息：令牌已过期',
+    ],
 ];

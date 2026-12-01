@@ -20,13 +20,13 @@
 - PHP `>= 8.4`
 - ThinkPHP `^8.1`
 - `ext-json`
-- `initearth/think-enum ^1.0`
+- `initearth/think-enum ^1.0.0`
 
 当前代码的兼容范围：
 
 | 本包版本 | PHP | ThinkPHP | `initearth/think-enum` |
 | --- | --- | --- | --- |
-| 当前代码 | `>= 8.4` | `^8.1` | `^1.0` |
+| 当前代码 | `>= 8.4` | `^8.1` | `^1.0.0` |
 
 CI 覆盖 PHP `8.4`、`8.5`；后续发版时按实际测试结果扩展此表。
 
@@ -232,10 +232,14 @@ enum ResponseCode: int implements EnhancedEnum
 use App\Enums\ResponseCode;
 
 return [
-    ResponseCode::class . '.i:200101' => '登录成功',
-    ResponseCode::class . '.i:500102' => '登录失败',
+    'enums' => [
+        ResponseCode::class . '.i:200101' => '登录成功',
+        ResponseCode::class . '.i:500102' => '登录失败',
+    ],
 ];
 ```
+
+键名与 `think-enum` 的 `EnumEnhance` 一致。使用前需开启 ThinkPHP 的 `lang.allow_group`，并通过应用配置或 `Initearth\enum\think\support\integration\EnumLangLoader::load()` 加载该分组文件。
 
 `messages` 的键是归一化后的完整业务码。使用 6 位码时应写完整值：
 
@@ -592,6 +596,8 @@ examples/controller/ResponseDemo.php     -> app/controller/ResponseDemo.php
 examples/route/response.php              -> route/response.php（或追加到 route/app.php）
 examples/lang/zh-cn/enums.php            -> app/lang/zh-cn/enums.php
 ```
+
+语言包示例使用 `enums` 分组外壳，需在应用中开启 `lang.allow_group` 并加载该分组文件，否则语言包消息不会生效。
 
 调试接口：
 
