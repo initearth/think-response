@@ -2,22 +2,28 @@
 {% set baseUrl = renderBaseUrlHeader() %}
 
 {% block stylesheets %}
+    {{ parent() }}
 {% endblock %}
 
 {% block javascripts %}
-    <script src="vendor/panzoom/panzoom.min.js"></script>
+    {{ parent() }}
 {% endblock %}
 
 {% block content %}
-    <div class="phpdocumentor-class-graph">
-        <img class="phpdocumentor-class-graph__graph" src="graphs/classes.svg" id="scene" />
-    </div>
-    <script type="text/javascript">
-        var element = document.querySelector('#scene');
-
-        // And pass it to panzoom
-        panzoom(element, {
-            smoothScroll: false
-        })
-    </script>
+    {% if project.settings.custom['graphs.enabled'] %}
+        <script src="vendor/panzoom/panzoom.min.js"></script>
+        <div class="phpdocumentor-class-graph">
+            <img class="phpdocumentor-class-graph__graph" src="graphs/classes.svg" id="scene" />
+        </div>
+        <script type="text/javascript">
+            var element = document.querySelector('#scene');
+            panzoom(element, {
+                smoothScroll: false
+            });
+        </script>
+    {% else %}
+        <div class="layui-elem-quote">
+            类图未启用。如需查看类图，请在 <code>phpdoc.dist.xml</code> 中将 <code>graphs.enabled</code> 设为 <code>true</code>。
+        </div>
+    {% endif %}
 {% endblock %}

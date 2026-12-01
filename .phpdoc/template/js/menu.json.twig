@@ -1,0 +1,113 @@
+{% macro flattenEntries(entry) %}
+{
+	"id": {{ entry.url|json_encode|raw }},
+	"title": {{ entry.title|shortFQSEN|json_encode|raw }},
+	"icon": "layui-icon layui-icon-file",
+	"type": 1,
+	"openType": "_iframe",
+	"href": {{ entry.url|json_encode|raw }},
+	"children": []
+},
+{% for child in entry.children %}{{ _self.flattenEntries(child) }}{% endfor %}
+{% endmacro %}
+
+{% set tocs = [] %}
+{% for version in project.versions %}
+	{% for toc in version.tableOfContents %}
+		{% set tocs = tocs|merge([toc]) %}
+	{% endfor %}
+{% endfor %}
+
+{% set docsChildren = [{
+	"id": "index.html",
+	"title": "概览",
+	"icon": "layui-icon layui-icon-home",
+	"type": 1,
+	"openType": "_iframe",
+	"href": "index.html",
+	"children": []
+}] %}
+
+{% set reportChildren = [] %}
+{% if project.settings.custom['graphs.enabled'] %}
+	{% set reportChildren = reportChildren|merge([{
+		"id": "graphs/classes.html",
+		"title": "Class Diagram",
+		"icon": "layui-icon layui-icon-chart",
+		"type": 1,
+		"openType": "_iframe",
+		"href": "graphs/classes.html",
+		"children": []
+	}]) %}
+{% endif %}
+{% set reportChildren = reportChildren|merge([{
+	"id": "reports/deprecated.html",
+	"title": "Deprecated",
+	"icon": "layui-icon layui-icon-delete",
+	"type": 1,
+	"openType": "_iframe",
+	"href": "reports/deprecated.html",
+	"children": []
+}]) %}
+{% set reportChildren = reportChildren|merge([{
+	"id": "reports/errors.html",
+	"title": "Errors",
+	"icon": "layui-icon layui-icon-close",
+	"type": 1,
+	"openType": "_iframe",
+	"href": "reports/errors.html",
+	"children": []
+}]) %}
+{% set reportChildren = reportChildren|merge([{
+	"id": "reports/markers.html",
+	"title": "Markers",
+	"icon": "layui-icon layui-icon-flag",
+	"type": 1,
+	"openType": "_iframe",
+	"href": "reports/markers.html",
+	"children": []
+}]) %}
+
+{% set indexChildren = [{
+	"id": "indices/files.html",
+	"title": "Files",
+	"icon": "layui-icon layui-icon-file",
+	"type": 1,
+	"openType": "_iframe",
+	"href": "indices/files.html",
+	"children": []
+}] %}
+[
+	{
+		"id": "docs",
+		"title": "文档",
+		"icon": "layui-icon layui-icon-read",
+		"type": 0,
+		"children": {{ docsChildren|json_encode|raw }}
+	}{% if tocs|length > 0 %},{% endif %}
+	{% for toc in tocs %}
+	{
+		"id": {{ toc.name|json_encode|raw }},
+		"title": {{ toc.name|title|json_encode|raw }},
+		"icon": "layui-icon layui-icon-code-circle",
+		"type": 0,
+		"children": [
+			{% for root in toc.roots %}{{ _self.flattenEntries(root)|raw|trim|trim(',')|trim|raw }}{% if not loop.last %},{% endif %}{% endfor %}
+		]
+	}{% if not loop.last %},{% endif %}
+	{% endfor %}{% if tocs|length > 0 %},{% endif %}
+	{
+		"id": "reports",
+		"title": "报告",
+		"icon": "layui-icon layui-icon-log",
+		"type": 0,
+		"children": {{ reportChildren|json_encode|raw }}
+	},
+	{
+		"id": "indices",
+		"title": "索引",
+		"icon": "layui-icon layui-icon-table",
+		"type": 0,
+		"children": {{ indexChildren|json_encode|raw }}
+	}
+]

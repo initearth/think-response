@@ -1,0 +1,12 @@
+<li class="{{ destinationPath|trim('/', 'left') == entry.url ? 'layui-menu-item-checked2' : '' }}">
+    <div class="layui-menu-body-title">
+        <a href="{{ entry.url }}">{{ entry.title|shortFQSEN }}</a>
+    </div>
+    {% if entry.children.count > 0 %}
+        <ul>
+            {% for child in entry.children %}
+                {{ toc(child, 'components/menu.html.twig', maxDepth, depth) }}
+            {% endfor %}
+        </ul>
+    {% endif %}
+</li>

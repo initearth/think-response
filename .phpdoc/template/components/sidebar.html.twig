@@ -1,0 +1,53 @@
+{% set current_path = destinationPath|trim('/', 'left') %}
+<ul class="layui-menu ws-docs-menu docs-static-menu">
+    <li class="layui-menu-item-group">
+        <div class="layui-menu-body-title">文档</div>
+        <ul>
+            <li class="{{ current_path == 'index.html' ? 'layui-menu-item-checked2' : '' }}">
+                <div class="layui-menu-body-title"><a href="index.html">概览</a></div>
+            </li>
+        </ul>
+    </li>
+
+    {% for version in project.versions %}
+        {% for toc in version.tableOfContents %}
+            <li class="layui-menu-item-group">
+                <div class="layui-menu-body-title">{{ toc.name|title }}</div>
+                <ul>
+                    {% for root in toc.roots %}
+                        {{ toc(root, 'components/menu.html.twig', null) }}
+                    {% endfor %}
+                </ul>
+            </li>
+        {% endfor %}
+    {% endfor %}
+
+    <li class="layui-menu-item-group">
+        <div class="layui-menu-body-title">报告</div>
+        <ul>
+            {% if project.settings.custom['graphs.enabled'] %}
+                <li class="{{ current_path == 'graphs/classes.html' ? 'layui-menu-item-checked2' : '' }}">
+                    <div class="layui-menu-body-title"><a href="graphs/classes.html">Class Diagram</a></div>
+                </li>
+            {% endif %}
+            <li class="{{ current_path == 'reports/deprecated.html' ? 'layui-menu-item-checked2' : '' }}">
+                <div class="layui-menu-body-title"><a href="reports/deprecated.html">Deprecated</a></div>
+            </li>
+            <li class="{{ current_path == 'reports/errors.html' ? 'layui-menu-item-checked2' : '' }}">
+                <div class="layui-menu-body-title"><a href="reports/errors.html">Errors</a></div>
+            </li>
+            <li class="{{ current_path == 'reports/markers.html' ? 'layui-menu-item-checked2' : '' }}">
+                <div class="layui-menu-body-title"><a href="reports/markers.html">Markers</a></div>
+            </li>
+        </ul>
+    </li>
+
+    <li class="layui-menu-item-group">
+        <div class="layui-menu-body-title">索引</div>
+        <ul>
+            <li class="{{ current_path == 'indices/files.html' ? 'layui-menu-item-checked2' : '' }}">
+                <div class="layui-menu-body-title"><a href="indices/files.html">Files</a></div>
+            </li>
+        </ul>
+    </li>
+</ul>
