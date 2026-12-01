@@ -569,8 +569,6 @@ composer cs-fix
 
 本仓库本地开发通过 `../think-enum` 的 Composer path 仓库接入 `initearth/think-enum`；Composer 不会继承依赖包声明的 `repositories`，该配置仅用于本地开发。
 
-版本变更与升级说明见 [CHANGELOG.md](CHANGELOG.md) 和 [UPGRADE.md](UPGRADE.md)。
-
 ## 示例
 
 `examples/` 提供一组可直接复制进 ThinkPHP 8 应用的调试文件，不参与本包自动加载、PHPStan 与 PHP-CS-Fixer 扫描。
