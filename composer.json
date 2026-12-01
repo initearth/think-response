@@ -39,7 +39,6 @@
   },
   "require-dev": {
     "friendsofphp/php-cs-fixer": "^3.0",
-    "phpdocumentor/phpdocumentor": "^3.10",
     "phpstan/phpstan": "^2.0",
     "phpstan/phpstan-strict-rules": "^2.1",
     "phpunit/phpunit": "^12.0"
@@ -68,24 +67,13 @@
     }
   },
   "config": {
-    "sort-packages": true,
-    "policy": {
-      "advisories": {
-        "ignore": {
-          "league/flysystem": {
-            "on-audit": false,
-            "reason": "phpDocumentor 仅用于开发期生成文档"
-          }
-        }
-      }
-    }
+    "sort-packages": true
   },
   "scripts": {
     "test": "phpunit",
     "test:coverage": "phpunit --coverage-text",
     "analyse": "phpstan analyse",
     "cs-check": "php-cs-fixer fix --dry-run --diff",
-    "cs-fix": "php-cs-fixer fix",
-    "docs": "phpdoc --force --no-interaction"
+    "cs-fix": "php-cs-fixer fix"
   }
 }

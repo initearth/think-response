@@ -3,8 +3,5 @@
 /.phpunit.cache/
 /.php-cs-fixer.cache
 /.phpstan/
-/.phpdoc/*
-!/.phpdoc/template/
-/.phpdoc/cache/
 /.idea/
 /.vscode/
