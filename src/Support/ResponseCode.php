@@ -5,13 +5,14 @@ declare(strict_types=1);
 namespace Initearth\ThinkResponse\Support;
 
 use BackedEnum;
-use Initearth\enum\think\support\enums\HttpStatusCode;
+use Initearth\ThinkEnum\Support\Contracts\DescribableEnum;
+use Initearth\ThinkEnum\Support\Enums\HttpStatusCode;
+use Initearth\ThinkEnum\Support\I18n\TranslationProviderRegistry;
+use Initearth\ThinkEnum\Support\Key\EnumTranslationKey;
 use Initearth\ThinkResponse\Contracts\DescribedEnum;
 use Initearth\ThinkResponse\Enums\ResponseStatus;
 use InvalidArgumentException;
-use think\facade\Lang;
 use Throwable;
-use ValueError;
 
 final class ResponseCode
 {
@@ -86,26 +87,26 @@ final class ResponseCode
         };
     }
 
-    public static function case(string $enumClass, BackedEnum|int $code): ?BackedEnum
+    public static function case(string $enumClass, BackedEnum|int|string $code): ?BackedEnum
     {
         if (!enum_exists($enumClass) || !is_subclass_of($enumClass, BackedEnum::class)) {
             return null;
         }
 
-        $value = self::value($code);
+        $value = is_string($code) ? $code : self::value($code);
 
-        if (method_exists($enumClass, 'fromValue')) {
+        if (method_exists($enumClass, 'tryFromValue')) {
             try {
-                $case = $enumClass::fromValue($value);
+                $case = $enumClass::tryFromValue($value);
 
                 return $case instanceof BackedEnum ? $case : null;
-            } catch (ValueError) {
+            } catch (Throwable) {
                 return null;
             }
         }
 
         foreach ($enumClass::cases() as $case) {
-            if ((int) $case->value === $value) {
+            if ($case->value === $value) {
                 return $case;
             }
         }
@@ -119,26 +120,27 @@ final class ResponseCode
             return null;
         }
 
-        $key = strtolower($locale) . '.' . $case::class . '.' . self::valueKey($case->value);
+        $key = EnumTranslationKey::forCase($case, $locale);
 
         try {
-            $message = Lang::get($key);
+            $message = TranslationProviderRegistry::get()->translate($key);
         } catch (Throwable) {
             return null;
         }
 
-        return $message !== '' && $message !== $key ? $message : null;
+        return $message !== null && $message !== '' && $message !== $key ? $message : null;
     }
 
     public static function enumDescription(BackedEnum $case, string $locale = 'enums'): ?string
     {
-        return $case instanceof DescribedEnum
-            ? $case->responseDescription($locale)
-            : null;
-    }
+        if ($case instanceof DescribedEnum) {
+            return $case->responseDescription($locale);
+        }
 
-    private static function valueKey(int|string $value): string
-    {
-        return (is_int($value) ? 'i:' : 's:') . $value;
+        if ($case instanceof DescribableEnum) {
+            return self::description($case, $locale);
+        }
+
+        return null;
     }
 }

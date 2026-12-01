@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use Initearth\ThinkEnum\Support\I18n\TranslationProviderRegistry;
+use Initearth\ThinkResponse\Tests\Stubs\TranslationProvider as LangStubProvider;
 use think\Container;
 
 $autoload = __DIR__ . '/../vendor/autoload.php';
@@ -17,6 +19,7 @@ if (!class_exists(\think\facade\Lang::class, false)) {
 }
 
 Container::getInstance()->instance('lang', new \stdClass());
+TranslationProviderRegistry::set(new LangStubProvider());
 
 if (!function_exists('formatter')) {
     /** @param array<string, mixed> $config */

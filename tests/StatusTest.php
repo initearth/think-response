@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkResponse\Tests;
 
-use Initearth\enum\think\support\enums\HttpStatusCode;
+use Initearth\ThinkEnum\Support\Enums\HttpStatusCode;
 use Initearth\ThinkResponse\Support\Status;
 use PHPUnit\Framework\TestCase;
 use think\facade\Lang;

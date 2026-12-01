@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkResponse\Support;
 
-use Initearth\enum\think\support\enums\HttpStatusCode;
+use Initearth\ThinkEnum\Support\Enums\HttpStatusCode;
 use Initearth\ThinkResponse\Enums\ResponseStatus;
 
 final class Status
@@ -37,7 +37,7 @@ final class Status
         504 => '网关超时',
     ];
 
-    public static function message(int $code, string $default = ''): string
+    public static function message(int $code, string $default = '', string $locale = 'enums'): string
     {
         if (isset(self::MESSAGES[$code])) {
             return self::MESSAGES[$code];
@@ -45,7 +45,7 @@ final class Status
 
         $status = HttpStatusCode::tryFrom($code);
         if ($status !== null) {
-            $message = ResponseCode::description($status, 'enums');
+            $message = ResponseCode::description($status, $locale);
             if ($message !== null) {
                 return $message;
             }

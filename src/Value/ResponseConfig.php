@@ -22,6 +22,7 @@ final readonly class ResponseConfig
         public CodePolicy $codePolicy,
         public array $enums,
         public string $locale,
+        public string $enumOutput,
     ) {
     }
 
@@ -56,6 +57,11 @@ final readonly class ResponseConfig
             throw new InvalidArgumentException('response.locale must not be empty.');
         }
 
+        $enumOutput = $source['enum_output'] ?? 'value';
+        if (!is_string($enumOutput) || !in_array($enumOutput, ['value', 'description', 'label_value'], true)) {
+            throw new InvalidArgumentException('response.enum_output must be value, description or label_value.');
+        }
+
         self::validateFields(self::nestedArray($source, 'fields'));
 
         return new self(
@@ -63,7 +69,8 @@ final readonly class ResponseConfig
             $httpStatusPolicy,
             $codePolicy,
             $enums,
-            $locale
+            $locale,
+            $enumOutput
         );
     }
 

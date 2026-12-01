@@ -20,13 +20,13 @@
 - PHP `>= 8.4`
 - ThinkPHP `^8.1`
 - `ext-json`
-- `initearth/think-enum ^2.0.0`
+- `initearth/think-enum ^3.1`
 
 当前代码的兼容范围：
 
 | 本包版本 | PHP | ThinkPHP | `initearth/think-enum` |
 | --- | --- | --- | --- |
-| 当前代码 | `>= 8.4` | `^8.1` | `^2.0.0` |
+| `v3.0.0` | `>= 8.4` | `^8.1` | `^3.1` |
 
 CI 覆盖 PHP `8.4`、`8.5`；后续发版时按实际测试结果扩展此表。
 
@@ -193,8 +193,8 @@ $this->app->bind(FormatterContract::class, \App\Support\ApiFormatter::class);
 ```php
 namespace App\Enums;
 
-use Initearth\enum\think\support\contracts\EnhancedEnum;
-use Initearth\enum\think\support\traits\EnumEnhance;
+use Initearth\ThinkEnum\Support\Contracts\EnhancedEnum;
+use Initearth\ThinkEnum\Support\Traits\EnumEnhance;
 
 enum ResponseCode: int implements EnhancedEnum
 {
@@ -221,11 +221,11 @@ enum ResponseCode: int implements EnhancedEnum
 1. 方法显式传入的非空 `$message`
 2. 枚举语言包消息
 3. `config/response.php` 的 `messages`
-4. 枚举实现的 `DescribedEnum::responseDescription()`
+4. 枚举实现的 `DescribedEnum::responseDescription()`，或 `EnhancedEnum` 枚举的已翻译描述
 5. `Status::MESSAGES` 内置中文描述
 6. `default_message` 兜底消息
 
-语言包只使用一种键名：`strtolower(locale) . '.' . EnumClass . '.i:' . value`，类名大小写保留，int 值带 `i:` 前缀，字符串值带 `s:` 前缀。
+语言包键名由 `think-enum` 的 `Initearth\ThinkEnum\Support\Key\EnumTranslationKey` 统一构造：分组名 + 枚举类名 + `i:`/`s:` 前缀的值；歧义枚举会自动追加 case 名称。
 
 ```php
 // app/lang/zh-cn/enums.php
@@ -239,7 +239,7 @@ return [
 ];
 ```
 
-键名与 `think-enum` 的 `EnumEnhance` 一致。使用前需开启 ThinkPHP 的 `lang.allow_group`，并通过应用配置或 `Initearth\enum\think\support\integration\EnumLangLoader::load()` 加载该分组文件。
+翻译读取统一走 `TranslationProviderRegistry`，因此自定义 provider、`withProvider()` 作用域和语言包缓存失效对响应消息同样生效。使用前需开启 ThinkPHP 的 `lang.allow_group`，并通过应用配置或 `Initearth\ThinkEnum\Support\Integration\EnumLangLoader::load()` 加载该分组文件。
 
 `messages` 的键是归一化后的完整业务码。使用 6 位码时应写完整值：
 
@@ -553,6 +553,7 @@ function normalizeResponse(response) {
 | `error_code` | `false` | 失败响应 HTTP 状态策略：`false` / `200` / `500` |
 | `enum` | `null` | 业务码枚举类名或类名数组 |
 | `locale` | `enums` | 语言包分组名 |
+| `enum_output` | `value` | `data`/`error` 中枚举输出策略：`value` / `description` / `label_value` |
 | `strict_code` | `false` | 非法业务码是否抛异常 |
 | `fields` | 见配置文件 | 字段显示与别名，包含分页列表键 |
 | `messages` | `200` / `500` 中文消息 | 完整业务码对应消息 |

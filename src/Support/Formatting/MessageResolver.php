@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkResponse\Support\Formatting;
 
+use Initearth\ThinkEnum\Support\I18n\TranslationProviderRegistry;
 use Initearth\ThinkResponse\Support\ResponseCode;
 use Initearth\ThinkResponse\Support\Status;
 use Initearth\ThinkResponse\Value\Code;
@@ -51,7 +52,7 @@ final class MessageResolver
         $fallback = $failed ? '操作失败' : '操作成功';
         $default  = is_string($defaults[$key] ?? null) && $defaults[$key] !== '' ? $defaults[$key] : $fallback;
 
-        return Status::message(Status::httpPrefix($code->value), $default);
+        return Status::message(Status::httpPrefix($code->value), $default, $this->config->locale);
     }
 
     private function langMessage(int $code): ?string
@@ -61,7 +62,12 @@ final class MessageResolver
         }
 
         $locale   = $this->config->locale;
-        $cacheKey = implode('|', [$code, implode(',', $this->config->enums), $locale]);
+        $cacheKey = implode('|', [
+            $code,
+            implode(',', $this->config->enums),
+            $locale,
+            TranslationProviderRegistry::get()->cacheKey(),
+        ]);
 
         if (array_key_exists($cacheKey, $this->cache)) {
             return $this->cache[$cacheKey];

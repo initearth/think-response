@@ -29,7 +29,7 @@ class Formatter implements FormatterContract
     {
         $this->config    = $config;
         $this->messages  = new MessageResolver($config);
-        $this->normalizer = new DataNormalizer();
+        $this->normalizer = new DataNormalizer($config->enumOutput, $config->locale);
         $this->pagination = new PaginationFormatter($this->normalizer);
         $this->fields    = new FieldMapper($config->fields());
         $this->responses = new ResponseFactory($config);

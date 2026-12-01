@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkResponse\Tests\Support;
 
-use Initearth\enum\think\support\contracts\EnhancedEnum;
-use Initearth\enum\think\support\traits\EnumEnhance;
+use Initearth\ThinkEnum\Support\Contracts\EnhancedEnum;
+use Initearth\ThinkEnum\Support\Contracts\TranslationProvider;
+use Initearth\ThinkEnum\Support\I18n\TranslationProviderRegistry;
+use Initearth\ThinkEnum\Support\Key\EnumTranslationKey;
+use Initearth\ThinkEnum\Support\Traits\EnumEnhance;
 use Initearth\ThinkResponse\Enums\ResponseStatus;
 use Initearth\ThinkResponse\Support\ResponseCode;
 use InvalidArgumentException;
@@ -69,6 +72,15 @@ final class ResponseCodeTest extends TestCase
         );
     }
 
+    public function testCaseKeepsStrictValueType(): void
+    {
+        self::assertNull(ResponseCode::case(NumericStringCodeFixture::class, 200101));
+        self::assertSame(
+            NumericStringCodeFixture::Success,
+            ResponseCode::case(NumericStringCodeFixture::class, '200101')
+        );
+    }
+
     public function testDescriptionUsesEnumEnhance(): void
     {
         Lang::$messages['enums.' . LocalizedResponseCode::class . '.i:200101'] = '登录成功';
@@ -82,6 +94,33 @@ final class ResponseCodeTest extends TestCase
 
         self::assertSame('成功', ResponseCode::description(ResponseStatus::Success, 'enums'));
     }
+
+    public function testDescriptionUsesScopedProvider(): void
+    {
+        $key = EnumTranslationKey::forCase(LocalizedResponseCode::LoginSuccess, 'enums');
+        $provider = new class ($key) implements TranslationProvider {
+            public function __construct(private readonly string $key)
+            {
+            }
+
+            public function translate(string $key): ?string
+            {
+                return $key === $this->key ? '作用域消息' : null;
+            }
+
+            public function cacheKey(): string
+            {
+                return 'scoped-test';
+            }
+        };
+
+        $message = TranslationProviderRegistry::withProvider(
+            $provider,
+            static fn (): ?string => ResponseCode::description(LocalizedResponseCode::LoginSuccess, 'enums')
+        );
+
+        self::assertSame('作用域消息', $message);
+    }
 }
 
 enum LocalizedResponseCode: int implements EnhancedEnum
@@ -94,4 +133,9 @@ enum LocalizedResponseCode: int implements EnhancedEnum
 enum StringCodeFixture: string
 {
     case Invalid = 'abc';
+}
+
+enum NumericStringCodeFixture: string
+{
+    case Success = '200101';
 }

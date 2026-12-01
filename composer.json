@@ -22,7 +22,7 @@
   "require": {
     "php": ">=8.4",
     "ext-json": "*",
-    "initearth/think-enum": "^2.0.0",
+    "initearth/think-enum": "^3.1",
     "topthink/framework": "^8.1"
   },
   "require-dev": {

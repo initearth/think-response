@@ -17,12 +17,17 @@ return [
     |--------------------------------------------------------------------------
     | enum       ：业务码枚举类或枚举类数组，需为 BackedEnum，按顺序查找消息
     |             例如 App\Enums\ResponseCode::class 或 [App\Enums\ResponseCode::class, JwtErrorCode::class]
-    | locale     ：语言包分组名，键名为 strtolower(locale) . '.' . EnumClass . '.i:200101'（字符串枚举为 .s:value）
+    | locale     ：语言包分组名，键名由 think-enum 的 EnumTranslationKey 统一构造
     | strict_code：非法业务码是否直接抛出 InvalidArgumentException
+    | enum_output：data/error 中枚举实例的输出策略，默认 value
+    |              value：输出 backing value
+    |              description：输出描述文案
+    |              label_value：输出 ['label' => 描述, 'value' => backing value]
     */
     'enum'        => null,
     'locale'      => 'enums',
     'strict_code' => false,
+    'enum_output' => 'value',
 
     /*
     |--------------------------------------------------------------------------
