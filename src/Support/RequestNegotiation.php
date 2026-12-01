@@ -14,11 +14,8 @@ final class RequestNegotiation
             return true;
         }
 
-        return str_contains(strtolower((string) $request->header('accept', '')), 'json');
-    }
+        $accept = $request->header('accept', '');
 
-    public static function wantsHtml(Request $request): bool
-    {
-        return !self::wantsJson($request);
+        return str_contains(is_string($accept) ? strtolower($accept) : '', 'json');
     }
 }

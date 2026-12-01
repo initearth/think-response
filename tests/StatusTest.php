@@ -32,7 +32,7 @@ final class StatusTest extends TestCase
 
     public function testMessageFromEnumDescription(): void
     {
-        $key = strtolower('enums.' . HttpStatusCode::class . '.402');
+        $key = 'enums.' . HttpStatusCode::class . '.i:402';
         Lang::$messages[$key] = '需要付款';
 
         self::assertSame('需要付款', Status::message(402, 'fallback'));
@@ -40,7 +40,7 @@ final class StatusTest extends TestCase
 
     public function testMessageLoadsLanguagePackOnDemand(): void
     {
-        $key = strtolower('enums.' . HttpStatusCode::class . '.402');
+        $key = 'enums.' . HttpStatusCode::class . '.i:402';
         Lang::$source[$key] = '需要付款';
         self::assertFalse(Lang::has($key), '语言项尚未加载');
 

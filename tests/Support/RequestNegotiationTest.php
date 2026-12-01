@@ -15,14 +15,12 @@ final class RequestNegotiationTest extends TestCase
         $request = (new Request())->withHeader(['Accept' => 'application/json']);
 
         self::assertTrue(RequestNegotiation::wantsJson($request));
-        self::assertFalse(RequestNegotiation::wantsHtml($request));
     }
 
-    public function testHtmlAcceptHeaderSelectsHtml(): void
+    public function testHtmlAcceptHeaderDoesNotSelectJson(): void
     {
         $request = (new Request())->withHeader(['Accept' => 'text/html']);
 
         self::assertFalse(RequestNegotiation::wantsJson($request));
-        self::assertTrue(RequestNegotiation::wantsHtml($request));
     }
 }

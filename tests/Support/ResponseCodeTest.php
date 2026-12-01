@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkResponse\Tests\Support;
 
+use Initearth\enum\think\support\contracts\EnhancedEnum;
 use Initearth\enum\think\support\traits\EnumEnhance;
 use Initearth\ThinkResponse\Enums\ResponseStatus;
 use Initearth\ThinkResponse\Support\ResponseCode;
@@ -15,7 +16,7 @@ final class ResponseCodeTest extends TestCase
 {
     public function testValueFromBackedEnum(): void
     {
-        self::assertSame(200101, ResponseCode::value(ResponseCodeFixture::LoginSuccess));
+        self::assertSame(200101, ResponseCode::value(LocalizedResponseCode::LoginSuccess));
     }
 
     public function testHttpStatus(): void
@@ -53,18 +54,6 @@ final class ResponseCodeTest extends TestCase
         ResponseCode::normalize(0, true);
     }
 
-    public function testFromCaseUsesDynamicEnumAccess(): void
-    {
-        self::assertSame(200101, ResponseCode::fromCase(ResponseCodeFixture::class, 'LoginSuccess'));
-    }
-
-    public function testFromCaseRejectsUnknownCase(): void
-    {
-        $this->expectException(InvalidArgumentException::class);
-
-        ResponseCode::fromCase(ResponseCodeFixture::class, 'Missing');
-    }
-
     public function testValueRejectsNonNumericStringEnum(): void
     {
         $this->expectException(InvalidArgumentException::class);
@@ -82,25 +71,20 @@ final class ResponseCodeTest extends TestCase
 
     public function testDescriptionUsesEnumEnhance(): void
     {
-        Lang::$messages[strtolower('enums.' . LocalizedResponseCode::class . '.200101')] = '登录成功';
+        Lang::$messages['enums.' . LocalizedResponseCode::class . '.i:200101'] = '登录成功';
 
         self::assertSame('登录成功', ResponseCode::description(LocalizedResponseCode::LoginSuccess, 'enums'));
     }
 
     public function testResponseStatusDescription(): void
     {
-        Lang::$messages[strtolower('enums.' . ResponseStatus::class . '.success')] = '成功';
+        Lang::$messages['enums.' . ResponseStatus::class . '.s:success'] = '成功';
 
-        self::assertSame('成功', ResponseStatus::Success->description('enums'));
+        self::assertSame('成功', ResponseCode::description(ResponseStatus::Success, 'enums'));
     }
 }
 
-enum ResponseCodeFixture: int
-{
-    case LoginSuccess = 200101;
-}
-
-enum LocalizedResponseCode: int
+enum LocalizedResponseCode: int implements EnhancedEnum
 {
     use EnumEnhance;
 

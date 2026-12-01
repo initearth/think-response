@@ -5,15 +5,15 @@ declare(strict_types=1);
 namespace Initearth\ThinkResponse\Tests;
 
 use Initearth\ThinkResponse\Contracts\Formatter;
+use Initearth\ThinkResponse\Http\JsonResponse;
 use Initearth\ThinkResponse\Response;
 use PHPUnit\Framework\TestCase;
-use think\Response as ThinkResponse;
 
 final class ResponseTest extends TestCase
 {
     public function testSuccessDelegatesToFormatter(): void
     {
-        $expected = $this->createStub(ThinkResponse::class);
+        $expected  = JsonResponse::make(['id' => 1]);
         $formatter = $this->createMock(Formatter::class);
         $formatter->expects(self::once())
             ->method('success')
@@ -30,21 +30,9 @@ final class ResponseTest extends TestCase
         ));
     }
 
-    public function testJsonReturnsRawJson(): void
-    {
-        $response = (new Response($this->createStub(Formatter::class)))->json(
-            ['id' => 1],
-            201,
-            ['X-Test' => '1']
-        );
-
-        self::assertSame(201, $response->getCode());
-        self::assertSame('{"id":1}', $response->getContent());
-    }
-
     public function testFailDelegatesToFormatter(): void
     {
-        $expected = $this->createStub(ThinkResponse::class);
+        $expected  = JsonResponse::make(['error' => true]);
         $formatter = $this->createMock(Formatter::class);
         $formatter->expects(self::once())
             ->method('fail')
@@ -61,7 +49,7 @@ final class ResponseTest extends TestCase
         $formatter->expects(self::once())
             ->method('success')
             ->with(null, '', TestResponseCode::LoginSuccess, [], [])
-            ->willReturn($this->createStub(ThinkResponse::class));
+            ->willReturn(JsonResponse::make([]));
 
         (new Response($formatter))->success(null, '', TestResponseCode::LoginSuccess);
     }

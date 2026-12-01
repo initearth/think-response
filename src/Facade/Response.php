@@ -8,11 +8,8 @@ use Initearth\ThinkResponse\Response as ResponseService;
 use think\Facade;
 
 /**
- * @method static \think\Response json(mixed $data = null, \BackedEnum|int $code = 200, array $headers = [], array $options = [])
- * @method static \think\Response success(mixed $data = null, string $message = '', \BackedEnum|int $code = 200, array $headers = [], array $options = [])
- * @method static \think\Response fail(string $message = '', \BackedEnum|int $code = 500, mixed $errors = null, array $headers = [], array $options = [])
- * @method static never html(array $config = [])
- * @method static never redirect(string $url, int $code = 302, array $with = [], bool $safe = true)
+ * @method static \Initearth\ThinkResponse\Http\JsonResponse success(mixed $data = null, string $message = '', \BackedEnum|int $code = 200, array<string, mixed> $headers = [], array<string, mixed> $options = [])
+ * @method static \Initearth\ThinkResponse\Http\JsonResponse fail(string $message = '', \BackedEnum|int $code = 500, mixed $errors = null, array<string, mixed> $headers = [], array<string, mixed> $options = [])
  *
  * @see \Initearth\ThinkResponse\Response
  */

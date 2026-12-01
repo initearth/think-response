@@ -17,3 +17,13 @@ if (!class_exists(\think\facade\Lang::class, false)) {
 }
 
 Container::getInstance()->instance('lang', new \stdClass());
+
+if (!function_exists('formatter')) {
+    /** @param array<string, mixed> $config */
+    function formatter(array $config = []): \Initearth\ThinkResponse\Support\Formatter
+    {
+        return new \Initearth\ThinkResponse\Support\Formatter(
+            \Initearth\ThinkResponse\Value\ResponseConfig::fromArray($config)
+        );
+    }
+}

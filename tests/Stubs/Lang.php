@@ -17,6 +17,7 @@ class Lang
         return array_key_exists($key, self::$messages);
     }
 
+    /** @param array<string, mixed> $vars */
     public static function get(string $key, array $vars = [], string $range = ''): string
     {
         if (!array_key_exists($key, self::$messages) && array_key_exists($key, self::$source)) {

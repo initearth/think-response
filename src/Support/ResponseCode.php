@@ -6,6 +6,7 @@ namespace Initearth\ThinkResponse\Support;
 
 use BackedEnum;
 use Initearth\enum\think\support\enums\HttpStatusCode;
+use Initearth\ThinkResponse\Contracts\DescribedEnum;
 use Initearth\ThinkResponse\Enums\ResponseStatus;
 use InvalidArgumentException;
 use think\facade\Lang;
@@ -51,11 +52,11 @@ final class ResponseCode
     public static function isValid(int $code): bool
     {
         if ($code >= 100 && $code <= 599) {
-            return HttpStatusCode::hasValue($code, true);
+            return HttpStatusCode::hasValue($code);
         }
 
         if ($code >= 100000 && $code <= 599999) {
-            return HttpStatusCode::hasValue(intdiv($code, 1000), true);
+            return HttpStatusCode::hasValue(intdiv($code, 1000));
         }
 
         return false;
@@ -66,11 +67,11 @@ final class ResponseCode
         $value = self::value($code);
         $prefix = $value >= 100000 ? intdiv($value, 1000) : $value;
 
-        if (!HttpStatusCode::hasValue($prefix, true)) {
+        if (!HttpStatusCode::hasValue($prefix)) {
             return HttpStatusCode::HTTP_INTERNAL_SERVER_ERROR->value;
         }
 
-        return (int) HttpStatusCode::fromValue($prefix)->value;
+        return HttpStatusCode::fromValue($prefix)->value;
     }
 
     public static function status(BackedEnum|int $code): ResponseStatus
@@ -95,7 +96,9 @@ final class ResponseCode
 
         if (method_exists($enumClass, 'fromValue')) {
             try {
-                return $enumClass::fromValue($value);
+                $case = $enumClass::fromValue($value);
+
+                return $case instanceof BackedEnum ? $case : null;
             } catch (ValueError) {
                 return null;
             }
@@ -112,48 +115,30 @@ final class ResponseCode
 
     public static function description(BackedEnum $case, string $locale = 'enums'): ?string
     {
-        if (!method_exists($case, 'description') || $locale === '') {
+        if ($locale === '') {
             return null;
         }
 
-        $key = strtolower($locale . '.' . $case::class . '.' . $case->value);
+        $key = strtolower($locale) . '.' . $case::class . '.' . self::valueKey($case->value);
 
         try {
             $message = Lang::get($key);
-            if ($message === '' || $message === $key) {
-                return null;
-            }
-
-            return $case->description($locale);
         } catch (Throwable) {
             return null;
         }
+
+        return $message !== '' && $message !== $key ? $message : null;
     }
 
-    public static function fromCase(string $enumClass, string $caseName): int
+    public static function enumDescription(BackedEnum $case, string $locale = 'enums'): ?string
     {
-        if (!enum_exists($enumClass) || !is_subclass_of($enumClass, BackedEnum::class)) {
-            throw new InvalidArgumentException(sprintf('%s is not a backed enum.', $enumClass));
-        }
+        return $case instanceof DescribedEnum
+            ? $case->responseDescription($locale)
+            : null;
+    }
 
-        if (method_exists($enumClass, 'fromName')) {
-            try {
-                return self::value($enumClass::fromName($caseName));
-            } catch (ValueError) {
-                throw new InvalidArgumentException(sprintf('%s::%s is not a valid enum case.', $enumClass, $caseName));
-            }
-        }
-
-        $constant = $enumClass . '::' . $caseName;
-        if (!defined($constant)) {
-            throw new InvalidArgumentException(sprintf('%s::%s is not a valid enum case.', $enumClass, $caseName));
-        }
-
-        $case = constant($constant);
-        if (!$case instanceof BackedEnum) {
-            throw new InvalidArgumentException(sprintf('%s::%s is not a backed enum case.', $enumClass, $caseName));
-        }
-
-        return self::value($case);
+    private static function valueKey(int|string $value): string
+    {
+        return (is_int($value) ? 'i:' : 's:') . $value;
     }
 }

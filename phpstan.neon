@@ -1,8 +1,9 @@
+includes:
+    - vendor/phpstan/phpstan-strict-rules/rules.neon
+
 parameters:
-    level: 5
+    level: max
+    tmpDir: .phpstan
     paths:
         - src
         - tests
-    ignoreErrors:
-        - message: '#Trait Initearth\\ThinkResponse\\Concerns\\WithJump is used zero times#'
-          path: src/Concerns/WithJump.php

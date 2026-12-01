@@ -37,7 +37,9 @@ jobs:
         run: php -l $(find src tests config -name '*.php' -print)
 
       - name: PHPUnit with coverage
-        run: composer test:coverage
+        run: |
+          composer test:coverage -- --coverage-clover=/tmp/think-response-clover.xml
+          php -r '$m = simplexml_load_file("/tmp/think-response-clover.xml")->project->metrics; $p = (int) $m["statements"] === 0 ? 0 : ((int) $m["coveredstatements"] / (int) $m["statements"]) * 100; printf("Line coverage: %.2f%%\n", $p); if ($p < 100) { fwrite(STDERR, "Coverage below 100%\n"); exit(1); }'
 
       - name: PHPStan
         run: composer analyse

@@ -41,6 +41,10 @@ final class ResponseSpy
     /** @var array<int, array<int, mixed>> */
     public array $calls = [];
 
+    /**
+     * @param array<string, mixed> $headers
+     * @param array<string, mixed> $options
+     */
     public function success(mixed $data = null, string $message = '', int $code = 200, array $headers = [], array $options = []): ThinkResponse
     {
         $this->calls[] = ['success', $data, $message, $code, $headers, $options];
@@ -48,6 +52,10 @@ final class ResponseSpy
         return ThinkResponse::create('ok');
     }
 
+    /**
+     * @param array<string, mixed> $headers
+     * @param array<string, mixed> $options
+     */
     public function fail(string $message = '', int $code = 500, mixed $errors = null, array $headers = [], array $options = []): ThinkResponse
     {
         $this->calls[] = ['fail', $message, $code, $errors, $headers, $options];

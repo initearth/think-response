@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkResponse\Enums;
 
+use Initearth\enum\think\support\contracts\EnhancedEnum;
 use Initearth\enum\think\support\traits\EnumEnhance;
 
-enum ResponseStatus: string
+enum ResponseStatus: string implements EnhancedEnum
 {
     use EnumEnhance;
 
