@@ -20,13 +20,13 @@
 - PHP `>= 8.4`
 - ThinkPHP `^8.1`
 - `ext-json`
-- `initearth/think-enum ^1.0.0`
+- `initearth/think-enum ^2.0.0`
 
 当前代码的兼容范围：
 
 | 本包版本 | PHP | ThinkPHP | `initearth/think-enum` |
 | --- | --- | --- | --- |
-| 当前代码 | `>= 8.4` | `^8.1` | `^1.0.0` |
+| 当前代码 | `>= 8.4` | `^8.1` | `^2.0.0` |
 
 CI 覆盖 PHP `8.4`、`8.5`；后续发版时按实际测试结果扩展此表。
 
@@ -570,8 +570,6 @@ composer cs-fix
 ```
 
 `test:coverage` 需要安装 `pcov` 或 Xdebug。
-
-本仓库本地开发通过 `../think-enum` 的 Composer path 仓库接入 `initearth/think-enum`；Composer 不会继承依赖包声明的 `repositories`，该配置仅用于本地开发。
 
 ## 示例
 

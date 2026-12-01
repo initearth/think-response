@@ -19,22 +19,10 @@
     "api",
     "json"
   ],
-  "repositories": [
-    {
-      "type": "path",
-      "url": "../think-enum",
-      "options": {
-        "symlink": true,
-        "versions": {
-          "initearth/think-enum": "1.0.0"
-        }
-      }
-    }
-  ],
   "require": {
     "php": ">=8.4",
     "ext-json": "*",
-    "initearth/think-enum": "^1.0.0",
+    "initearth/think-enum": "^2.0.0",
     "topthink/framework": "^8.1"
   },
   "require-dev": {
