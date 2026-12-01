@@ -8,6 +8,9 @@
 
   <transformations>
     <transformation writer="FileIo" query="copy" source="resources/layui" artifact="vendor"/>
+    <transformation writer="FileIo" query="copy" source="resources/prismjs" artifact="vendor"/>
+    <transformation writer="FileIo" query="copy" source="resources/fuse.js" artifact="vendor"/>
+    <transformation writer="FileIo" query="copy" source="resources/panzoom" artifact="vendor"/>
   </transformations>
 
   <parameters>

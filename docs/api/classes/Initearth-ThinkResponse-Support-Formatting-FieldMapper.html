@@ -29,12 +29,12 @@
     <link rel="stylesheet" href="css/normalize.css">
     <link rel="stylesheet" href="css/base.css">
             <link rel="stylesheet" href="css/template.css">
-        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.23.0/themes/prism-okaidia.css">
-        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.23.0/plugins/line-numbers/prism-line-numbers.css">
-        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.23.0/plugins/line-highlight/prism-line-highlight.css">
+        <link rel="stylesheet" href="vendor/prismjs/themes/prism-okaidia.css">
+        <link rel="stylesheet" href="vendor/prismjs/plugins/line-numbers/prism-line-numbers.css">
+        <link rel="stylesheet" href="vendor/prismjs/plugins/line-highlight/prism-line-highlight.css">
     
             <script src="vendor/layui/layui.js"></script>
-        <script src="https://cdn.jsdelivr.net/npm/fuse.js@3.4.6"></script>
+        <script src="vendor/fuse.js/fuse.min.js"></script>
         <script src="js/template.js"></script>
         <script src="js/search.js"></script>
         <script defer src="js/searchIndex.js"></script>
@@ -562,9 +562,10 @@
     layui.use(function () {});
 </script>
 
-<script src="https://cdn.jsdelivr.net/npm/prismjs@1.23.0/prism.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/prismjs@1.23.0/plugins/autoloader/prism-autoloader.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/prismjs@1.23.0/plugins/line-numbers/prism-line-numbers.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/prismjs@1.23.0/plugins/line-highlight/prism-line-highlight.min.js"></script>
+<script src="vendor/prismjs/prism.min.js"></script>
+<script src="vendor/prismjs/plugins/autoloader/prism-autoloader.min.js"></script>
+<script>Prism.plugins.autoloader.languages_path = 'vendor/prismjs/components/';</script>
+<script src="vendor/prismjs/plugins/line-numbers/prism-line-numbers.min.js"></script>
+<script src="vendor/prismjs/plugins/line-highlight/prism-line-highlight.min.js"></script>
 </body>
 </html>
