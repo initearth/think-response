@@ -9,6 +9,7 @@ use Initearth\enum\think\support\enums\HttpStatusCode;
 use Initearth\ThinkResponse\Contracts\Formatter as FormatterContract;
 use Initearth\ThinkResponse\Contracts\ResponsiveException;
 use Initearth\ThinkResponse\Enums\ResponseStatus;
+use Initearth\ThinkResponse\Support\ConfigValue;
 use Initearth\ThinkResponse\Support\RequestNegotiation;
 use Initearth\ThinkResponse\Support\ResponseCode;
 use Initearth\ThinkResponse\Value\Code;
@@ -248,7 +249,7 @@ class Handle extends BaseHandle
 
     private static function boolValue(mixed $value, bool $default = false): bool
     {
-        return is_bool($value) ? $value : $default;
+        return ConfigValue::bool($value, $default);
     }
 
     /** @return array<string, mixed> */

@@ -34,7 +34,7 @@ jobs:
         run: composer update --prefer-dist --no-interaction --no-progress
 
       - name: Lint PHP files
-        run: php -l $(find src tests config -name '*.php' -print)
+        run: php -l $(find src tests config examples -name '*.php' -print)
 
       - name: PHPUnit with coverage
         run: |

@@ -7,6 +7,7 @@ namespace Initearth\ThinkResponse\Value;
 use BackedEnum;
 use Initearth\ThinkResponse\Enums\CodePolicy;
 use Initearth\ThinkResponse\Enums\HttpStatusPolicy;
+use Initearth\ThinkResponse\Support\ConfigValue;
 use InvalidArgumentException;
 
 final readonly class ResponseConfig
@@ -31,14 +32,19 @@ final readonly class ResponseConfig
         $source   = self::stringKeyed(array_replace_recursive(is_array($defaults) ? $defaults : [], $config));
 
         $errorCode = $source['error_code'] ?? false;
-        $httpStatusPolicy = match ($errorCode) {
-            false, 0          => HttpStatusPolicy::Strict,
-            200               => HttpStatusPolicy::Always200,
-            500               => HttpStatusPolicy::Always500,
-            default           => throw new InvalidArgumentException('response.error_code must be false, 200 or 500.'),
+        if (is_string($errorCode) && strtolower(trim($errorCode)) === 'false') {
+            $errorCode = false;
+        }
+
+        $errorCodeValue   = $errorCode === false ? 0 : ConfigValue::int($errorCode);
+        $httpStatusPolicy = match ($errorCodeValue) {
+            0   => HttpStatusPolicy::Strict,
+            200 => HttpStatusPolicy::Always200,
+            500 => HttpStatusPolicy::Always500,
+            default => throw new InvalidArgumentException('response.error_code must be false, 200 or 500.'),
         };
 
-        $codePolicy = (bool) ($source['strict_code'] ?? false)
+        $codePolicy = ConfigValue::bool($source['strict_code'] ?? false)
             ? CodePolicy::Strict
             : CodePolicy::Coerce;
 
@@ -110,8 +116,8 @@ final readonly class ResponseConfig
         $aliases = [];
 
         foreach ($fields as $field => $options) {
-            $options = is_array($options) ? $options : ['show' => (bool) $options];
-            if (!(bool) ($options['show'] ?? true)) {
+            $options = is_array($options) ? $options : ['show' => ConfigValue::bool($options)];
+            if (!ConfigValue::bool($options['show'] ?? true)) {
                 continue;
             }
 
@@ -133,7 +139,7 @@ final readonly class ResponseConfig
                 continue;
             }
 
-            $rootOptions = is_array($fields[$root]) ? $fields[$root] : ['show' => (bool) $fields[$root]];
+            $rootOptions = is_array($fields[$root]) ? $fields[$root] : ['show' => ConfigValue::bool($fields[$root])];
             $rootAlias   = self::stringValue($rootOptions['alias'] ?? null, $root);
             if ($rootAlias !== $root) {
                 throw new InvalidArgumentException(sprintf(

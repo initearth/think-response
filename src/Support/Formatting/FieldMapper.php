@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkResponse\Support\Formatting;
 
+use Initearth\ThinkResponse\Support\ConfigValue;
 use think\helper\Arr;
 
 final readonly class FieldMapper
@@ -25,8 +26,8 @@ final readonly class FieldMapper
         $aliases  = [];
 
         foreach ($this->fields as $field => $options) {
-            $options = is_array($options) ? $options : ['show' => (bool) $options];
-            $show    = (bool) ($options['show'] ?? true);
+            $options = is_array($options) ? $options : ['show' => ConfigValue::bool($options)];
+            $show    = ConfigValue::bool($options['show'] ?? true);
             $alias   = is_string($options['alias'] ?? null) ? $options['alias'] : $field;
 
             if (str_contains($field, '.')) {

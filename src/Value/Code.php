@@ -50,9 +50,9 @@ final readonly class Code
 
         if ($policy === CodePolicy::Strict) {
             throw new InvalidArgumentException(sprintf(
-                '%s() requires a %s code, got %d.',
+                '%s() requires a %s response code, got %d.',
                 $success ? 'success' : 'fail',
-                $success ? '2xx' : 'non-2xx',
+                $success ? '1xx/2xx/3xx' : '4xx/5xx',
                 ResponseCode::value($value)
             ));
         }

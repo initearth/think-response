@@ -112,7 +112,7 @@ Response::success(
     BackedEnum|int $code = 200,
     array $headers = [],
     array $options = []
-): think\Response
+): \Initearth\ThinkResponse\Http\JsonResponse
 ```
 
 需要 `Location` 时直接通过 `$headers` 传入。本包不提供 `created()`、`accepted()`、`ok()`、`localize()`、`noContent()` 等快捷方法，统一用 `success()` 加参数表达。
@@ -140,7 +140,7 @@ Response::fail(
     mixed $errors = null,
     array $headers = [],
     array $options = []
-): think\Response
+): \Initearth\ThinkResponse\Http\JsonResponse
 ```
 
 本包不提供 `errorBadRequest()`、`errorUnauthorized()`、`errorForbidden()`、`errorNotFound()`、`errorMethodNotAllowed()`、`errorInternal()` 等快捷方法，统一用 `fail()` 加业务码表达。
@@ -568,6 +568,55 @@ composer cs-fix
 `test:coverage` 需要安装 `pcov` 或 Xdebug。
 
 本仓库本地开发通过 `../think-enum` 的 Composer path 仓库接入 `initearth/think-enum`；Composer 不会继承依赖包声明的 `repositories`，该配置仅用于本地开发。
+
+版本变更与升级说明见 [CHANGELOG.md](CHANGELOG.md) 和 [UPGRADE.md](UPGRADE.md)。
+
+## 示例
+
+`examples/` 提供一组可直接复制进 ThinkPHP 8 应用的调试文件，不参与本包自动加载、PHPStan 与 PHP-CS-Fixer 扫描。
+
+| 文件 | 说明 |
+| --- | --- |
+| `examples/config/response.php` | 调试配置：严格业务码、枚举、字段别名、异常调试开关 |
+| `examples/enums/ResponseCode.php` | `BackedEnum` + `DescribedEnum` 业务码示例 |
+| `examples/exception/BusinessException.php` | `ResponsiveException` 异常示例 |
+| `examples/controller/ResponseDemo.php` | 成功、失败、分页、异常、严格码调试接口 |
+| `examples/route/response.php` | 接口路由清单 |
+| `examples/lang/zh-cn/enums.php` | 语言包消息优先级示例 |
+
+复制方式：
+
+```text
+examples/config/response.php             -> config/response.php
+examples/enums/ResponseCode.php          -> app/enums/ResponseCode.php
+examples/exception/BusinessException.php -> app/exception/BusinessException.php
+examples/controller/ResponseDemo.php     -> app/controller/ResponseDemo.php
+examples/route/response.php              -> route/response.php（或追加到 route/app.php）
+examples/lang/zh-cn/enums.php            -> app/lang/zh-cn/enums.php
+```
+
+调试接口：
+
+| 路由 | 验证点 |
+| --- | --- |
+| `GET /response/success` | 显式消息与固定五字段结构 |
+| `GET /response/created` | `201` 与 `Location` 响应头 |
+| `GET /response/no-content` | `204` 空响应体 |
+| `GET /response/fail` | 配置消息与 `error` 详情 |
+| `GET /response/validation` | 枚举消息与字段错误 |
+| `GET /response/enum` | 枚举业务码消息解析 |
+| `GET /response/paginate` | `data.data` 与 `data.meta.pagination` |
+| `GET /response/exception` | `ResponsiveException` 与 `debug_detail` |
+| `GET /response/strict` | `strict_code=true` 时非法码抛异常 |
+
+```bash
+php think run
+curl -i http://127.0.0.1:8000/response/success
+curl -i http://127.0.0.1:8000/response/fail
+curl -i http://127.0.0.1:8000/response/exception
+```
+
+生产环境请关闭 `exception.always`、`exception.debug`、`exception.debug_detail`，并按需要把 `strict_code` 改回 `false`。
 
 ## 许可
 
