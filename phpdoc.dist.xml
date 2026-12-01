@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpdocumentor
+    configVersion="3"
+    xmlns="https://www.phpdoc.org"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="https://www.phpdoc.org https://www.phpdoc.org/phpdoc.xsd"
+>
+    <title>think-response API</title>
+    <use-cache>true</use-cache>
+
+    <paths>
+        <output>docs/api</output>
+        <cache>.phpdoc/cache</cache>
+    </paths>
+
+    <version number="latest">
+        <api format="php">
+            <source dsn=".">
+                <path>src</path>
+            </source>
+            <include-source>true</include-source>
+        </api>
+    </version>
+
+    <setting name="graphs.enabled" value="false"/>
+
+    <template name=".phpdoc/template" />
+</phpdocumentor>

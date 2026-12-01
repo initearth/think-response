@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <title>think-response API</title>
+        <base href="../">
+
+    <script>
+        (function () {
+            try {
+                var stored = localStorage.getItem('rice-docs-theme');
+                var theme = stored === 'dark' || stored === 'light'
+                    ? stored
+                    : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+                document.documentElement.setAttribute('data-theme', theme);
+            } catch (error) {
+                document.documentElement.setAttribute('data-theme', 'light');
+            }
+        })();
+    </script>
+
+    <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32x32.png"/>
+    <link rel="icon" type="image/png" sizes="16x16" href="images/favicon-16x16.png"/>
+    <link rel="icon" href="images/favicon.ico"/>
+    <link rel="apple-touch-icon" href="images/apple-touch-icon.png"/>
+
+    <link rel="stylesheet" href="vendor/layui/css/layui.css">
+    <link rel="stylesheet" href="css/normalize.css">
+    <link rel="stylesheet" href="css/base.css">
+            <link rel="stylesheet" href="css/template.css">
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.23.0/themes/prism-okaidia.css">
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.23.0/plugins/line-numbers/prism-line-numbers.css">
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.23.0/plugins/line-highlight/prism-line-highlight.css">
+    
+            <script src="vendor/layui/layui.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/fuse.js@3.4.6"></script>
+        <script src="js/template.js"></script>
+        <script src="js/search.js"></script>
+        <script defer src="js/searchIndex.js"></script>
+    </head>
+<body id="top" class="rice-docs">
+
+<input class="rice-sidebar-toggle" type="checkbox" id="rice-sidebar-toggle" name="rice-sidebar-toggle" aria-label="切换侧边栏">
+
+<div class="rice-app">
+    <header class="rice-header">
+        <div class="rice-header-inner">
+            <label class="rice-menu-button" for="rice-sidebar-toggle" aria-label="打开菜单">
+                <span></span><span></span><span></span>
+            </label>
+
+            <a class="rice-brand" href="index.html">
+                <span class="rice-brand-mark">R</span>
+                <span class="rice-brand-text">
+                    <strong>think-response API</strong>
+                    <small>API Documentation</small>
+                </span>
+            </a>
+
+            <nav class="rice-nav" aria-label="主导航">
+                <a class="rice-nav-link is-active" href="index.html">概览</a>
+                <a class="rice-nav-link" href="namespaces/default.html">命名空间</a>
+                <a class="rice-nav-link" href="indices/files.html">文件索引</a>
+                <a class="rice-nav-link" href="reports/deprecated.html">报告</a>
+            </nav>
+
+            <div class="rice-actions">
+                <section data-search-form class="rice-search">
+                    <i class="layui-icon layui-icon-search" aria-hidden="true"></i>
+                    <input type="search" class="rice-search-input" placeholder="搜索 API" disabled>
+                    <kbd>/</kbd>
+                </section>
+
+                <button class="rice-theme-toggle" type="button" data-theme-toggle aria-label="切换暗黑模式" aria-pressed="false" title="切换暗黑模式">
+                    <svg class="rice-theme-icon rice-theme-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"></path>
+                    </svg>
+                    <svg class="rice-theme-icon rice-theme-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="4"></circle>
+                        <path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <label class="rice-sidebar-backdrop" for="rice-sidebar-toggle" aria-hidden="true"></label>
+
+    <div class="rice-shell">
+        <aside class="rice-sidebar" aria-label="文档目录">
+            <div class="rice-sidebar-inner">
+                <div class="rice-sidebar-heading">
+                    <span class="rice-sidebar-heading-mark"></span>
+                    API 参考
+                </div>
+                <input class="phpdocumentor-sidebar__menu-button" type="checkbox" id="sidebar-button" name="sidebar-button" />
+<label class="phpdocumentor-sidebar__menu-icon" for="sidebar-button">
+    Menu
+</label>
+<aside class="phpdocumentor-column -three phpdocumentor-sidebar">
+                    <section class="phpdocumentor-sidebar__category -namespaces">
+            <h2 class="phpdocumentor-sidebar__category-header">Namespaces</h2>
+                                    <h4 class="phpdocumentor-sidebar__root-namespace">
+    <a href="namespaces/initearth.html" class="">Initearth</a>
+</h4>
+    <ul class="phpdocumentor-list">
+                    <li>
+                <a href="namespaces/initearth-thinkresponse.html" class="">ThinkResponse</a>
+                
+            </li>
+            </ul>
+
+                        </section>
+                <section class="phpdocumentor-sidebar__category -packages">
+            <h2 class="phpdocumentor-sidebar__category-header">Packages</h2>
+                                    <h4 class="phpdocumentor-sidebar__root-namespace">
+    <a href="packages/Application.html" class="">Application</a>
+</h4>
+
+                        </section>
+            
+    <section class="phpdocumentor-sidebar__category -reports">
+        <h2 class="phpdocumentor-sidebar__category-header">Reports</h2>
+                <h3 class="phpdocumentor-sidebar__root-package"><a href="reports/deprecated.html">Deprecated</a></h3>
+        <h3 class="phpdocumentor-sidebar__root-package"><a href="reports/errors.html">Errors</a></h3>
+        <h3 class="phpdocumentor-sidebar__root-package"><a href="reports/markers.html">Markers</a></h3>
+    </section>
+
+    <section class="phpdocumentor-sidebar__category -indices">
+        <h2 class="phpdocumentor-sidebar__category-header">Indices</h2>
+        <h3 class="phpdocumentor-sidebar__root-package"><a href="indices/files.html">Files</a></h3>
+    </section>
+</aside>
+            </div>
+        </aside>
+
+        <main class="rice-main phpdocumentor">
+            <div class="rice-content-grid">
+                <div class="rice-content-column phpdocumentor-content">
+                    <article class="rice-card">
+                            <ul class="phpdocumentor-breadcrumbs">
+    </ul>
+
+    <article class="phpdocumentor-element -file">
+        <h2 class="phpdocumentor-content__title">DataNormalizer.php</h2>
+
+        
+        
+        
+        
+
+
+        
+<h3 id="toc">
+    Table of Contents
+    <a href="files/src-support-formatting-datanormalizer.html#toc" class="headerlink"><i class="fas fa-link"></i></a>
+
+</h3>
+
+
+
+
+    <h4 id="toc-classes">
+        Classes
+        <a href="files/src-support-formatting-datanormalizer.html#toc-classes" class="headerlink"><i class="fas fa-link"></i></a>
+
+    </h4>
+    <dl class="phpdocumentor-table-of-contents">
+                    <dt class="phpdocumentor-table-of-contents__entry -class"><a href="classes/Initearth-ThinkResponse-Support-Formatting-DataNormalizer.html"><abbr title="\Initearth\ThinkResponse\Support\Formatting\DataNormalizer">DataNormalizer</abbr></a></dt>    </dl>
+
+
+
+
+
+
+
+
+
+        
+
+        
+        <div class="phpdocumentor-modal" id="source-view">
+    <div class="phpdocumentor-modal-bg" data-exit-button></div>
+    <div class="phpdocumentor-modal-container">
+        <div class="phpdocumentor-modal-content">
+            <pre style="max-height: 500px; overflow-y: scroll" data-src="files/src/Support/Formatting/DataNormalizer.php.txt" class="language-php line-numbers linkable-line-numbers"></pre>
+        </div>
+        <button data-exit-button class="phpdocumentor-modal__close">&times;</button>
+    </div>
+</div>
+
+    <script type="text/javascript">
+        (function () {
+            function loadExternalCodeSnippet(el, url, line) {
+                Array.prototype.slice.call(el.querySelectorAll('pre[data-src]')).forEach((pre) => {
+                    const src = url || pre.getAttribute('data-src').replace(/\\/g, '/');
+                    const language = 'php';
+
+                    const code = document.createElement('code');
+                    code.className = 'language-' + language;
+                    pre.textContent = '';
+                    pre.setAttribute('data-line', line)
+                    code.textContent = 'Loading…';
+                    pre.appendChild(code);
+
+                    var xhr = new XMLHttpRequest();
+
+                    xhr.open('GET', src, true);
+
+                    xhr.onreadystatechange = function () {
+                        if (xhr.readyState !== 4) {
+                            return;
+                        }
+
+                        if (xhr.status < 400 && xhr.responseText) {
+                            code.textContent = xhr.responseText;
+                            Prism.highlightElement(code);
+                            d=document.getElementsByClassName("line-numbers");
+                            d[0].scrollTop = d[0].children[1].offsetTop;
+                            return;
+                        }
+
+                        if (xhr.status === 404) {
+                            code.textContent = '✖ Error: File could not be found';
+                            return;
+                        }
+
+                        if (xhr.status >= 400) {
+                            code.textContent = '✖ Error ' + xhr.status + ' while fetching file: ' + xhr.statusText;
+                            return;
+                        }
+
+                        code.textContent = '✖ Error: An unknown error occurred';
+                    };
+
+                    xhr.send(null);
+                });
+            }
+
+            const modalButtons = document.querySelectorAll("[data-modal]");
+            const openedAsLocalFile = window.location.protocol === 'file:';
+            if (modalButtons.length > 0 && openedAsLocalFile) {
+                console.warn(
+                    'Viewing the source code is unavailable because you are opening this page from the file:// scheme; ' +
+                    'browsers block XHR requests when a page is opened this way'
+                );
+            }
+
+            modalButtons.forEach(function (trigger) {
+                if (openedAsLocalFile) {
+                    trigger.setAttribute("hidden", "hidden");
+                }
+
+                trigger.addEventListener("click", function (event) {
+                    event.preventDefault();
+                    const modal = document.getElementById(trigger.dataset.modal);
+                    if (!modal) {
+                        console.error(`Modal with id "${trigger.dataset.modal}" could not be found`);
+                        return;
+                    }
+                    modal.classList.add("phpdocumentor-modal__open");
+
+                    loadExternalCodeSnippet(modal, trigger.dataset.src || null, trigger.dataset.line)
+                    const exits = modal.querySelectorAll("[data-exit-button]");
+                    exits.forEach(function (exit) {
+                        exit.addEventListener("click", function (event) {
+                            event.preventDefault();
+                            modal.classList.remove("phpdocumentor-modal__open");
+                        });
+                    });
+                });
+            });
+        })();
+    </script>
+
+    </article>
+                    </article>
+                </div>
+            </div>
+
+            <footer class="rice-footer">
+                <span>Generated by phpDocumentor</span>
+                <span class="rice-footer-dot"></span>
+                <span>Rice-inspired theme · Layui assets</span>
+            </footer>
+        </main>
+    </div>
+</div>
+
+<section data-search-results class="phpdocumentor-search-results phpdocumentor-search-results--hidden rice-search-results">
+    <section class="rice-search-dialog phpdocumentor-search-results__dialog">
+        <header class="rice-search-header phpdocumentor-search-results__header">
+            <h2 class="phpdocumentor-search-results__title">搜索结果</h2>
+            <button class="phpdocumentor-search-results__close rice-search-close" type="button" aria-label="关闭搜索">
+                <i class="layui-icon layui-icon-close" aria-hidden="true"></i>
+            </button>
+        </header>
+        <section class="phpdocumentor-search-results__body rice-search-body">
+            <ul class="phpdocumentor-search-results__entries"></ul>
+        </section>
+    </section>
+</section>
+
+<script>
+    (function () {
+        var button = document.querySelector('[data-theme-toggle]');
+        if (!button) {
+            return;
+        }
+
+        function syncButton(theme) {
+            var dark = theme === 'dark';
+            button.setAttribute('aria-pressed', dark ? 'true' : 'false');
+            button.setAttribute('title', dark ? '切换到浅色模式' : '切换到暗黑模式');
+        }
+
+        syncButton(document.documentElement.getAttribute('data-theme'));
+
+        button.addEventListener('click', function () {
+            var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', next);
+            try {
+                localStorage.setItem('rice-docs-theme', next);
+            } catch (error) {
+                // 隐私模式下忽略存储失败
+            }
+            syncButton(next);
+        });
+    })();
+
+    (function () {
+        var current = decodeURIComponent(window.location.pathname.split('/').pop() || 'index.html');
+        var links = document.querySelectorAll('.rice-sidebar a');
+        var candidates = [current];
+
+        if (/-.*\.html$/.test(current)) {
+            var parts = current.replace(/\.html$/, '').split('-');
+            while (parts.length > 1) {
+                parts.pop();
+                candidates.push(parts.join('-').toLowerCase() + '.html');
+            }
+        }
+
+        for (var c = 0; c < candidates.length; c++) {
+            for (var i = 0; i < links.length; i++) {
+                var href = decodeURIComponent((links[i].getAttribute('href') || '').split('#')[0]);
+                if (href === candidates[c] || href.split('/').pop() === candidates[c]) {
+                    links[i].classList.add('is-active');
+                    return;
+                }
+            }
+        }
+    })();
+
+    layui.use(function () {});
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.23.0/prism.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.23.0/plugins/autoloader/prism-autoloader.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.23.0/plugins/line-numbers/prism-line-numbers.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.23.0/plugins/line-highlight/prism-line-highlight.min.js"></script>
+</body>
+</html>

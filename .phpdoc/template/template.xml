@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<template>
+  <name>think-response-layui</name>
+  <author>initearth</author>
+  <version>1.0.0</version>
+  <description>Layui 风格的 phpDocumentor API 文档模板。</description>
+  <extends>default</extends>
+
+  <transformations>
+    <transformation writer="FileIo" query="copy" source="resources/layui" artifact="vendor"/>
+  </transformations>
+
+  <parameters>
+    <parameter key="twig-debug">false</parameter>
+  </parameters>
+</template>
