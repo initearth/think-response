@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace Initearth\ThinkResponse\Support\Formatting;
 
 use BackedEnum;
-use Initearth\ThinkEnum\Support\Contracts\DescribableEnum;
+use Initearth\ThinkEnum\Support\I18n\EnumDescriptionResolver;
+use Initearth\ThinkResponse\Support\ResponseCode;
 use InvalidArgumentException;
 use JsonSerializable;
 use think\contract\Arrayable;
@@ -57,9 +58,8 @@ final class DataNormalizer
             return $enum->value;
         }
 
-        $label = $enum instanceof DescribableEnum
-            ? $enum->description($this->locale)
-            : ucwords(strtolower(str_replace('_', ' ', $enum->name)));
+        $label = ResponseCode::enumDescription($enum, $this->locale)
+            ?? EnumDescriptionResolver::fallback($enum);
 
         if ($this->enumOutput === 'description') {
             return $label;

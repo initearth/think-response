@@ -7,8 +7,7 @@ namespace Initearth\ThinkResponse\Support;
 use BackedEnum;
 use Initearth\ThinkEnum\Support\Contracts\DescribableEnum;
 use Initearth\ThinkEnum\Support\Enums\HttpStatusCode;
-use Initearth\ThinkEnum\Support\I18n\TranslationProviderRegistry;
-use Initearth\ThinkEnum\Support\Key\EnumTranslationKey;
+use Initearth\ThinkEnum\Support\I18n\EnumDescriptionResolver;
 use Initearth\ThinkResponse\Contracts\DescribedEnum;
 use Initearth\ThinkResponse\Enums\ResponseStatus;
 use InvalidArgumentException;
@@ -120,15 +119,11 @@ final class ResponseCode
             return null;
         }
 
-        $key = EnumTranslationKey::forCase($case, $locale);
-
         try {
-            $message = TranslationProviderRegistry::get()->translate($key);
+            return EnumDescriptionResolver::translate($case, $locale);
         } catch (Throwable) {
             return null;
         }
-
-        return $message !== null && $message !== '' && $message !== $key ? $message : null;
     }
 
     public static function enumDescription(BackedEnum $case, string $locale = 'enums'): ?string
@@ -141,6 +136,6 @@ final class ResponseCode
             return self::description($case, $locale);
         }
 
-        return null;
+        return EnumDescriptionResolver::resolve($case, $locale);
     }
 }

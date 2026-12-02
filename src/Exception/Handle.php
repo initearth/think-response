@@ -8,15 +8,17 @@ use BackedEnum;
 use Initearth\ThinkEnum\Support\Enums\HttpStatusCode;
 use Initearth\ThinkResponse\Contracts\Formatter as FormatterContract;
 use Initearth\ThinkResponse\Contracts\ResponsiveException;
+use Initearth\ThinkResponse\Enums\CodePolicy;
 use Initearth\ThinkResponse\Enums\ResponseStatus;
-use Initearth\ThinkResponse\Support\ConfigValue;
 use Initearth\ThinkResponse\Support\RequestNegotiation;
 use Initearth\ThinkResponse\Support\ResponseCode;
 use Initearth\ThinkResponse\Value\Code;
 use Initearth\ThinkResponse\Value\ExceptionContext;
+use Initearth\ThinkResponse\Value\ExceptionMapping;
+use Initearth\ThinkResponse\Value\ResponseConfig;
+use InvalidArgumentException;
 use LogicException;
-use think\db\exception\DataNotFoundException;
-use think\db\exception\ModelNotFoundException;
+use think\App;
 use think\exception\Handle as BaseHandle;
 use think\exception\HttpException;
 use think\exception\HttpResponseException;
@@ -27,36 +29,10 @@ use Throwable;
 
 class Handle extends BaseHandle
 {
-    private const array DEFAULT_EXCEPTION_MAP = [
-        ValidateException::class         => [
-            'code'    => 422,
-            'message' => '验证失败',
-            'expose'  => true,
-        ],
-        ModelNotFoundException::class    => [
-            'code'    => 404,
-            'message' => '数据不存在',
-            'expose'  => false,
-        ],
-        DataNotFoundException::class     => [
-            'code'    => 404,
-            'message' => '数据不存在',
-            'expose'  => false,
-        ],
-    ];
-
-    private const array DEFAULT_EXCEPTION_CONFIG = [
-        'enable'       => true,
-        'override'     => false,
-        'always'       => false,
-        'debug'        => null,
-        'debug_detail' => false,
-        'map'          => self::DEFAULT_EXCEPTION_MAP,
-        'map_merge'    => true,
-    ];
-
-    /** @var array<string, mixed>|null */
-    private ?array $mergedExceptionConfig = null;
+    public function __construct(App $app, private readonly ResponseConfig $config)
+    {
+        parent::__construct($app);
+    }
 
     #[\Override]
     public function render($request, Throwable $e): ThinkResponse
@@ -76,7 +52,7 @@ class Handle extends BaseHandle
 
     protected function shouldReturnJson(Request $request): bool
     {
-        if ((bool) $this->exceptionConfig('always', false)) {
+        if ($this->config->exception->always) {
             return true;
         }
 
@@ -103,40 +79,37 @@ class Handle extends BaseHandle
 
     protected function mapException(Throwable $e): ExceptionContext
     {
-        $debug   = $this->debugEnabled();
-        $headers = [];
-        $errors  = null;
-        $options = [];
-        $code    = HttpStatusCode::HTTP_INTERNAL_SERVER_ERROR->value;
-        $message = '';
-        $expose  = false;
+        $debug              = $this->debugEnabled();
+        $headers            = [];
+        $errors             = null;
+        $options            = [];
+        $code               = HttpStatusCode::HTTP_INTERNAL_SERVER_ERROR->value;
+        $message            = '';
+        $expose             = false;
         $hasConfiguredError = false;
 
         if ($e instanceof ResponsiveException) {
-            $code = $e->responseCode();
+            $code   = $e->responseCode();
+            $expose = false;
 
-            if (!ResponseCode::isValid($code) || ResponseCode::status($code) === ResponseStatus::Success) {
-                $code    = HttpStatusCode::HTTP_INTERNAL_SERVER_ERROR->value;
-                $message = '';
-            } else {
+            if ($this->isFailureCode($code)) {
                 $message = $e->responseMessage() ?? '';
             }
-
-            $expose = false;
         } elseif ($e instanceof HttpException) {
-            $code    = $e->getStatusCode();
+            $statusCode = $e->getStatusCode();
+            $code       = is_int($statusCode) ? $statusCode : HttpStatusCode::HTTP_INTERNAL_SERVER_ERROR->value;
             $message = $e->getMessage();
             $expose  = true;
             $headers = self::arrayValue($e->getHeaders());
         } elseif (($matched = $this->matchException($e)) !== null) {
-            $code    = self::intValue($matched['code'] ?? null, HttpStatusCode::HTTP_INTERNAL_SERVER_ERROR->value);
-            $message = self::stringValue($matched['message'] ?? null);
-            $expose  = self::boolValue($matched['expose'] ?? null);
-            $headers = self::arrayValue($matched['headers'] ?? null);
-            $options = self::arrayValue($matched['options'] ?? null);
+            $code    = $matched->code;
+            $message = $matched->message;
+            $expose  = $matched->expose;
+            $headers = $matched->headers;
+            $options = $matched->options;
 
-            if (array_key_exists('error', $matched)) {
-                $errors             = $matched['error'];
+            if ($matched->hasError) {
+                $errors             = $matched->error;
                 $hasConfiguredError = true;
             }
         } else {
@@ -152,7 +125,7 @@ class Handle extends BaseHandle
             $message = $e->getMessage();
         }
 
-        if ($debug && self::boolValue($this->exceptionConfig('debug_detail', false))) {
+        if ($debug && $this->config->exception->debugDetail) {
             $base = match (true) {
                 $errors === null, $errors === '', $errors === [] => [],
                 is_array($errors) => $errors,
@@ -163,12 +136,9 @@ class Handle extends BaseHandle
             $errors = array_replace($base, $this->exceptionDetail($e));
         }
 
-        $responseCode = $code instanceof BackedEnum || is_int($code)
-            ? $code
-            : HttpStatusCode::HTTP_INTERNAL_SERVER_ERROR->value;
-
+        /** @var BackedEnum|int $code */
         return new ExceptionContext(
-            Code::from($responseCode),
+            $this->resolveExceptionCode($code),
             $message,
             $errors,
             $headers,
@@ -202,54 +172,108 @@ class Handle extends BaseHandle
         ];
     }
 
-    /** @return array<string, mixed>|null */
-    protected function matchException(Throwable $e): ?array
+    protected function matchException(Throwable $e): ?ExceptionMapping
     {
-        foreach (self::arrayValue($this->exceptionConfig('map', [])) as $class => $options) {
-            if (is_a($e, $class)) {
-                return self::arrayValue($options);
+        /** @var list<array{mapping: ExceptionMapping, distance: int, interface: bool, order: int}> $matches */
+        $matches = [];
+
+        foreach ($this->config->exception->map as $class => $mapping) {
+            if (!is_a($e, $class)) {
+                continue;
             }
+
+            $matches[] = [
+                'mapping'   => $mapping,
+                'distance'  => self::inheritanceDistance($e, $class),
+                'interface' => interface_exists($class),
+                'order'     => count($matches),
+            ];
         }
 
-        return null;
+        if ($matches === []) {
+            return null;
+        }
+
+        usort($matches, static function (array $left, array $right): int {
+            $distance = $left['distance'] <=> $right['distance'];
+            if ($distance !== 0) {
+                return $distance;
+            }
+
+            $interface = $left['interface'] <=> $right['interface'];
+            if ($interface !== 0) {
+                return $interface;
+            }
+
+            return $left['order'] <=> $right['order'];
+        });
+
+        return $matches[0]['mapping'];
     }
 
     protected function debugEnabled(): bool
     {
-        $debug = $this->exceptionConfig('debug', null);
-
-        return $debug === null ? $this->app->isDebug() : self::boolValue($debug);
+        return $this->config->exception->debug ?? $this->app->isDebug();
     }
 
-    protected function exceptionConfig(string $key, mixed $default = null): mixed
+    private function isFailureCode(BackedEnum|int $code): bool
     {
-        if ($this->mergedExceptionConfig === null) {
-            $config = self::arrayValue($this->app->config->get('response.exception', []));
-            $merged = self::arrayValue(array_replace_recursive(self::DEFAULT_EXCEPTION_CONFIG, $config));
+        return ResponseCode::isValid(ResponseCode::value($code))
+            && ResponseCode::status($code) !== ResponseStatus::Success;
+    }
 
-            if (array_key_exists('map', $config) && !self::boolValue($config['map_merge'] ?? null, true)) {
-                $merged['map'] = self::arrayValue($config['map']);
-            }
+    private function resolveExceptionCode(BackedEnum|int $code): Code
+    {
+        $resolved = Code::from($code, $this->config->codePolicy);
 
-            $this->mergedExceptionConfig = $merged;
+        if (!$resolved->isSuccess()) {
+            return $resolved;
         }
 
-        return $this->mergedExceptionConfig[$key] ?? $default;
+        if ($this->config->codePolicy === CodePolicy::Strict) {
+            throw new InvalidArgumentException(sprintf(
+                'Exception response code must not be a success code, got %d.',
+                $resolved->value
+            ));
+        }
+
+        return Code::from(HttpStatusCode::HTTP_INTERNAL_SERVER_ERROR->value, $this->config->codePolicy);
     }
 
-    private static function intValue(mixed $value, int $default): int
+    private static function inheritanceDistance(Throwable $e, string $target): int
     {
-        return is_int($value) ? $value : $default;
-    }
+        /** @var list<array{string, int}> $queue */
+        $queue = [[$e::class, 0]];
+        $seen  = [];
 
-    private static function stringValue(mixed $value, string $default = ''): string
-    {
-        return is_string($value) ? $value : $default;
-    }
+        while ($queue !== []) {
+            /** @var array{string, int} $current */
+            $current = array_shift($queue);
+            [$class, $distance] = $current;
 
-    private static function boolValue(mixed $value, bool $default = false): bool
-    {
-        return ConfigValue::bool($value, $default);
+            if ($class === $target) {
+                return $distance;
+            }
+
+            if (isset($seen[$class])) {
+                continue;
+            }
+            $seen[$class] = true;
+
+            $parents = class_parents($class);
+            $parents = is_array($parents) ? array_values($parents) : [];
+
+            $interfaces = class_implements($class);
+            $interfaces = is_array($interfaces) ? array_values($interfaces) : [];
+
+            foreach ([...$parents, ...$interfaces] as $parent) {
+                if (!isset($seen[$parent])) {
+                    $queue[] = [$parent, $distance + 1];
+                }
+            }
+        }
+
+        return PHP_INT_MAX;
     }
 
     /** @return array<string, mixed> */

@@ -20,4 +20,9 @@ final class TranslationProvider implements TranslationProviderContract
     {
         return md5(serialize([Lang::$messages, Lang::$source]));
     }
+
+    public function identity(): string
+    {
+        return self::class;
+    }
 }

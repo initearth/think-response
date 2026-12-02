@@ -406,7 +406,7 @@ class ExceptionHandle extends ResponseHandle
 
 | 配置 | 说明 |
 | --- | --- |
-| `code` | 业务码，为 `int`，前三位决定 HTTP 状态 |
+| `code` | 业务码，为 `int` 或 `BackedEnum`（数字字符串 back value 也可），前三位决定 HTTP 状态 |
 | `message` | 对外显示的消息 |
 | `expose` | 为 `true` 时用异常自身消息覆盖 `message` |
 | `error` | 覆盖 `error` 字段 |
@@ -424,7 +424,7 @@ class ExceptionHandle extends ResponseHandle
 ],
 ```
 
-`ValidateException` 的错误详情会自动写入 `error` 字段。
+映射按异常继承距离匹配：距离越近越优先，同级时类优先于接口，再按配置顺序。`ValidateException` 的错误详情会自动写入 `error` 字段。
 
 ### ResponsiveException
 
@@ -458,7 +458,7 @@ class BusinessException extends \RuntimeException implements ResponsiveException
 
 1. `ResponsiveException`
 2. `think\exception\HttpException`
-3. `exception.map` 中第一个匹配的类
+3. `exception.map` 中按继承距离匹配的类（具体类优先）
 4. 未匹配异常：根据 `exception.debug` 决定是否暴露原始消息
 
 ## 与 think-jwt 集成
@@ -471,30 +471,7 @@ class BusinessException extends \RuntimeException implements ResponsiveException
 - 对外 `code` 统一使用 6 位业务码
 - 消息由 `JwtErrorCode` 维护，不暴露 JWT 库原始异常
 
-`think\Enums\JwtErrorCode` 业务码：
-
-| 业务码 | HTTP | 含义 |
-| --- | --- | --- |
-| `200000` | 200 | 操作成功 |
-| `200102` | 200 | 刷新令牌成功 |
-| `200103` | 200 | 注销令牌成功 |
-| `401001` | 401 | 令牌格式异常 |
-| `401002` | 401 | 签名无效 |
-| `401003` | 401 | 令牌尚未生效 |
-| `401004` | 401 | 令牌载荷缺少必要字段 |
-| `401005` | 401 | 未提供令牌 |
-| `401006` | 401 | 令牌需要刷新 |
-| `401007` | 401 | 令牌已过期 |
-| `401008` | 401 | 令牌已注销 |
-| `401009` | 401 | 令牌声明不被接受 |
-| `401010` | 401 | 令牌算法不被接受 |
-| `401011` | 401 | 令牌密钥标识无效 |
-| `500100` | 500 | 令牌签发失败 |
-| `500101` | 500 | 未配置 JWT 密钥 |
-| `500102` | 500 | JWT 服务端配置异常（如刷新阈值不小于令牌有效期） |
-| `500103` | 500 | 认证处理异常 |
-| `500104` | 500 | JWT 密钥短于 32 字节 |
-| `500105` | 500 | 黑名单缓存读写失败 |
+JWT 业务码清单以 [think-jwt README](../think-jwt/README.md) 为准；本包不维护第二份码表。
 
 异常处理器已启用时，中间件可直接抛出异常：
 

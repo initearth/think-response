@@ -9,6 +9,8 @@ use Initearth\ThinkResponse\Contracts\Formatter as FormatterContract;
 use Initearth\ThinkResponse\Contracts\ResponsiveException;
 use Initearth\ThinkResponse\Exception\Handle;
 use Initearth\ThinkResponse\Http\JsonResponse;
+use Initearth\ThinkResponse\Value\ResponseConfig;
+use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use think\App;
 use think\Container;
@@ -17,6 +19,11 @@ use think\exception\ValidateException;
 use think\Paginator;
 use think\Request;
 use think\Response as ThinkResponse;
+
+enum MappedResponseCode: int
+{
+    case Validation = 422001;
+}
 
 final class TestResponsiveException extends \RuntimeException implements ResponsiveException
 {
@@ -64,10 +71,10 @@ final class HandleTest extends TestCase
 
     public function testValidateExceptionIsReturnedAsJson(): void
     {
-        [$app, $spy] = $this->appWithResponseSpy(['always' => true]);
+        [$app, $spy, $config] = $this->appWithResponseSpy(['always' => true]);
         $errors = ['email' => ['邮箱不能为空']];
 
-        $response = (new Handle($app))->render(new Request(), new ValidateException($errors));
+        $response = (new Handle($app, $config))->render(new Request(), new ValidateException($errors));
 
         self::assertSame('[]', $response->getContent());
         self::assertSame(422, $spy->arguments[1]);
@@ -76,7 +83,7 @@ final class HandleTest extends TestCase
 
     public function testMappedErrorTakesPrecedenceOverValidateExceptionError(): void
     {
-        [$app, $spy] = $this->appWithResponseSpy([
+        [$app, $spy, $config] = $this->appWithResponseSpy([
             'always' => true,
             'map'    => [
                 ValidateException::class => [
@@ -87,7 +94,7 @@ final class HandleTest extends TestCase
             ],
         ]);
 
-        (new Handle($app))->render(
+        (new Handle($app, $config))->render(
             new Request(),
             new ValidateException(['email' => ['邮箱不能为空']])
         );
@@ -95,16 +102,65 @@ final class HandleTest extends TestCase
         self::assertSame(['custom' => ['替换错误']], $spy->arguments[2]);
     }
 
+    public function testMappedExceptionAcceptsBackedEnumCode(): void
+    {
+        [$app, $spy, $config] = $this->appWithResponseSpy([
+            'always' => true,
+            'map'    => [
+                ValidateException::class => [
+                    'code'    => MappedResponseCode::Validation,
+                    'message' => '枚举验证失败',
+                    'expose'  => false,
+                ],
+            ],
+        ]);
+
+        (new Handle($app, $config))->render(
+            new Request(),
+            new ValidateException(['email' => ['邮箱不能为空']])
+        );
+
+        self::assertSame(MappedResponseCode::Validation->value, $spy->arguments[1]);
+        self::assertSame('枚举验证失败', $spy->arguments[0]);
+    }
+
+    public function testInvalidMappedCodeCoercesTo500(): void
+    {
+        [$app, $spy, $config] = $this->appWithResponseSpy([
+            'always' => true,
+            'map'    => [\LogicException::class => ['code' => 999, 'message' => '非法码']],
+        ]);
+
+        (new Handle($app, $config))->render(new Request(), new \LogicException('boom'));
+
+        self::assertSame(500, $spy->arguments[1]);
+    }
+
+    public function testStrictCodeRejectsInvalidMappedCode(): void
+    {
+        [$app, , $config] = $this->appWithResponseSpy(
+            [
+                'always' => true,
+                'map'    => [\LogicException::class => ['code' => 999]],
+            ],
+            ['strict_code' => true]
+        );
+
+        $this->expectException(InvalidArgumentException::class);
+
+        (new Handle($app, $config))->render(new Request(), new \LogicException('boom'));
+    }
+
     public function testDebugDetailIsAttachedWhenDebugEnabled(): void
     {
-        [$app, $spy] = $this->appWithResponseSpy([
+        [$app, $spy, $config] = $this->appWithResponseSpy([
             'always'       => true,
             'debug'        => true,
             'debug_detail' => true,
         ]);
         $exception = new \RuntimeException('boom');
 
-        (new Handle($app))->render(new Request(), $exception);
+        (new Handle($app, $config))->render(new Request(), $exception);
 
         /** @var array<string, mixed> $errors */
         $errors = $spy->arguments[2];
@@ -121,20 +177,37 @@ final class HandleTest extends TestCase
 
     public function testDebugDetailIsNotExposedWhenDebugDisabled(): void
     {
-        [$app, $spy] = $this->appWithResponseSpy([
+        [$app, $spy, $config] = $this->appWithResponseSpy([
             'always'       => true,
             'debug'        => false,
             'debug_detail' => true,
         ]);
 
-        (new Handle($app))->render(new Request(), new \RuntimeException('boom'));
+        (new Handle($app, $config))->render(new Request(), new \RuntimeException('boom'));
 
         self::assertNull($spy->arguments[2]);
     }
 
+    public function testDebugNullFollowsApplicationDebug(): void
+    {
+        [$app, $spy, $config] = $this->appWithResponseSpy(['always' => true]);
+        $app->debug(true);
+
+        (new Handle($app, $config))->render(new Request(), new \RuntimeException('boom'));
+
+        self::assertSame('boom', $spy->arguments[0]);
+
+        [$app, $spy, $config] = $this->appWithResponseSpy(['always' => true]);
+        $app->debug(false);
+
+        (new Handle($app, $config))->render(new Request(), new \RuntimeException('boom'));
+
+        self::assertSame('', $spy->arguments[0]);
+    }
+
     public function testDebugDetailKeepsMappedError(): void
     {
-        [$app, $spy] = $this->appWithResponseSpy([
+        [$app, $spy, $config] = $this->appWithResponseSpy([
             'always'       => true,
             'debug'        => true,
             'debug_detail' => true,
@@ -147,7 +220,7 @@ final class HandleTest extends TestCase
             ],
         ]);
 
-        (new Handle($app))->render(
+        (new Handle($app, $config))->render(
             new Request(),
             new ValidateException(['raw' => ['被替换']])
         );
@@ -160,10 +233,10 @@ final class HandleTest extends TestCase
 
     public function testAcceptJsonSelectsJsonResponse(): void
     {
-        [$app, $spy] = $this->appWithResponseSpy();
+        [$app, $spy, $config] = $this->appWithResponseSpy();
         $request = (new Request())->withHeader(['Accept' => 'application/json']);
 
-        $response = (new Handle($app))->render($request, new \RuntimeException('boom'));
+        $response = (new Handle($app, $config))->render($request, new \RuntimeException('boom'));
 
         self::assertSame('[]', $response->getContent());
         self::assertSame(500, $spy->arguments[1]);
@@ -171,9 +244,9 @@ final class HandleTest extends TestCase
 
     public function testResponsiveExceptionUsesItsResponseCode(): void
     {
-        [$app, $spy] = $this->appWithResponseSpy(['always' => true]);
+        [$app, $spy, $config] = $this->appWithResponseSpy(['always' => true]);
 
-        $response = (new Handle($app))->render(new Request(), new TestResponsiveException());
+        $response = (new Handle($app, $config))->render(new Request(), new TestResponsiveException());
 
         self::assertSame('签名无效', $spy->arguments[0]);
         self::assertSame(401002, $spy->arguments[1]);
@@ -183,10 +256,10 @@ final class HandleTest extends TestCase
 
     public function testHttpResponseExceptionIsPassedThrough(): void
     {
-        [$app] = $this->appWithResponseSpy();
+        [$app, , $config] = $this->appWithResponseSpy();
         $expected = ThinkResponse::create('jump');
 
-        $response = (new Handle($app))->render(
+        $response = (new Handle($app, $config))->render(
             new Request(),
             new HttpResponseException($expected)
         );
@@ -196,9 +269,9 @@ final class HandleTest extends TestCase
 
     public function testInvalidResponsiveExceptionCodeFallsBackTo500(): void
     {
-        [$app, $spy] = $this->appWithResponseSpy(['always' => true]);
+        [$app, $spy, $config] = $this->appWithResponseSpy(['always' => true]);
 
-        (new Handle($app))->render(new Request(), new InvalidResponsiveException());
+        (new Handle($app, $config))->render(new Request(), new InvalidResponsiveException());
 
         self::assertSame(500, $spy->arguments[1]);
         self::assertSame('', $spy->arguments[0]);
@@ -206,7 +279,7 @@ final class HandleTest extends TestCase
 
     public function testExceptionMapCanReplaceDefaults(): void
     {
-        [$app, $spy] = $this->appWithResponseSpy([
+        [$app, $spy, $config] = $this->appWithResponseSpy([
             'always'    => true,
             'map_merge' => false,
             'map'       => [
@@ -214,25 +287,46 @@ final class HandleTest extends TestCase
             ],
         ]);
 
-        (new Handle($app))->render(new Request(), new ValidateException(['x' => ['y']]));
+        (new Handle($app, $config))->render(new Request(), new ValidateException(['x' => ['y']]));
 
         self::assertSame(500, $spy->arguments[1]);
         self::assertSame('', $spy->arguments[0]);
     }
 
+    public function testMoreSpecificExceptionMappingWins(): void
+    {
+        [$app, $spy, $config] = $this->appWithResponseSpy([
+            'always' => true,
+            'map'    => [
+                \RuntimeException::class => ['code' => 500111, 'message' => '宽泛映射'],
+                \LogicException::class   => ['code' => 400111, 'message' => '具体映射'],
+            ],
+        ]);
+
+        (new Handle($app, $config))->render(new Request(), new \LogicException('boom'));
+
+        self::assertSame(400111, $spy->arguments[1]);
+        self::assertSame('具体映射', $spy->arguments[0]);
+    }
+
     /**
      * @param array<string, mixed> $exceptionConfig
-     * @return array{0: App, 1: FormatterSpy}
+     * @param array<string, mixed> $responseConfig
+     * @return array{0: App, 1: FormatterSpy, 2: ResponseConfig}
      */
-    private function appWithResponseSpy(array $exceptionConfig = []): array
+    private function appWithResponseSpy(array $exceptionConfig = [], array $responseConfig = []): array
     {
         $app = new App(sys_get_temp_dir());
         $app->config->set(['response' => ['exception' => $exceptionConfig]]);
 
+        $responseConfig['exception'] = $exceptionConfig;
+        $config = ResponseConfig::fromArray($responseConfig);
+        $app->instance(ResponseConfig::class, $config);
+
         $spy = new FormatterSpy();
         $app->instance(FormatterContract::class, $spy);
 
-        return [$app, $spy];
+        return [$app, $spy, $config];
     }
 }
 

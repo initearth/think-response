@@ -6,6 +6,7 @@ namespace Initearth\ThinkResponse;
 
 use Initearth\ThinkResponse\Contracts\Formatter as FormatterContract;
 use Initearth\ThinkResponse\Exception\Handle;
+use Initearth\ThinkResponse\Support\EnumRegistry;
 use Initearth\ThinkResponse\Support\Formatter;
 use Initearth\ThinkResponse\Value\ResponseConfig;
 use LogicException;
@@ -16,9 +17,25 @@ class Service extends BaseService
 {
     public function register(): void
     {
-        $this->app->bind(FormatterContract::class, function () {
-            return new Formatter(ResponseConfig::fromArray($this->configArray('response')));
-        });
+        $source = $this->configArray('response');
+
+        $configured = $source['enum'] ?? [];
+        $enums      = is_array($configured)
+            ? array_values($configured)
+            : ($configured === '' ? [] : [$configured]);
+
+        foreach (EnumRegistry::enums() as $enum) {
+            if (!in_array($enum, $enums, true)) {
+                $enums[] = $enum;
+            }
+        }
+
+        $source['enum'] = $enums;
+
+        $config = ResponseConfig::fromArray($source);
+        $this->app->instance(ResponseConfig::class, $config);
+
+        $this->app->bind(FormatterContract::class, fn () => new Formatter($config));
 
         $this->app->bind(Response::class, function () {
             $formatter = $this->app->make(FormatterContract::class);
@@ -29,18 +46,16 @@ class Service extends BaseService
             return new Response($formatter);
         });
 
-        $this->registerExceptionHandler();
+        $this->registerExceptionHandler($config);
     }
 
-    protected function registerExceptionHandler(): void
+    protected function registerExceptionHandler(ResponseConfig $config): void
     {
-        $config = $this->configArray('response.exception');
-
-        if (($config['enable'] ?? true) === false) {
+        if (!$config->exception->enable) {
             return;
         }
 
-        if (($config['override'] ?? false) === true || $this->shouldReplaceDefaultHandler()) {
+        if ($config->exception->override || $this->shouldReplaceDefaultHandler()) {
             $this->app->bind(ThinkHandle::class, Handle::class);
             $this->app->delete(ThinkHandle::class);
         }

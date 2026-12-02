@@ -23,6 +23,7 @@ final readonly class ResponseConfig
         public array $enums,
         public string $locale,
         public string $enumOutput,
+        public ExceptionConfig $exception,
     ) {
     }
 
@@ -64,13 +65,22 @@ final readonly class ResponseConfig
 
         self::validateFields(self::nestedArray($source, 'fields'));
 
+        $configuredException = array_key_exists('exception', $config) && is_array($config['exception'])
+            ? self::stringKeyed($config['exception'])
+            : null;
+
         return new self(
             $source,
             $httpStatusPolicy,
             $codePolicy,
             $enums,
             $locale,
-            $enumOutput
+            $enumOutput,
+            ExceptionConfig::fromArray(
+                self::nestedArray($source, 'exception'),
+                $codePolicy,
+                $configuredException
+            )
         );
     }
 

@@ -112,6 +112,11 @@ final class ResponseCodeTest extends TestCase
             {
                 return 'scoped-test';
             }
+
+            public function identity(): string
+            {
+                return self::class;
+            }
         };
 
         $message = TranslationProviderRegistry::withProvider(
@@ -120,6 +125,40 @@ final class ResponseCodeTest extends TestCase
         );
 
         self::assertSame('作用域消息', $message);
+    }
+
+    public function testDescriptionFollowsProviderReplacementWithSameCacheKey(): void
+    {
+        $provider = static function (string $value): TranslationProvider {
+            return new class ($value) implements TranslationProvider {
+                public function __construct(private readonly string $value)
+                {
+                }
+
+                public function translate(string $key): string
+                {
+                    return $this->value;
+                }
+
+                public function cacheKey(): string
+                {
+                    return 'same-cache-key';
+                }
+
+                public function identity(): string
+                {
+                    return self::class;
+                }
+            };
+        };
+
+        TranslationProviderRegistry::set($provider('第一'));
+        self::assertSame('第一', ResponseCode::description(LocalizedResponseCode::LoginSuccess, 'enums'));
+
+        TranslationProviderRegistry::set($provider('第二'));
+        self::assertSame('第二', ResponseCode::description(LocalizedResponseCode::LoginSuccess, 'enums'));
+
+        TranslationProviderRegistry::reset();
     }
 }
 

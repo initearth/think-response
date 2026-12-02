@@ -11,7 +11,9 @@ use Initearth\ThinkResponse\Support\Formatting\MessageResolver;
 use Initearth\ThinkResponse\Support\Formatting\PaginationFormatter;
 use Initearth\ThinkResponse\Support\Formatting\ResponseFactory;
 use Initearth\ThinkResponse\Value\Code;
+use Initearth\ThinkResponse\Value\ExceptionConfig;
 use Initearth\ThinkResponse\Value\ExceptionContext;
+use Initearth\ThinkResponse\Value\ExceptionMapping;
 use Initearth\ThinkResponse\Value\ResponseConfig;
 use PHPUnit\Framework\TestCase;
 use RecursiveDirectoryIterator;
@@ -70,7 +72,7 @@ final class ArchitectureTest extends TestCase
 
     public function testValueObjectsAreReadonly(): void
     {
-        foreach ([ResponseConfig::class, Code::class, ExceptionContext::class] as $class) {
+        foreach ([ResponseConfig::class, ExceptionConfig::class, ExceptionMapping::class, Code::class, ExceptionContext::class] as $class) {
             self::assertTrue((new ReflectionClass($class))->isReadOnly(), $class);
         }
     }

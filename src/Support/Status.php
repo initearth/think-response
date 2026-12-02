@@ -39,16 +39,16 @@ final class Status
 
     public static function message(int $code, string $default = '', string $locale = 'enums'): string
     {
-        if (isset(self::MESSAGES[$code])) {
-            return self::MESSAGES[$code];
-        }
-
         $status = HttpStatusCode::tryFrom($code);
         if ($status !== null) {
             $message = ResponseCode::description($status, $locale);
             if ($message !== null) {
                 return $message;
             }
+        }
+
+        if (isset(self::MESSAGES[$code])) {
+            return self::MESSAGES[$code];
         }
 
         return $default !== '' ? $default : '请求处理失败';

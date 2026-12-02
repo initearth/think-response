@@ -92,7 +92,8 @@ return [
     | debug    ：是否在响应中显示异常原始消息，null 表示跟随 app.debug
     | debug_detail：debug 生效时是否在 error 中附带异常类、文件、行号与调用栈（不含参数）
     | map      ：异常类 => [code, message, expose, error, headers, options]
-    |            code    ：业务码，前三位同时决定 HTTP 状态码
+    |            本节点是异常配置的唯一来源，响应服务与异常处理器共用同一份解析结果
+    |            code    ：业务码（int 或 BackedEnum），前三位同时决定 HTTP 状态码
     |            message ：对外显示的消息
     |            expose  ：是否用异常自身消息覆盖 message（默认 false）
     |            error   ：覆盖 error 字段
