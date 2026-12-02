@@ -92,29 +92,34 @@ final class ResponseCode
         return null;
     }
 
-    public static function description(BackedEnum $case, string $locale = 'enums'): ?string
+    /** @param BackedEnum&DescribableEnum $case */
+    public static function description(BackedEnum $case, EnumDescriptionResolver $descriptions, string $locale = 'enums'): ?string
     {
         if ($locale === '') {
             return null;
         }
 
         try {
-            return EnumDescriptionResolver::translate($case, $locale);
+            return $descriptions->describe($case, $locale);
         } catch (Throwable) {
             return null;
         }
     }
 
-    public static function enumDescription(BackedEnum $case, string $locale = 'enums'): ?string
+    public static function enumDescription(BackedEnum $case, EnumDescriptionResolver $descriptions, string $locale = 'enums'): ?string
     {
         if ($case instanceof DescribedEnum) {
-            return $case->responseDescription($locale);
+            return $case->responseDescription($descriptions, $locale);
         }
 
         if ($case instanceof DescribableEnum) {
-            return self::description($case, $locale);
+            $description = self::description($case, $descriptions, $locale);
+
+            return $description === null || $description === EnumDescriptionResolver::fallback($case)
+                ? null
+                : $description;
         }
 
-        return EnumDescriptionResolver::resolve($case, $locale);
+        return null;
     }
 }

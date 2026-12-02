@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkResponse\Support\Formatting;
 
+use Initearth\ThinkEnum\Support\Contracts\TranslationProvider;
+use Initearth\ThinkEnum\Support\I18n\EnumDescriptionResolver;
+use Initearth\ThinkEnum\Support\Key\EnumTranslationKey;
 use Initearth\ThinkResponse\Support\ResponseCode;
 use Initearth\ThinkResponse\Support\Status;
 use Initearth\ThinkResponse\Value\Code;
@@ -11,8 +14,11 @@ use Initearth\ThinkResponse\Value\ResponseConfig;
 
 final class MessageResolver
 {
-    public function __construct(private ResponseConfig $config)
-    {
+    public function __construct(
+        private ResponseConfig $config,
+        private TranslationProvider $translations,
+        private EnumDescriptionResolver $descriptions,
+    ) {
     }
 
     public function resolve(Code $code, string $message): string
@@ -27,8 +33,8 @@ final class MessageResolver
                 continue;
             }
 
-            $translated = ResponseCode::description($case, $this->config->locale);
-            if ($translated !== null && $translated !== '') {
+            $translated = $this->translations->translate(EnumTranslationKey::forCase($case, $this->config->locale));
+            if ($translated !== null && trim($translated) !== '') {
                 return $translated;
             }
         }
@@ -44,7 +50,7 @@ final class MessageResolver
                 continue;
             }
 
-            $enumMessage = ResponseCode::enumDescription($case, $this->config->locale);
+            $enumMessage = ResponseCode::enumDescription($case, $this->descriptions, $this->config->locale);
             if ($enumMessage !== null && $enumMessage !== '') {
                 return $enumMessage;
             }
@@ -55,6 +61,11 @@ final class MessageResolver
         $fallback = $code->isSuccess() ? '操作成功' : '操作失败';
         $default  = is_string($defaults[$key] ?? null) && $defaults[$key] !== '' ? $defaults[$key] : $fallback;
 
-        return Status::message(Status::httpPrefix($code->value), $default, $this->config->locale);
+        return Status::message(
+            Status::httpPrefix($code->value),
+            $this->translations,
+            $default,
+            $this->config->locale
+        );
     }
 }

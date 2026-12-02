@@ -6,7 +6,6 @@ namespace Initearth\ThinkResponse\Tests\Support;
 
 use Initearth\ThinkEnum\Support\Contracts\EnhancedEnum;
 use Initearth\ThinkEnum\Support\Contracts\TranslationProvider;
-use Initearth\ThinkEnum\Support\I18n\TranslationProviderRegistry;
 use Initearth\ThinkEnum\Support\Key\EnumTranslationKey;
 use Initearth\ThinkEnum\Support\Traits\EnumEnhance;
 use Initearth\ThinkResponse\Enums\ResponseStatus;
@@ -79,14 +78,14 @@ final class ResponseCodeTest extends TestCase
     {
         Lang::$messages['enums.' . LocalizedResponseCode::class . '.i:200101'] = '登录成功';
 
-        self::assertSame('登录成功', ResponseCode::description(LocalizedResponseCode::LoginSuccess, 'enums'));
+        self::assertSame('登录成功', ResponseCode::description(LocalizedResponseCode::LoginSuccess, descriptions(), 'enums'));
     }
 
     public function testResponseStatusDescription(): void
     {
         Lang::$messages['enums.' . ResponseStatus::class . '.s:success'] = '成功';
 
-        self::assertSame('成功', ResponseCode::description(ResponseStatus::Success, 'enums'));
+        self::assertSame('成功', ResponseCode::description(ResponseStatus::Success, descriptions(), 'enums'));
     }
 
     public function testDescriptionUsesScopedProvider(): void
@@ -113,12 +112,10 @@ final class ResponseCodeTest extends TestCase
             }
         };
 
-        $message = TranslationProviderRegistry::withProvider(
-            $provider,
-            static fn (): ?string => ResponseCode::description(LocalizedResponseCode::LoginSuccess, 'enums')
+        self::assertSame(
+            '作用域消息',
+            ResponseCode::description(LocalizedResponseCode::LoginSuccess, descriptions($provider), 'enums')
         );
-
-        self::assertSame('作用域消息', $message);
     }
 
     public function testDescriptionFollowsProviderReplacementWithSameCacheKey(): void
@@ -146,13 +143,8 @@ final class ResponseCodeTest extends TestCase
             };
         };
 
-        TranslationProviderRegistry::set($provider('第一'));
-        self::assertSame('第一', ResponseCode::description(LocalizedResponseCode::LoginSuccess, 'enums'));
-
-        TranslationProviderRegistry::set($provider('第二'));
-        self::assertSame('第二', ResponseCode::description(LocalizedResponseCode::LoginSuccess, 'enums'));
-
-        TranslationProviderRegistry::reset();
+        self::assertSame('第一', ResponseCode::description(LocalizedResponseCode::LoginSuccess, descriptions($provider('第一')), 'enums'));
+        self::assertSame('第二', ResponseCode::description(LocalizedResponseCode::LoginSuccess, descriptions($provider('第二')), 'enums'));
     }
 }
 

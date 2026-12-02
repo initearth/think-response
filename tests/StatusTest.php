@@ -25,17 +25,17 @@ final class StatusTest extends TestCase
 
     public function testBuiltInMessages(): void
     {
-        self::assertSame('操作成功', Status::message(200));
-        self::assertSame('验证失败', Status::message(422));
-        self::assertSame('服务器内部错误', Status::message(500));
+        self::assertSame('操作成功', Status::message(200, translations()));
+        self::assertSame('验证失败', Status::message(422, translations()));
+        self::assertSame('服务器内部错误', Status::message(500, translations()));
     }
 
-    public function testMessageFromEnumDescription(): void
+    public function testMessageFromTranslationProvider(): void
     {
         $key = 'enums.' . HttpStatusCode::class . '.i:402';
         Lang::$messages[$key] = '需要付款';
 
-        self::assertSame('需要付款', Status::message(402, 'fallback'));
+        self::assertSame('需要付款', Status::message(402, translations(), 'fallback'));
     }
 
     public function testMessageLoadsLanguagePackOnDemand(): void
@@ -44,13 +44,13 @@ final class StatusTest extends TestCase
         Lang::$source[$key] = '需要付款';
         self::assertFalse(Lang::has($key), '语言项尚未加载');
 
-        self::assertSame('需要付款', Status::message(402, 'fallback'));
+        self::assertSame('需要付款', Status::message(402, translations(), 'fallback'));
     }
 
     public function testMessageFallsBackToDefault(): void
     {
-        self::assertSame('fallback', Status::message(402, 'fallback'));
-        self::assertSame('请求处理失败', Status::message(402));
+        self::assertSame('fallback', Status::message(402, translations(), 'fallback'));
+        self::assertSame('请求处理失败', Status::message(402, translations()));
     }
 
     public function testHttpPrefix(): void

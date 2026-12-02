@@ -20,13 +20,13 @@
 - PHP `>= 8.4`
 - ThinkPHP `^8.1`
 - `ext-json`
-- `initearth/think-enum ^3.2`
+- `initearth/think-enum ^4.0`
 
 当前代码的兼容范围：
 
 | 本包版本 | PHP | ThinkPHP | `initearth/think-enum` |
 | --- | --- | --- | --- |
-| `v4.0.0` | `>= 8.4` | `^8.1` | `^3.2` |
+| `v5.0.0` | `>= 8.4` | `^8.1` | `^4.0` |
 
 CI 覆盖 PHP `8.4`、`8.5`；后续发版时按实际测试结果扩展此表。
 
@@ -221,7 +221,7 @@ enum ResponseCode: int implements EnhancedEnum
 1. 方法显式传入的非空 `$message`
 2. 枚举语言包消息
 3. `config/response.php` 的 `messages`
-4. 枚举实现的 `DescribedEnum::responseDescription()`，或 `EnhancedEnum` 枚举的已翻译描述
+4. 枚举实现的 `DescribedEnum::responseDescription()`，或 `DescribableEnum` 枚举通过注入解析器得到的描述
 5. `Status::MESSAGES` 内置中文描述
 6. `default_message` 兜底消息
 
@@ -239,7 +239,7 @@ return [
 ];
 ```
 
-翻译读取统一走 `TranslationProviderRegistry`，因此自定义 provider、`withProvider()` 作用域和语言包缓存失效对响应消息同样生效。使用前需开启 ThinkPHP 的 `lang.allow_group`，并通过应用配置或 `Initearth\ThinkEnum\Support\Integration\EnumLangLoader::load()` 加载该分组文件。
+翻译读取统一走 `think-enum v4` 的 `TranslationProvider` 与 `EnumDescriptionResolver`，二者由容器注入；不再提供全局 `TranslationProviderRegistry`。使用前需开启 ThinkPHP 的 `lang.allow_group`，并通过应用配置或 `Initearth\ThinkEnum\Support\Integration\EnumLangLoader` 加载分组文件。
 
 `messages` 的键是归一化后的完整业务码。使用 6 位码时应写完整值：
 

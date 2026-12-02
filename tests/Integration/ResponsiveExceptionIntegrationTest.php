@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkResponse\Tests\Integration;
 
+use Initearth\ThinkEnum\Support\I18n\EnumDescriptionResolver;
 use Initearth\ThinkResponse\Contracts\DescribedEnum;
 use Initearth\ThinkResponse\Contracts\Formatter as FormatterContract;
 use Initearth\ThinkResponse\Contracts\ResponsiveException;
 use Initearth\ThinkResponse\Exception\Handle;
-use Initearth\ThinkResponse\Support\Formatter;
 use Initearth\ThinkResponse\Value\ResponseConfig;
 use PHPUnit\Framework\TestCase;
 use think\App;
@@ -19,7 +19,7 @@ enum JwtLikeErrorCode: int implements DescribedEnum
 {
     case TokenExpired = 401007;
 
-    public function responseDescription(string $locale = 'enums'): string
+    public function responseDescription(EnumDescriptionResolver $descriptions, string $locale = 'enums'): string
     {
         return '令牌已过期';
     }
@@ -61,8 +61,9 @@ final class ResponsiveExceptionIntegrationTest extends TestCase
             ],
         ]);
 
-        $config = ResponseConfig::fromArray($this->responseConfig($app));
-        $formatter = new Formatter($config);
+        $rawConfig = $this->responseConfig($app);
+        $config = ResponseConfig::fromArray($rawConfig);
+        $formatter = formatter($rawConfig);
         $app->instance(ResponseConfig::class, $config);
         $app->instance(FormatterContract::class, $formatter);
 

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Initearth\ThinkResponse\Support;
 
 use BackedEnum;
+use Initearth\ThinkEnum\Support\Contracts\TranslationProvider;
+use Initearth\ThinkEnum\Support\I18n\EnumDescriptionResolver;
 use Initearth\ThinkResponse\Contracts\ArrayFormatter as ArrayFormatterContract;
 use Initearth\ThinkResponse\Contracts\Formatter as FormatterContract;
 use Initearth\ThinkResponse\Http\JsonResponse;
@@ -24,11 +26,11 @@ class Formatter implements FormatterContract, ArrayFormatterContract
     private readonly PaginationFormatter $pagination;
     private readonly ResponseFactory $responses;
 
-    public function __construct(ResponseConfig $config)
+    public function __construct(ResponseConfig $config, TranslationProvider $translations, EnumDescriptionResolver $descriptions)
     {
         $this->config     = $config;
-        $this->messages   = new MessageResolver($config);
-        $this->normalizer = new DataNormalizer($config->enumOutput, $config->locale);
+        $this->messages   = new MessageResolver($config, $translations, $descriptions);
+        $this->normalizer = new DataNormalizer($descriptions, $config->enumOutput, $config->locale);
         $this->pagination = new PaginationFormatter($this->normalizer);
         $this->responses  = new ResponseFactory($config);
     }

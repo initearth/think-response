@@ -16,6 +16,7 @@ final class DataNormalizer
     private const int MAX_DEPTH = 64;
 
     public function __construct(
+        private readonly EnumDescriptionResolver $descriptions,
         private readonly string $enumOutput = 'value',
         private readonly string $locale = 'enums'
     ) {
@@ -58,7 +59,7 @@ final class DataNormalizer
             return $enum->value;
         }
 
-        $label = ResponseCode::enumDescription($enum, $this->locale)
+        $label = ResponseCode::enumDescription($enum, $this->descriptions, $this->locale)
             ?? EnumDescriptionResolver::fallback($enum);
 
         if ($this->enumOutput === 'description') {

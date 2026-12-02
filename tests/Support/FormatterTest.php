@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Initearth\ThinkResponse\Tests\Support;
 
 use Initearth\ThinkEnum\Support\Contracts\EnhancedEnum;
+use Initearth\ThinkEnum\Support\I18n\EnumDescriptionResolver;
 use Initearth\ThinkEnum\Support\Traits\EnumEnhance;
 use Initearth\ThinkResponse\Contracts\DescribedEnum;
 use Initearth\ThinkResponse\Support\Formatter;
@@ -317,7 +318,7 @@ enum SelfDescribingCode: int implements DescribedEnum
 {
     case Expired = 401007;
 
-    public function responseDescription(string $locale = 'enums'): ?string
+    public function responseDescription(EnumDescriptionResolver $descriptions, string $locale = 'enums'): ?string
     {
         return self::messages()[$this->value] ?? null;
     }

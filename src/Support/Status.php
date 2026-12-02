@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkResponse\Support;
 
+use Initearth\ThinkEnum\Support\Contracts\TranslationProvider;
 use Initearth\ThinkEnum\Support\Enums\HttpStatusCode;
+use Initearth\ThinkEnum\Support\Key\EnumTranslationKey;
 use Initearth\ThinkResponse\Enums\ResponseStatus;
 
 final class Status
@@ -37,13 +39,13 @@ final class Status
         504 => '网关超时',
     ];
 
-    public static function message(int $code, string $default = '', string $locale = 'enums'): string
+    public static function message(int $code, TranslationProvider $translations, string $default = '', string $locale = 'enums'): string
     {
         $status = HttpStatusCode::tryFrom($code);
         if ($status !== null) {
-            $message = ResponseCode::description($status, $locale);
-            if ($message !== null) {
-                return $message;
+            $translated = $translations->translate(EnumTranslationKey::forCase($status, $locale));
+            if ($translated !== null && trim($translated) !== '') {
+                return $translated;
             }
         }
 

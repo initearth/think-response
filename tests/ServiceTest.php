@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkResponse\Tests;
 
+use Initearth\ThinkEnum\Support\Contracts\TranslationProvider;
+use Initearth\ThinkEnum\Support\I18n\EnumDescriptionResolver;
 use Initearth\ThinkResponse\Contracts\ArrayFormatter as ArrayFormatterContract;
 use Initearth\ThinkResponse\Contracts\Formatter as FormatterContract;
 use Initearth\ThinkResponse\Exception\Handle;
@@ -74,6 +76,8 @@ final class ServiceTest extends TestCase
     public function testFormatterAndArrayFormatterAreBound(): void
     {
         $app = new App(sys_get_temp_dir());
+        $app->instance(TranslationProvider::class, translations());
+        $app->instance(EnumDescriptionResolver::class, descriptions());
 
         (new Service($app))->register();
 

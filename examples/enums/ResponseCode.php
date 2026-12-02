@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace app\enums;
 
+use Initearth\ThinkEnum\Support\I18n\EnumDescriptionResolver;
 use Initearth\ThinkResponse\Contracts\DescribedEnum;
 
 enum ResponseCode: int implements DescribedEnum
@@ -16,7 +17,7 @@ enum ResponseCode: int implements DescribedEnum
     case NotFound         = 404001;
     case BusinessError    = 500001;
 
-    public function responseDescription(string $locale = 'enums'): ?string
+    public function responseDescription(EnumDescriptionResolver $descriptions, string $locale = 'enums'): ?string
     {
         return match ($this) {
             self::Success          => '枚举消息：操作成功',
