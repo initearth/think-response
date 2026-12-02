@@ -7,11 +7,15 @@ namespace Initearth\ThinkResponse\Support\Formatting;
 use Initearth\ThinkResponse\Http\JsonResponse;
 use Initearth\ThinkResponse\Value\Code;
 use Initearth\ThinkResponse\Value\ResponseConfig;
+use LogicException;
+use think\App;
 
 final readonly class ResponseFactory
 {
-    public function __construct(private ResponseConfig $config)
-    {
+    public function __construct(
+        private App $app,
+        private ResponseConfig $config
+    ) {
     }
 
     /**
@@ -21,8 +25,15 @@ final readonly class ResponseFactory
      */
     public function create(array $payload, Code $code, array $headers, array $options): JsonResponse
     {
-        return JsonResponse::make($payload, $code->httpStatus($this->config->httpStatusPolicy))
-            ->header($headers)
-            ->options($options);
+        $response = $this->app->invokeClass(JsonResponse::class, [
+            'payload' => $payload,
+            'code'    => $code->httpStatusFor($this->config->httpStatusPolicy),
+        ]);
+
+        if (!$response instanceof JsonResponse) {
+            throw new LogicException('Unable to create think-response JSON response.');
+        }
+
+        return $response->header($headers)->options($options);
     }
 }

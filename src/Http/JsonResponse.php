@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkResponse\Http;
 
-use LogicException;
-use think\Response as ThinkResponse;
+use think\Cookie;
 use think\response\Json;
 
 final class JsonResponse extends Json
@@ -13,15 +12,9 @@ final class JsonResponse extends Json
     /**
      * @param array<string, mixed> $payload
      */
-    public static function make(array $payload, int $code = 200): self
+    public function __construct(Cookie $cookie, array $payload, int $code = 200)
     {
-        $response = ThinkResponse::create($payload, self::class, $code);
-
-        if (!$response instanceof self) {
-            throw new LogicException('Unable to create think-response JSON response.');
-        }
-
-        return $response;
+        parent::__construct($cookie, $payload, $code);
     }
 
     #[\Override]
@@ -32,25 +25,5 @@ final class JsonResponse extends Json
         }
 
         return parent::output($data);
-    }
-
-    /** @param array<mixed> $header */
-    #[\Override]
-    public function header(array $header = []): static
-    {
-        return parent::header($header);
-    }
-
-    /** @param array<mixed> $options */
-    #[\Override]
-    public function options(array $options = []): static
-    {
-        return parent::options($options);
-    }
-
-    #[\Override]
-    public function code(int $code): static
-    {
-        return parent::code($code);
     }
 }

@@ -13,7 +13,7 @@
 - 固定五字段 schema，业务层不能重命名或隐藏顶层字段
 - 支持业务码枚举与多语言消息
 - 内置统一异常处理器，支持异常映射、`ResponsiveException` 契约与内容协商
-- 兼容 ThinkPHP 8 Facade 与服务自动发现
+- 支持构造函数注入与 IDE 友好 Facade 两种调用方式；兼容 ThinkPHP 8 服务自动发现
 
 ## 环境
 
@@ -36,15 +36,14 @@ CI 覆盖 PHP `8.4`、`8.5`；后续发版时按实际测试结果扩展此表�
 composer require initearth/think-response
 ```
 
-包通过 ThinkPHP 服务自动发现注册 `Service`，并自动合并 `response` 配置。
-
-如需修改默认配置，可发布配置：
+`extra.think.services` 声明了 `Service`，`extra.think.config` 声明了默认配置映射。宿主项目执行：
 
 ```bash
+php think service:discover
 php think vendor:publish
 ```
 
-发布后得到 `config/response.php`。
+即可生成 `vendor/services.php` 自动注册服务，并将默认配置发布为宿主项目的 `config/response.php`。发布后应用配置优先于包内默认值。
 
 ## 响应结构
 
@@ -83,31 +82,38 @@ php think vendor:publish
 
 ## API
 
-所有示例使用 Facade：
+所有示例假设控制器通过构造函数注入 `Response` 服务：
 
 ```php
-use Initearth\ThinkResponse\Facade\Response;
+use Initearth\ThinkResponse\Response;
+
+final class UserController
+{
+    public function __construct(private readonly Response $response)
+    {
+    }
+}
 ```
 
-### `Response::success()`
+### `$response->success()`
 
 返回成功响应，默认业务码为 `200`。
 
 ```php
-Response::success(User::select(), '获取成功', 200000);
+$this->response->success(User::select(), '获取成功', 200000);
 
-Response::success(['id' => 1], '创建成功', 201001, [
+$this->response->success(['id' => 1], '创建成功', 201001, [
     'Location' => '/users/1',
 ]);
 
-Response::success([], '', 204);
+$this->response->success([], '', 204);
 ```
 
 签名：
 
 ```php
-Response::success(
-    mixed $data = null,
+public function success(
+    array|object|bool|int|float|string|null $data = null,
     string $message = '',
     BackedEnum|int $code = 200,
     array $headers = [],
@@ -117,16 +123,16 @@ Response::success(
 
 需要 `Location` 时直接通过 `$headers` 传入。本包不提供 `created()`、`accepted()`、`ok()`、`localize()`、`noContent()` 等快捷方法，统一用 `success()` 加参数表达。
 
-### `Response::fail()`
+### `$response->fail()`
 
 返回失败响应，默认业务码为 `500`。`data` 固定为空对象，`error` 由 `$errors` 规范化后写入。
 
 ```php
-Response::fail('删除失败', 500001);
+$this->response->fail('删除失败', 500001);
 
-Response::fail('数据不存在', 404);
+$this->response->fail('数据不存在', 404);
 
-Response::fail('验证失败', 422001, [
+$this->response->fail('验证失败', 422001, [
     'email' => ['邮箱格式不正确'],
 ]);
 ```
@@ -134,10 +140,10 @@ Response::fail('验证失败', 422001, [
 签名：
 
 ```php
-Response::fail(
+public function fail(
     string $message = '',
     BackedEnum|int $code = 500,
-    mixed $errors = null,
+    array|object|bool|int|float|string|null $errors = null,
     array $headers = [],
     array $options = []
 ): \Initearth\ThinkResponse\Http\JsonResponse
@@ -146,6 +152,20 @@ Response::fail(
 本包不提供 `errorBadRequest()`、`errorUnauthorized()`、`errorForbidden()`、`errorNotFound()`、`errorMethodNotAllowed()`、`errorInternal()` 等快捷方法，统一用 `fail()` 加业务码表达。
 
 `success()` / `fail()` 会校验业务码与调用意图：码与意图相反时默认归一化为 `200` / `500`；开启 `strict_code` 时抛 `InvalidArgumentException`。`format()` 的 `status` 仍只由业务码推导，不受该校验影响。
+
+### 门面入口（可选）
+
+宿主项目也可使用带完整 PHPDoc 的 Facade，IDE 可直接补全参数：
+
+```php
+use Initearth\ThinkResponse\Facade\Response;
+
+Response::success(User::select(), '获取成功', 200000);
+
+Response::fail('数据不存在', 404);
+```
+
+门面仅委托容器中的 `Initearth\ThinkResponse\Response` 服务，不持有任何状态；核心代码仍通过构造函数注入。
 
 ## 容器替换
 
@@ -275,7 +295,7 @@ return [
 空数据统一输出 `{}`：
 
 ```php
-Response::success();
+$this->response->success();
 // data: {}
 // error: {}
 ```
@@ -283,14 +303,14 @@ Response::success();
 字符串错误会规范化：
 
 ```php
-Response::fail('参数错误', 422, '邮箱格式不正确');
+$this->response->fail('参数错误', 422, '邮箱格式不正确');
 // error: {"message":"邮箱格式不正确"}
 ```
 
 ### 分页
 
 ```php
-return Response::success(User::paginate(15));
+return $this->response->success(User::paginate(15));
 ```
 
 分页数据位于 `data` 中：
@@ -488,10 +508,9 @@ try {
 未启用时手动转换：
 
 ```php
-use Initearth\ThinkResponse\Facade\Response;
 use think\exception\HttpResponseException;
 
-throw new HttpResponseException(Response::fail('', $e->responseCode()));
+throw new HttpResponseException($this->response->fail('', $e->responseCode()));
 ```
 
 ## 前端 request 对接约定
@@ -540,13 +559,10 @@ function normalizeResponse(response) {
 
 ```bash
 composer test
-composer test:coverage
 composer analyse
 composer cs-check
 composer cs-fix
 ```
-
-`test:coverage` 需要安装 `pcov` 或 Xdebug。
 
 ## 示例
 

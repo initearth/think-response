@@ -12,7 +12,7 @@ use Initearth\ThinkResponse\Support\Status;
 use Initearth\ThinkResponse\Value\Code;
 use Initearth\ThinkResponse\Value\ResponseConfig;
 
-final class MessageResolver
+final readonly class MessageResolver
 {
     public function __construct(
         private ResponseConfig $config,
@@ -39,7 +39,7 @@ final class MessageResolver
             }
         }
 
-        $messages = $this->config->messages();
+        $messages = $this->config->messages;
         if (isset($messages[$code->value]) && is_string($messages[$code->value]) && $messages[$code->value] !== '') {
             return $messages[$code->value];
         }
@@ -56,7 +56,7 @@ final class MessageResolver
             }
         }
 
-        $defaults = $this->config->defaultMessages();
+        $defaults = $this->config->defaultMessages;
         $key      = $code->isSuccess() ? 'success' : 'fail';
         $fallback = $code->isSuccess() ? '操作成功' : '操作失败';
         $default  = is_string($defaults[$key] ?? null) && $defaults[$key] !== '' ? $defaults[$key] : $fallback;

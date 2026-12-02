@@ -1,5 +1,8 @@
 <?php
 
+declare(strict_types=1);
+
+// 由 `php think vendor:publish` 发布到宿主项目的 config/response.php。
 return [
     /*
     |--------------------------------------------------------------------------

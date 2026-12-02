@@ -70,10 +70,28 @@ final class ArchitectureTest extends TestCase
         }
     }
 
-    public function testValueObjectsAreReadonly(): void
+    public function testImmutableValueObjectsAreReadonly(): void
     {
-        foreach ([ResponseConfig::class, ExceptionConfig::class, ExceptionMapping::class, Code::class, ExceptionContext::class] as $class) {
+        foreach ([ExceptionConfig::class, Code::class, ExceptionContext::class] as $class) {
             self::assertTrue((new ReflectionClass($class))->isReadOnly(), $class);
+        }
+
+        foreach ([ResponseConfig::class, ExceptionMapping::class] as $class) {
+            self::assertFalse((new ReflectionClass($class))->isReadOnly(), $class);
+        }
+    }
+
+    public function testIdeFriendlyFacadeExistsWithoutStaticFactory(): void
+    {
+        $facade = $this->read($this->root() . '/src/Facade/Response.php');
+
+        self::assertStringContainsString('@method static JsonResponse success(', $facade);
+        self::assertStringContainsString('@method static JsonResponse fail(', $facade);
+        self::assertStringContainsString('extends Facade', $facade);
+
+        foreach ($this->sourceFiles() as $file) {
+            self::assertStringNotContainsString('JsonResponse::make', $file['content'], $file['path']);
+            self::assertStringNotContainsString('Container::getInstance()', $file['content'], $file['path']);
         }
     }
 

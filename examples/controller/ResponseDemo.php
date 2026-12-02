@@ -6,16 +6,20 @@ namespace app\controller;
 
 use app\enums\ResponseCode;
 use app\exception\BusinessException;
-use Initearth\ThinkResponse\Facade\Response;
+use Initearth\ThinkResponse\Response;
 use InvalidArgumentException;
 use think\Paginator;
 use think\Response as ThinkResponse;
 
 final class ResponseDemo
 {
+    public function __construct(private readonly Response $response)
+    {
+    }
+
     public function success(): ThinkResponse
     {
-        return Response::success(
+        return $this->response->success(
             ['id' => 1, 'nickname' => 'admin'],
             '显式消息：获取成功',
             ResponseCode::Success
@@ -24,7 +28,7 @@ final class ResponseDemo
 
     public function created(): ThinkResponse
     {
-        return Response::success(
+        return $this->response->success(
             ['id' => 1],
             '',
             ResponseCode::Created,
@@ -34,24 +38,24 @@ final class ResponseDemo
 
     public function noContent(): ThinkResponse
     {
-        return Response::success([], '', ResponseCode::NoContent);
+        return $this->response->success([], '', ResponseCode::NoContent);
     }
 
     public function fail(): ThinkResponse
     {
-        return Response::fail('', ResponseCode::NotFound, ['id' => 999]);
+        return $this->response->fail('', ResponseCode::NotFound, ['id' => 999]);
     }
 
     public function validation(): ThinkResponse
     {
-        return Response::fail('', ResponseCode::ValidationFailed, [
+        return $this->response->fail('', ResponseCode::ValidationFailed, [
             'email' => ['邮箱格式不正确'],
         ]);
     }
 
     public function enumMessage(): ThinkResponse
     {
-        return Response::success(null, '', ResponseCode::Created);
+        return $this->response->success(null, '', ResponseCode::Created);
     }
 
     public function paginate(): ThinkResponse
@@ -68,7 +72,7 @@ final class ResponseDemo
             ['path' => '/response-demo/paginate']
         );
 
-        return Response::success($paginator, '', ResponseCode::Success);
+        return $this->response->success($paginator, '', ResponseCode::Success);
     }
 
     public function exception(): ThinkResponse
@@ -79,13 +83,13 @@ final class ResponseDemo
     public function strict(): ThinkResponse
     {
         try {
-            Response::success([], '', 999999);
+            $this->response->success([], '', 999999);
         } catch (InvalidArgumentException $exception) {
-            return Response::fail('非法业务码', ResponseCode::BusinessError, [
+            return $this->response->fail('非法业务码', ResponseCode::BusinessError, [
                 'message' => $exception->getMessage(),
             ]);
         }
 
-        return Response::success([], 'strict_code=false 时非法码会降级为 500', ResponseCode::Success);
+        return $this->response->success([], 'strict_code=false 时非法码会降级为 500', ResponseCode::Success);
     }
 }

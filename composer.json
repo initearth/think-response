@@ -1,5 +1,14 @@
 {
   "name": "initearth/think-response",
+  "description": "为 ThinkPHP 8 API 项目提供规范统一的响应数据结构",
+  "type": "library",
+  "license": "Apache-2.0",
+  "keywords": [
+    "thinkphp",
+    "response",
+    "api",
+    "json"
+  ],
   "authors": [
     {
       "name": "initearth",
@@ -10,34 +19,30 @@
       "role": "Developer"
     }
   ],
-  "description": "为 ThinkPHP 8 API 项目提供规范统一的响应数据结构",
-  "type": "library",
-  "license": "Apache-2.0",
-  "keywords": [
-    "thinkphp",
-    "response",
-    "api",
-    "json"
-  ],
+  "support": {
+    "issues": "https://github.com/initearth/think-response/issues",
+    "source": "https://github.com/initearth/think-response"
+  },
   "require": {
-    "php": ">=8.4",
+    "php": "^8.4",
     "ext-json": "*",
     "initearth/think-enum": "^4.0",
     "topthink/framework": "^8.1"
   },
   "require-dev": {
-    "friendsofphp/php-cs-fixer": "^3.0",
-    "phpstan/phpstan": "^2.0",
+    "friendsofphp/php-cs-fixer": "^3.95",
+    "pestphp/pest": "^5.0",
+    "phpstan/phpstan": "^2.3",
     "phpstan/phpstan-strict-rules": "^2.1",
-    "phpunit/phpunit": "^12.0"
-  },
-  "suggest": {
-    "ext-pcov": "运行 composer test:coverage 生成覆盖率报告时需要。"
+    "phpunit/phpunit": "^13.4"
   },
   "autoload": {
     "psr-4": {
       "Initearth\\ThinkResponse\\": "src/"
-    }
+    },
+    "exclude-from-classmap": [
+      "/tests/"
+    ]
   },
   "autoload-dev": {
     "psr-4": {
@@ -55,11 +60,13 @@
     }
   },
   "config": {
-    "sort-packages": true
+    "sort-packages": true,
+    "allow-plugins": {
+      "pestphp/pest-plugin": true
+    }
   },
   "scripts": {
-    "test": "phpunit",
-    "test:coverage": "phpunit --coverage-text",
+    "test": "pest",
     "analyse": "phpstan analyse",
     "cs-check": "php-cs-fixer fix --dry-run --diff",
     "cs-fix": "php-cs-fixer fix"

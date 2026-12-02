@@ -13,7 +13,7 @@ final class ResponseTest extends TestCase
 {
     public function testSuccessDelegatesToFormatter(): void
     {
-        $expected  = JsonResponse::make(['id' => 1]);
+        $expected  = jsonResponse(['id' => 1]);
         $formatter = $this->createMock(Formatter::class);
         $formatter->expects(self::once())
             ->method('success')
@@ -32,7 +32,7 @@ final class ResponseTest extends TestCase
 
     public function testFailDelegatesToFormatter(): void
     {
-        $expected  = JsonResponse::make(['error' => true]);
+        $expected  = jsonResponse(['error' => true]);
         $formatter = $this->createMock(Formatter::class);
         $formatter->expects(self::once())
             ->method('fail')
@@ -49,7 +49,7 @@ final class ResponseTest extends TestCase
         $formatter->expects(self::once())
             ->method('success')
             ->with(null, '', TestResponseCode::LoginSuccess, [], [])
-            ->willReturn(JsonResponse::make([]));
+            ->willReturn(jsonResponse([]));
 
         (new Response($formatter))->success(null, '', TestResponseCode::LoginSuccess);
     }

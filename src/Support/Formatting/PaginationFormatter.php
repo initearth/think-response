@@ -20,9 +20,13 @@ final readonly class PaginationFormatter
     public function format(Paginator $paginator): array
     {
         $lastPage = $paginator->lastPage();
+        $items    = $paginator->items();
+        if (!is_array($items)) {
+            $items = [];
+        }
 
         return [
-            'data' => $this->normalizer->normalize($paginator->items()) ?? [],
+            'data' => $this->normalizer->normalize($items) ?? [],
             'meta'     => [
                 'pagination' => [
                     'count'        => $paginator->count(),

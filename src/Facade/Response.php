@@ -4,17 +4,20 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkResponse\Facade;
 
+use BackedEnum;
+use Initearth\ThinkResponse\Http\JsonResponse;
 use Initearth\ThinkResponse\Response as ResponseService;
 use think\Facade;
 
 /**
- * @method static \Initearth\ThinkResponse\Http\JsonResponse success(mixed $data = null, string $message = '', \BackedEnum|int $code = 200, array<string, mixed> $headers = [], array<string, mixed> $options = [])
- * @method static \Initearth\ThinkResponse\Http\JsonResponse fail(string $message = '', \BackedEnum|int $code = 500, mixed $errors = null, array<string, mixed> $headers = [], array<string, mixed> $options = [])
+ * @method static JsonResponse success(array<array-key, mixed>|object|bool|int|float|string|null $data = null, string $message = '', BackedEnum|int $code = 200, array<string, mixed> $headers = [], array<string, mixed> $options = [])
+ * @method static JsonResponse fail(string $message = '', BackedEnum|int $code = 500, array<array-key, mixed>|object|bool|int|float|string|null $errors = null, array<string, mixed> $headers = [], array<string, mixed> $options = [])
  *
- * @see \Initearth\ThinkResponse\Response
+ * @see ResponseService
  */
-class Response extends Facade
+final class Response extends Facade
 {
+    #[\Override]
     protected static function getFacadeClass(): string
     {
         return ResponseService::class;

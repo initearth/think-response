@@ -17,7 +17,6 @@ use Initearth\ThinkResponse\Value\ExceptionContext;
 use Initearth\ThinkResponse\Value\ExceptionMapping;
 use Initearth\ThinkResponse\Value\ResponseConfig;
 use InvalidArgumentException;
-use LogicException;
 use think\App;
 use think\exception\Handle as BaseHandle;
 use think\exception\HttpException;
@@ -29,11 +28,17 @@ use Throwable;
 
 class Handle extends BaseHandle
 {
-    public function __construct(App $app, private readonly ResponseConfig $config)
-    {
+    public function __construct(
+        App $app,
+        private readonly ResponseConfig $config,
+        private readonly FormatterContract $formatter
+    ) {
         parent::__construct($app);
     }
 
+    /**
+     * @param Request $request
+     */
     #[\Override]
     public function render($request, Throwable $e): ThinkResponse
     {
@@ -52,23 +57,14 @@ class Handle extends BaseHandle
 
     protected function shouldReturnJson(Request $request): bool
     {
-        if ($this->config->exception->always) {
-            return true;
-        }
-
-        return RequestNegotiation::wantsJson($request);
+        return $this->config->exception->always || RequestNegotiation::wantsJson($request);
     }
 
     protected function renderJson(Throwable $e): ThinkResponse
     {
         $context = $this->mapException($e);
 
-        $formatter = $this->app->make(FormatterContract::class);
-        if (!$formatter instanceof FormatterContract) {
-            throw new LogicException('Unable to resolve the response formatter.');
-        }
-
-        return $formatter->fail(
+        return $this->formatter->fail(
             $context->message,
             $context->code->value,
             $context->errors,
@@ -98,9 +94,10 @@ class Handle extends BaseHandle
         } elseif ($e instanceof HttpException) {
             $statusCode = $e->getStatusCode();
             $code       = is_int($statusCode) ? $statusCode : HttpStatusCode::HTTP_INTERNAL_SERVER_ERROR->value;
-            $message = $e->getMessage();
-            $expose  = true;
-            $headers = self::arrayValue($e->getHeaders());
+            $message    = $e->getMessage();
+            $expose     = true;
+            $rawHeaders = $e->getHeaders();
+            $headers    = is_array($rawHeaders) ? self::arrayValue($rawHeaders) : [];
         } elseif (($matched = $this->matchException($e)) !== null) {
             $code    = $matched->code;
             $message = $matched->message;
@@ -130,13 +127,13 @@ class Handle extends BaseHandle
                 $errors === null, $errors === '', $errors === [] => [],
                 is_array($errors) => $errors,
                 is_string($errors) => ['message' => $errors],
-                default => (array) $errors,
+                is_object($errors) => get_object_vars($errors),
+                default => [],
             };
 
             $errors = array_replace($base, $this->exceptionDetail($e));
         }
 
-        /** @var BackedEnum|int $code */
         return new ExceptionContext(
             $this->resolveExceptionCode($code),
             $message,
@@ -276,13 +273,12 @@ class Handle extends BaseHandle
         return PHP_INT_MAX;
     }
 
-    /** @return array<string, mixed> */
-    private static function arrayValue(mixed $value): array
+    /**
+     * @param array<array-key, mixed> $value
+     * @return array<string, mixed>
+     */
+    private static function arrayValue(array $value): array
     {
-        if (!is_array($value)) {
-            return [];
-        }
-
         $result = [];
         foreach ($value as $key => $item) {
             if (is_string($key)) {

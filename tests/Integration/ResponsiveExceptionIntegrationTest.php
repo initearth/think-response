@@ -67,7 +67,7 @@ final class ResponsiveExceptionIntegrationTest extends TestCase
         $app->instance(ResponseConfig::class, $config);
         $app->instance(FormatterContract::class, $formatter);
 
-        $response = (new Handle($app, $config))->render(new Request(), new JwtLikeException());
+        $response = (new Handle($app, $config, $formatter))->render(new Request(), new JwtLikeException());
 
         /** @var array<string, mixed> $payload */
         $payload = json_decode($response->getContent(), true);

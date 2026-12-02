@@ -1,0 +1,14 @@
+* text=auto eol=lf
+*.php diff=php
+
+/.codeartsdoer export-ignore
+/.github export-ignore
+/.phpstan export-ignore
+/.phpunit.cache export-ignore
+/.php-cs-fixer.cache export-ignore
+/.php-cs-fixer.php export-ignore
+/composer.lock export-ignore
+/examples export-ignore
+/phpstan.neon export-ignore
+/phpunit.xml.dist export-ignore
+/tests export-ignore

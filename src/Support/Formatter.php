@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace Initearth\ThinkResponse\Support;
 
 use BackedEnum;
-use Initearth\ThinkEnum\Support\Contracts\TranslationProvider;
-use Initearth\ThinkEnum\Support\I18n\EnumDescriptionResolver;
 use Initearth\ThinkResponse\Contracts\ArrayFormatter as ArrayFormatterContract;
 use Initearth\ThinkResponse\Contracts\Formatter as FormatterContract;
 use Initearth\ThinkResponse\Http\JsonResponse;
@@ -18,29 +16,29 @@ use Initearth\ThinkResponse\Value\Code;
 use Initearth\ThinkResponse\Value\ResponseConfig;
 use think\Paginator;
 
-class Formatter implements FormatterContract, ArrayFormatterContract
+final readonly class Formatter implements FormatterContract, ArrayFormatterContract
 {
-    private readonly ResponseConfig $config;
-    private readonly MessageResolver $messages;
-    private readonly DataNormalizer $normalizer;
-    private readonly PaginationFormatter $pagination;
-    private readonly ResponseFactory $responses;
-
-    public function __construct(ResponseConfig $config, TranslationProvider $translations, EnumDescriptionResolver $descriptions)
-    {
-        $this->config     = $config;
-        $this->messages   = new MessageResolver($config, $translations, $descriptions);
-        $this->normalizer = new DataNormalizer($descriptions, $config->enumOutput, $config->locale);
-        $this->pagination = new PaginationFormatter($this->normalizer);
-        $this->responses  = new ResponseFactory($config);
+    public function __construct(
+        private ResponseConfig $config,
+        private MessageResolver $messages,
+        private DataNormalizer $normalizer,
+        private PaginationFormatter $pagination,
+        private ResponseFactory $responses
+    ) {
     }
 
     /**
+     * @param array<array-key, mixed>|object|bool|int|float|string|null $data
      * @param array<string, mixed> $headers
      * @param array<string, mixed> $options
      */
-    public function success(mixed $data = null, string $message = '', BackedEnum|int $code = 200, array $headers = [], array $options = []): JsonResponse
-    {
+    public function success(
+        array|object|bool|int|float|string|null $data = null,
+        string $message = '',
+        BackedEnum|int $code = 200,
+        array $headers = [],
+        array $options = []
+    ): JsonResponse {
         return $this->build(
             $data,
             $message,
@@ -52,11 +50,17 @@ class Formatter implements FormatterContract, ArrayFormatterContract
     }
 
     /**
+     * @param array<array-key, mixed>|object|bool|int|float|string|null $errors
      * @param array<string, mixed> $headers
      * @param array<string, mixed> $options
      */
-    public function fail(string $message = '', BackedEnum|int $code = 500, mixed $errors = null, array $headers = [], array $options = []): JsonResponse
-    {
+    public function fail(
+        string $message = '',
+        BackedEnum|int $code = 500,
+        array|object|bool|int|float|string|null $errors = null,
+        array $headers = [],
+        array $options = []
+    ): JsonResponse {
         return $this->build(
             null,
             $message,
@@ -67,9 +71,17 @@ class Formatter implements FormatterContract, ArrayFormatterContract
         );
     }
 
-    /** @return array<string, mixed> */
-    public function format(mixed $data = null, string $message = '', BackedEnum|int $code = 200, mixed $errors = null): array
-    {
+    /**
+     * @param array<array-key, mixed>|object|bool|int|float|string|null $data
+     * @param array<array-key, mixed>|object|bool|int|float|string|null $errors
+     * @return array<string, mixed>
+     */
+    public function format(
+        array|object|bool|int|float|string|null $data = null,
+        string $message = '',
+        BackedEnum|int $code = 200,
+        array|object|bool|int|float|string|null $errors = null
+    ): array {
         $parsed = Code::from($code, $this->config->codePolicy);
 
         return [
@@ -82,7 +94,7 @@ class Formatter implements FormatterContract, ArrayFormatterContract
     }
 
     /**
-     * @param Paginator<mixed> $paginator
+     * @param Paginator<array<array-key, mixed>|object|bool|int|float|string|null> $paginator
      * @return array<string, mixed>
      */
     public function paginate(Paginator $paginator): array
@@ -91,17 +103,29 @@ class Formatter implements FormatterContract, ArrayFormatterContract
     }
 
     /**
+     * @param array<array-key, mixed>|object|bool|int|float|string|null $data
+     * @param array<array-key, mixed>|object|bool|int|float|string|null $errors
      * @param array<string, mixed> $headers
      * @param array<string, mixed> $options
      */
-    protected function build(mixed $data, string $message, Code $code, mixed $errors, array $headers, array $options): JsonResponse
-    {
+    private function build(
+        array|object|bool|int|float|string|null $data,
+        string $message,
+        Code $code,
+        array|object|bool|int|float|string|null $errors,
+        array $headers,
+        array $options
+    ): JsonResponse {
         $payload = $this->format($data, $message, $code->value, $errors);
 
         return $this->responses->create($payload, $code, $headers, $options);
     }
 
-    protected function formatData(mixed $data): mixed
+    /**
+     * @param array<array-key, mixed>|object|bool|int|float|string|null $data
+     * @return object|array<array-key, mixed>|bool|int|float|string
+     */
+    private function formatData(array|object|bool|int|float|string|null $data): object|array|bool|int|float|string
     {
         if ($data instanceof Paginator) {
             return $this->pagination->format($data);
@@ -109,14 +133,18 @@ class Formatter implements FormatterContract, ArrayFormatterContract
 
         $data = $this->normalizer->normalize($data);
 
-        if ($data === null || (is_array($data) && $data === [])) {
+        if ($data === null || $data === []) {
             return (object) [];
         }
 
         return $data;
     }
 
-    protected function formatError(mixed $errors): mixed
+    /**
+     * @param array<array-key, mixed>|object|bool|int|float|string|null $errors
+     * @return object|array<array-key, mixed>|bool|int|float|string|null
+     */
+    private function formatError(array|object|bool|int|float|string|null $errors): object|array|bool|int|float|string|null
     {
         if ($errors === null || $errors === '' || $errors === []) {
             return (object) [];

@@ -18,15 +18,32 @@ use think\exception\Handle as ThinkHandle;
 
 final class ServiceTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        Container::setInstance(new Container());
+        Container::getInstance()->instance('lang', new \stdClass());
+        Container::getInstance()->instance(TranslationProvider::class, translations());
+        Container::getInstance()->instance(EnumDescriptionResolver::class, descriptions());
+    }
+
     protected function tearDown(): void
     {
         Container::setInstance(new Container());
         Container::getInstance()->instance('lang', new \stdClass());
     }
 
-    public function testDefaultExceptionHandlerIsReplaced(): void
+    private function app(): App
     {
         $app = new App(sys_get_temp_dir());
+        $app->instance(TranslationProvider::class, translations());
+        $app->instance(EnumDescriptionResolver::class, descriptions());
+
+        return $app;
+    }
+
+    public function testDefaultExceptionHandlerIsReplaced(): void
+    {
+        $app = $this->app();
 
         (new Service($app))->register();
 
@@ -35,7 +52,7 @@ final class ServiceTest extends TestCase
 
     public function testCustomExceptionHandlerIsPreserved(): void
     {
-        $app = new App(sys_get_temp_dir());
+        $app = $this->app();
         $app->bind(ThinkHandle::class, CustomHandle::class);
 
         (new Service($app))->register();
@@ -45,7 +62,7 @@ final class ServiceTest extends TestCase
 
     public function testExceptionHandlerCanBeDisabled(): void
     {
-        $app = new App(sys_get_temp_dir());
+        $app = $this->app();
         $app->config->set(['response' => ['exception' => ['enable' => false]]]);
 
         (new Service($app))->register();
@@ -55,7 +72,7 @@ final class ServiceTest extends TestCase
 
     public function testExceptionHandlerCanBeForcedToOverrideCustomHandler(): void
     {
-        $app = new App(sys_get_temp_dir());
+        $app = $this->app();
         $app->bind(ThinkHandle::class, CustomHandle::class);
         $app->config->set(['response' => ['exception' => ['override' => true]]]);
 
@@ -66,7 +83,7 @@ final class ServiceTest extends TestCase
 
     public function testExceptionHandlerResolvesWithInjectedResponseConfig(): void
     {
-        $app = new App(sys_get_temp_dir());
+        $app = $this->app();
 
         (new Service($app))->register();
 
@@ -75,7 +92,7 @@ final class ServiceTest extends TestCase
 
     public function testFormatterAndArrayFormatterAreBound(): void
     {
-        $app = new App(sys_get_temp_dir());
+        $app = $this->app();
         $app->instance(TranslationProvider::class, translations());
         $app->instance(EnumDescriptionResolver::class, descriptions());
 

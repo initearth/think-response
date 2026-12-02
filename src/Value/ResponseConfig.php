@@ -9,29 +9,64 @@ use Initearth\ThinkResponse\Enums\CodePolicy;
 use Initearth\ThinkResponse\Enums\HttpStatusPolicy;
 use InvalidArgumentException;
 
-final readonly class ResponseConfig
+final class ResponseConfig
 {
     private const array ALLOWED_KEYS = [
         'http_status', 'enum', 'locale', 'strict_code', 'enum_output',
         'messages', 'default_message', 'exception',
     ];
 
-    /**
-     * @param array<string, mixed> $source
-     * @param list<class-string<BackedEnum>> $enums
-     */
-    private function __construct(
-        private array $source,
-        public HttpStatusPolicy $httpStatusPolicy,
-        public CodePolicy $codePolicy,
-        public array $enums,
-        public string $locale,
-        public string $enumOutput,
-        public ExceptionConfig $exception,
-    ) {
+    /** @var array<string, mixed> */
+    public private(set) array $source;
+
+    public private(set) HttpStatusPolicy $httpStatusPolicy;
+
+    public private(set) CodePolicy $codePolicy;
+
+    /** @var list<class-string<BackedEnum>> */
+    public private(set) array $enums;
+
+    public private(set) string $locale;
+
+    public private(set) string $enumOutput;
+
+    public private(set) ExceptionConfig $exception;
+
+    /** @var array<int|string, mixed> */
+    public array $messages {
+        get => self::map(is_array($this->source['messages'] ?? null) ? $this->source['messages'] : []);
     }
 
-    /** @param array<string, mixed> $config */
+    /** @var array<string, mixed> */
+    public array $defaultMessages {
+        get => self::stringKeyed(is_array($this->source['default_message'] ?? null) ? $this->source['default_message'] : []);
+    }
+
+    /**
+     * @param array<string, mixed>           $source
+     * @param list<class-string<BackedEnum>>                    $enums
+     */
+    private function __construct(
+        array $source,
+        HttpStatusPolicy $httpStatusPolicy,
+        CodePolicy $codePolicy,
+        array $enums,
+        string $locale,
+        string $enumOutput,
+        ExceptionConfig $exception
+    ) {
+        $this->source           = $source;
+        $this->httpStatusPolicy = $httpStatusPolicy;
+        $this->codePolicy       = $codePolicy;
+        $this->enums            = $enums;
+        $this->locale           = $locale;
+        $this->enumOutput       = $enumOutput;
+        $this->exception        = $exception;
+    }
+
+    /**
+     * @param array<string, mixed> $config
+     */
     public static function fromArray(array $config = []): self
     {
         foreach ($config as $key => $_) {
@@ -60,22 +95,19 @@ final readonly class ResponseConfig
             throw new InvalidArgumentException('response.http_status must be a string.');
         }
 
-        $httpStatusPolicy = match ($httpStatus) {
-            'strict'     => HttpStatusPolicy::Strict,
-            'always_200' => HttpStatusPolicy::Always200,
-            'always_500' => HttpStatusPolicy::Always500,
-            default => throw new InvalidArgumentException(
-                'response.http_status must be strict, always_200 or always_500.'
-            ),
-        };
+        $httpStatusPolicy = HttpStatusPolicy::fromValue($httpStatus);
 
         $strictCode = $source['strict_code'] ?? false;
         if (!is_bool($strictCode)) {
             throw new InvalidArgumentException('response.strict_code must be a boolean.');
         }
 
-        $codePolicy = $strictCode ? CodePolicy::Strict : CodePolicy::Coerce;
-        $enums      = self::enums($source['enum'] ?? null);
+        $codePolicy = CodePolicy::fromStrict($strictCode);
+        $enumConfig = $source['enum'] ?? null;
+        if (!is_array($enumConfig) && !is_string($enumConfig) && $enumConfig !== null) {
+            throw new InvalidArgumentException('response.enum must be a backed enum class or a list of them.');
+        }
+        $enums = self::enums($enumConfig);
 
         $configuredLocale = $source['locale'] ?? '';
         if (!is_string($configuredLocale) || trim($configuredLocale) === '') {
@@ -98,45 +130,38 @@ final readonly class ResponseConfig
             ExceptionConfig::fromArray(
                 $exceptionConfig,
                 $codePolicy,
-                self::nestedArray($defaults, 'exception')
+                self::stringKeyed(is_array($defaults['exception'] ?? null) ? $defaults['exception'] : [])
             )
         );
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * Kept as a read-only compatibility accessor; prefer the {@see $source} property.
+     *
+     * @return array<string, mixed>
+     */
+    #[\Deprecated('Read $config->source instead.')]
     public function toArray(): array
     {
         return $this->source;
     }
 
-    /** @return array<int|string, mixed> */
-    public function messages(): array
-    {
-        $value = $this->source['messages'] ?? null;
-
-        return is_array($value) ? self::mixedKeyArray($value) : [];
-    }
-
-    /** @return array<string, mixed> */
-    public function defaultMessages(): array
-    {
-        return self::nestedArray($this->source, 'default_message');
-    }
-
-    /** @return list<class-string<BackedEnum>> */
-    private static function enums(mixed $configured): array
+    /**
+     * @param array<array-key, mixed>|string|null $configured
+     * @return list<class-string<BackedEnum>>
+     */
+    private static function enums(array|string|null $configured): array
     {
         if ($configured === null) {
             return [];
         }
 
-        if (is_array($configured)) {
-            if (!array_is_list($configured)) {
-                throw new InvalidArgumentException('response.enum must be a list of backed enum classes.');
-            }
-            $classes = $configured;
-        } else {
-            $classes = [$configured];
+        $classes = is_array($configured) && array_is_list($configured)
+            ? $configured
+            : (is_array($configured) ? [] : [$configured]);
+
+        if (is_array($configured) && !array_is_list($configured)) {
+            throw new InvalidArgumentException('response.enum must be a list of backed enum classes.');
         }
 
         foreach ($classes as $class) {
@@ -150,7 +175,7 @@ final readonly class ResponseConfig
     }
 
     /**
-     * @param array<mixed, mixed> $values
+     * @param array<array-key, mixed> $values
      * @return array<string, mixed>
      */
     private static function stringKeyed(array $values): array
@@ -166,27 +191,11 @@ final readonly class ResponseConfig
     }
 
     /**
-     * @param array<mixed, mixed> $values
+     * @param array<array-key, mixed> $values
      * @return array<int|string, mixed>
      */
-    private static function mixedKeyArray(array $values): array
+    private static function map(array $values): array
     {
-        $result = [];
-        foreach ($values as $key => $value) {
-            $result[$key] = $value;
-        }
-
-        return $result;
-    }
-
-    /**
-     * @param array<string, mixed> $values
-     * @return array<string, mixed>
-     */
-    private static function nestedArray(array $values, string $key): array
-    {
-        $value = $values[$key] ?? null;
-
-        return is_array($value) ? self::stringKeyed($value) : [];
+        return $values;
     }
 }

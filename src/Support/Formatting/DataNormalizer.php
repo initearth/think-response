@@ -7,6 +7,7 @@ namespace Initearth\ThinkResponse\Support\Formatting;
 use BackedEnum;
 use Initearth\ThinkEnum\Support\I18n\EnumDescriptionResolver;
 use Initearth\ThinkResponse\Support\ResponseCode;
+use Initearth\ThinkResponse\Value\ResponseConfig;
 use InvalidArgumentException;
 use JsonSerializable;
 use think\contract\Arrayable;
@@ -17,13 +18,26 @@ final class DataNormalizer
 
     public function __construct(
         private readonly EnumDescriptionResolver $descriptions,
-        private readonly string $enumOutput = 'value',
-        private readonly string $locale = 'enums'
+        private readonly ResponseConfig $config
     ) {
     }
 
-    public function normalize(mixed $value, int $depth = 0): mixed
-    {
+    private string $enumOutput {
+        get => $this->config->enumOutput;
+    }
+
+    private string $locale {
+        get => $this->config->locale;
+    }
+
+    /**
+     * @param array<array-key, mixed>|object|bool|int|float|string|null $value
+     * @return array<array-key, mixed>|object|bool|int|float|string|null
+     */
+    public function normalize(
+        array|object|bool|int|float|string|null $value,
+        int $depth = 0
+    ): array|object|bool|int|float|string|null {
         if ($depth > self::MAX_DEPTH) {
             throw new InvalidArgumentException('Maximum normalization depth exceeded.');
         }
@@ -37,15 +51,30 @@ final class DataNormalizer
         }
 
         if ($value instanceof JsonSerializable) {
-            return $this->normalize($value->jsonSerialize(), $depth + 1);
+            $serialized = $value->jsonSerialize();
+
+            if (is_array($serialized) || is_object($serialized) || is_scalar($serialized) || $serialized === null) {
+                return $this->normalize($serialized, $depth + 1);
+            }
+
+            throw new InvalidArgumentException('Unsupported JSON serialization result.');
         }
 
         if (is_object($value) && method_exists($value, 'toArray')) {
-            return $this->normalize($value->toArray(), $depth + 1);
+            $array = $value->toArray();
+            if (!is_array($array)) {
+                throw new InvalidArgumentException('toArray() must return an array.');
+            }
+
+            return $this->normalize($array, $depth + 1);
         }
 
         if (is_array($value)) {
             foreach ($value as $key => $item) {
+                if (!is_array($item) && !is_object($item) && !is_scalar($item) && $item !== null) {
+                    throw new InvalidArgumentException('Unsupported value in payload.');
+                }
+
                 $value[$key] = $this->normalize($item, $depth + 1);
             }
         }
@@ -53,7 +82,8 @@ final class DataNormalizer
         return $value;
     }
 
-    private function normalizeEnum(BackedEnum $enum): mixed
+    /** @return array<string, mixed>|int|string */
+    private function normalizeEnum(BackedEnum $enum): array|int|string
     {
         if ($this->enumOutput === 'value') {
             return $enum->value;

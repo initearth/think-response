@@ -9,11 +9,20 @@ use think\Paginator;
 
 interface ArrayFormatter
 {
-    /** @return array<string, mixed> */
-    public function format(mixed $data = null, string $message = '', BackedEnum|int $code = 200, mixed $errors = null): array;
+    /**
+     * @param array<array-key, mixed>|object|bool|int|float|string|null $data
+     * @param array<array-key, mixed>|object|bool|int|float|string|null $errors
+     * @return array<string, mixed>
+     */
+    public function format(
+        array|object|bool|int|float|string|null $data = null,
+        string $message = '',
+        BackedEnum|int $code = 200,
+        array|object|bool|int|float|string|null $errors = null
+    ): array;
 
     /**
-     * @param Paginator<mixed> $paginator
+     * @param Paginator<array<array-key, mixed>|object|bool|int|float|string|null> $paginator
      * @return array<string, mixed>
      */
     public function paginate(Paginator $paginator): array;

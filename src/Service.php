@@ -4,45 +4,32 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkResponse;
 
-use Initearth\ThinkEnum\Support\Contracts\TranslationProvider;
-use Initearth\ThinkEnum\Support\I18n\EnumDescriptionResolver;
+use Initearth\ThinkResponse\Command\ConfigCommand;
 use Initearth\ThinkResponse\Contracts\ArrayFormatter as ArrayFormatterContract;
 use Initearth\ThinkResponse\Contracts\Formatter as FormatterContract;
 use Initearth\ThinkResponse\Exception\Handle;
 use Initearth\ThinkResponse\Support\Formatter;
 use Initearth\ThinkResponse\Value\ResponseConfig;
-use LogicException;
 use think\exception\Handle as ThinkHandle;
 use think\Service as BaseService;
 
-class Service extends BaseService
+final class Service extends BaseService
 {
     public function register(): void
     {
         $config = ResponseConfig::fromArray($this->configArray('response'));
         $this->app->instance(ResponseConfig::class, $config);
 
-        $this->app->bind(FormatterContract::class, function () use ($config) {
-            $translations = $this->app->make(TranslationProvider::class);
-            $descriptions = $this->app->make(EnumDescriptionResolver::class);
-            if (!$translations instanceof TranslationProvider || !$descriptions instanceof EnumDescriptionResolver) {
-                throw new LogicException('Unable to resolve think-enum description services.');
-            }
-
-            return new Formatter($config, $translations, $descriptions);
-        });
-        $this->app->bind(ArrayFormatterContract::class, fn () => $this->app->make(FormatterContract::class));
-
-        $this->app->bind(Response::class, function () {
-            $formatter = $this->app->make(FormatterContract::class);
-            if (!$formatter instanceof FormatterContract) {
-                throw new LogicException('Unable to resolve the response formatter.');
-            }
-
-            return new Response($formatter);
-        });
+        $this->app->bind(FormatterContract::class, Formatter::class);
+        $this->app->bind(ArrayFormatterContract::class, Formatter::class);
+        $this->app->bind(Response::class, Response::class);
 
         $this->registerExceptionHandler($config);
+    }
+
+    public function boot(): void
+    {
+        $this->commands([ConfigCommand::class]);
     }
 
     protected function registerExceptionHandler(ResponseConfig $config): void
@@ -66,7 +53,9 @@ class Service extends BaseService
         return $this->app->getAlias(ThinkHandle::class) === ThinkHandle::class;
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * @return array<string, mixed>
+     */
     private function configArray(string $key): array
     {
         $config = $this->app->config->get($key, []);

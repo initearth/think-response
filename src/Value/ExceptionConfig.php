@@ -29,8 +29,8 @@ final readonly class ExceptionConfig
     }
 
     /**
-     * @param array<string, mixed>      $config
-     * @param array<string, mixed>      $defaults
+     * @param array<string, mixed> $config
+     * @param array<string, mixed> $defaults
      */
     public static function fromArray(array $config, CodePolicy $codePolicy, array $defaults = []): self
     {
@@ -45,14 +45,16 @@ final readonly class ExceptionConfig
             throw new InvalidArgumentException('response.exception.debug must be a boolean or null.');
         }
 
-        $mapMerge = self::boolean($config, $defaults, 'map_merge', true);
-        $defaultMap = is_array($defaults['map'] ?? null) ? $defaults['map'] : [];
-        $rawMap = $config['map'] ?? null;
-        if ($rawMap !== null && !is_array($rawMap)) {
+        $mapMerge  = self::boolean($config, $defaults, 'map_merge', true);
+        $defaultMap = self::map(is_array($defaults['map'] ?? null) ? $defaults['map'] : [], $codePolicy);
+        $rawMap    = $config['map'] ?? [];
+        if (!is_array($rawMap)) {
             throw new InvalidArgumentException('response.exception.map must be an array.');
         }
 
-        $mapSource = $mapMerge ? array_replace($defaultMap, $rawMap ?? []) : ($rawMap ?? []);
+        $mapSource = $mapMerge
+            ? array_replace($defaultMap, self::map($rawMap, $codePolicy))
+            : self::map($rawMap, $codePolicy);
 
         return new self(
             self::boolean($config, $defaults, 'enable', true),
@@ -61,7 +63,7 @@ final readonly class ExceptionConfig
             $debug,
             self::boolean($config, $defaults, 'debug_detail', false),
             $mapMerge,
-            self::map($mapSource, $codePolicy),
+            $mapSource
         );
     }
 
@@ -80,14 +82,11 @@ final readonly class ExceptionConfig
     }
 
     /**
+     * @param array<array-key, mixed> $source
      * @return array<class-string<Throwable>, ExceptionMapping>
      */
-    private static function map(mixed $source, CodePolicy $codePolicy): array
+    private static function map(array $source, CodePolicy $codePolicy): array
     {
-        if (!is_array($source)) {
-            return [];
-        }
-
         $map = [];
         foreach ($source as $class => $options) {
             if (!is_string($class) || !is_a($class, Throwable::class, true)) {
@@ -95,7 +94,10 @@ final readonly class ExceptionConfig
             }
 
             /** @var class-string<Throwable> $class */
-            $map[$class] = ExceptionMapping::fromArray($options, $codePolicy);
+            $map[$class] = ExceptionMapping::fromArray(
+                is_array($options) ? $options : [],
+                $codePolicy
+            );
         }
 
         return $map;

@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkResponse\Tests;
 
+use BackedEnum;
 use Initearth\ThinkResponse\Facade\Response as ResponseFacade;
+use Initearth\ThinkResponse\Http\JsonResponse;
 use Initearth\ThinkResponse\Response;
 use PHPUnit\Framework\TestCase;
 use think\Container;
-use think\Response as ThinkResponse;
 
 final class FacadeTest extends TestCase
 {
@@ -31,8 +32,10 @@ final class FacadeTest extends TestCase
     public function testFacadeDelegatesToContainerBinding(): void
     {
         ResponseFacade::success([], 'via facade');
+        ResponseFacade::fail('failed', 422, ['email' => ['required']]);
 
         self::assertSame(['success', [], 'via facade', 200, [], []], $this->spy->calls[0]);
+        self::assertSame(['fail', 'failed', 422, ['email' => ['required']], [], []], $this->spy->calls[1]);
     }
 }
 
@@ -42,24 +45,36 @@ final class ResponseSpy
     public array $calls = [];
 
     /**
+     * @param array<array-key, mixed>|object|bool|int|float|string|null $data
      * @param array<string, mixed> $headers
      * @param array<string, mixed> $options
      */
-    public function success(mixed $data = null, string $message = '', int $code = 200, array $headers = [], array $options = []): ThinkResponse
-    {
+    public function success(
+        array|object|bool|int|float|string|null $data = null,
+        string $message = '',
+        BackedEnum|int $code = 200,
+        array $headers = [],
+        array $options = []
+    ): JsonResponse {
         $this->calls[] = ['success', $data, $message, $code, $headers, $options];
 
-        return ThinkResponse::create('ok');
+        return jsonResponse();
     }
 
     /**
+     * @param array<array-key, mixed>|object|bool|int|float|string|null $errors
      * @param array<string, mixed> $headers
      * @param array<string, mixed> $options
      */
-    public function fail(string $message = '', int $code = 500, mixed $errors = null, array $headers = [], array $options = []): ThinkResponse
-    {
+    public function fail(
+        string $message = '',
+        BackedEnum|int $code = 500,
+        array|object|bool|int|float|string|null $errors = null,
+        array $headers = [],
+        array $options = []
+    ): JsonResponse {
         $this->calls[] = ['fail', $message, $code, $errors, $headers, $options];
 
-        return ThinkResponse::create('fail');
+        return jsonResponse();
     }
 }

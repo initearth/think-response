@@ -5,8 +5,18 @@ declare(strict_types=1);
 use Initearth\ThinkEnum\Support\Contracts\TranslationProvider;
 use Initearth\ThinkEnum\Support\I18n\DescriptionCache;
 use Initearth\ThinkEnum\Support\I18n\EnumDescriptionResolver;
+use Initearth\ThinkResponse\Http\JsonResponse;
+use Initearth\ThinkResponse\Support\Formatter;
+use Initearth\ThinkResponse\Support\Formatting\DataNormalizer;
+use Initearth\ThinkResponse\Support\Formatting\MessageResolver;
+use Initearth\ThinkResponse\Support\Formatting\PaginationFormatter;
+use Initearth\ThinkResponse\Support\Formatting\ResponseFactory;
 use Initearth\ThinkResponse\Tests\Stubs\TranslationProvider as LangStubProvider;
+use Initearth\ThinkResponse\Value\ResponseConfig;
+use think\App;
 use think\Container;
+use think\Cookie;
+use think\Request;
 
 $autoload = __DIR__ . '/../vendor/autoload.php';
 if (!is_file($autoload)) {
@@ -36,14 +46,26 @@ if (!function_exists('descriptions')) {
     }
 }
 
+if (!function_exists('jsonResponse')) {
+    /** @param array<string, mixed> $payload */
+    function jsonResponse(array $payload = [], int $code = 200): JsonResponse
+    {
+        return new JsonResponse(new Cookie(new Request()), $payload, $code);
+    }
+}
+
 if (!function_exists('formatter')) {
     /** @param array<string, mixed> $config */
-    function formatter(array $config = [], ?TranslationProvider $provider = null): \Initearth\ThinkResponse\Support\Formatter
+    function formatter(array $config = [], ?TranslationProvider $provider = null): Formatter
     {
-        return new \Initearth\ThinkResponse\Support\Formatter(
-            \Initearth\ThinkResponse\Value\ResponseConfig::fromArray($config),
-            translations($provider),
-            descriptions($provider),
-        );
+        $config        = ResponseConfig::fromArray($config);
+        $translations  = translations($provider);
+        $descriptions  = descriptions($provider);
+        $normalizer    = new DataNormalizer($descriptions, $config);
+        $messages      = new MessageResolver($config, $translations, $descriptions);
+        $pagination    = new PaginationFormatter($normalizer);
+        $responses     = new ResponseFactory(new App(sys_get_temp_dir()), $config);
+
+        return new Formatter($config, $messages, $normalizer, $pagination, $responses);
     }
 }

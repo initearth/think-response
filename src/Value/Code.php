@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Initearth\ThinkResponse\Value;
 
 use BackedEnum;
+use Initearth\ThinkEnum\Support\Enums\HttpStatusCode;
 use Initearth\ThinkResponse\Enums\CodePolicy;
 use Initearth\ThinkResponse\Enums\HttpStatusPolicy;
 use Initearth\ThinkResponse\Enums\ResponseStatus;
@@ -29,14 +30,10 @@ final readonly class Code
                 throw new InvalidArgumentException(sprintf('Invalid response code: %d', $code));
             }
 
-            $code = 500;
+            $code = HttpStatusCode::HTTP_INTERNAL_SERVER_ERROR->value;
         }
 
-        return new self(
-            $code,
-            ResponseCode::httpStatus($code),
-            ResponseCode::status($code)
-        );
+        return new self($code, ResponseCode::httpStatus($code), ResponseCode::status($code));
     }
 
     public static function forIntent(BackedEnum|int $value, bool $success, CodePolicy $policy = CodePolicy::Coerce): self
@@ -65,7 +62,7 @@ final readonly class Code
         return $this->status === ResponseStatus::Success;
     }
 
-    public function httpStatus(HttpStatusPolicy $policy = HttpStatusPolicy::Strict): int
+    public function httpStatusFor(HttpStatusPolicy $policy): int
     {
         if ($this->isSuccess()) {
             return $this->httpStatus;
