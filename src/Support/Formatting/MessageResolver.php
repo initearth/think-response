@@ -15,7 +15,7 @@ final class MessageResolver
     {
     }
 
-    public function resolve(Code $code, string $message, bool $failed): string
+    public function resolve(Code $code, string $message): string
     {
         if ($message !== '') {
             return $message;
@@ -51,8 +51,8 @@ final class MessageResolver
         }
 
         $defaults = $this->config->defaultMessages();
-        $key      = $failed ? 'fail' : 'success';
-        $fallback = $failed ? '操作失败' : '操作成功';
+        $key      = $code->isSuccess() ? 'success' : 'fail';
+        $fallback = $code->isSuccess() ? '操作成功' : '操作失败';
         $default  = is_string($defaults[$key] ?? null) && $defaults[$key] !== '' ? $defaults[$key] : $fallback;
 
         return Status::message(Status::httpPrefix($code->value), $default, $this->config->locale);

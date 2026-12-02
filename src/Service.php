@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkResponse;
 
+use Initearth\ThinkResponse\Contracts\ArrayFormatter as ArrayFormatterContract;
 use Initearth\ThinkResponse\Contracts\Formatter as FormatterContract;
 use Initearth\ThinkResponse\Exception\Handle;
-use Initearth\ThinkResponse\Support\EnumRegistry;
 use Initearth\ThinkResponse\Support\Formatter;
 use Initearth\ThinkResponse\Value\ResponseConfig;
 use LogicException;
@@ -17,25 +17,11 @@ class Service extends BaseService
 {
     public function register(): void
     {
-        $source = $this->configArray('response');
-
-        $configured = $source['enum'] ?? [];
-        $enums      = is_array($configured)
-            ? array_values($configured)
-            : ($configured === '' ? [] : [$configured]);
-
-        foreach (EnumRegistry::enums() as $enum) {
-            if (!in_array($enum, $enums, true)) {
-                $enums[] = $enum;
-            }
-        }
-
-        $source['enum'] = $enums;
-
-        $config = ResponseConfig::fromArray($source);
+        $config = ResponseConfig::fromArray($this->configArray('response'));
         $this->app->instance(ResponseConfig::class, $config);
 
         $this->app->bind(FormatterContract::class, fn () => new Formatter($config));
+        $this->app->bind(ArrayFormatterContract::class, fn () => $this->app->make(FormatterContract::class));
 
         $this->app->bind(Response::class, function () {
             $formatter = $this->app->make(FormatterContract::class);

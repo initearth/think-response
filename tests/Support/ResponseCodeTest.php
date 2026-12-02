@@ -44,17 +44,11 @@ final class ResponseCodeTest extends TestCase
         self::assertFalse(ResponseCode::isValid(299999));
     }
 
-    public function testNormalize(): void
-    {
-        self::assertSame(200101, ResponseCode::normalize(200101));
-        self::assertSame(500, ResponseCode::normalize(0));
-    }
-
-    public function testStrictNormalizeThrows(): void
+    public function testValueRejectsNumericStringEnum(): void
     {
         $this->expectException(InvalidArgumentException::class);
 
-        ResponseCode::normalize(0, true);
+        ResponseCode::value(NumericStringCodeFixture::Success);
     }
 
     public function testValueRejectsNonNumericStringEnum(): void

@@ -62,13 +62,20 @@ final class FormatterTest extends TestCase
     {
         $formatter = formatter($this->defaultConfig());
 
-        $result = $formatter->format(null, '参数错误', 404001, ['email' => ['邮箱不能为空']], true);
+        $result = $formatter->format(null, '参数错误', 404001, ['email' => ['邮箱不能为空']]);
 
         self::assertSame('error', $result['status']);
         self::assertSame(404001, $result['code']);
         self::assertSame('参数错误', $result['message']);
         self::assertEquals((object) [], $result['data']);
         self::assertSame(['email' => ['邮箱不能为空']], $result['error']);
+    }
+
+    public function testSchemaIsFixed(): void
+    {
+        $result = formatter()->format(['id' => 1], 'ok', 200, ['detail' => 'x']);
+
+        self::assertSame(['status', 'code', 'message', 'data', 'error'], array_keys($result));
     }
 
     public function testExplicitMessageTakesPriority(): void
@@ -128,8 +135,8 @@ final class FormatterTest extends TestCase
             'default_message' => ['success' => '成功兜底', 'fail' => '失败兜底'],
         ]);
 
-        self::assertSame('成功兜底', $formatter->format(null, '', 402001)['message']);
-        self::assertSame('失败兜底', $formatter->format(null, '', 402001, null, true)['message']);
+        self::assertSame('成功兜底', $formatter->format(null, '', 206001)['message']);
+        self::assertSame('失败兜底', $formatter->format(null, '', 402001)['message']);
     }
 
     public function testEmptyDataBecomesObject(): void
@@ -138,47 +145,6 @@ final class FormatterTest extends TestCase
 
         self::assertEquals((object) [], $formatter->format([], '', 200)['data']);
         self::assertEquals((object) [], $formatter->format(null, '', 200)['data']);
-    }
-
-    public function testFieldAliasAndHidden(): void
-    {
-        $formatter = formatter([
-            'fields' => [
-                'message' => ['show' => true, 'alias' => 'msg'],
-                'error'   => ['show' => false],
-            ],
-        ]);
-
-        $result = $formatter->format(['id' => 1], '操作成功', 200);
-
-        self::assertArrayNotHasKey('message', $result);
-        self::assertSame('操作成功', $result['msg']);
-        self::assertArrayNotHasKey('error', $result);
-    }
-
-    public function testNestedFieldAlias(): void
-    {
-        $paginator = self::createStub(Paginator::class);
-        $paginator->method('items')->willReturn([['id' => 1]]);
-        $paginator->method('count')->willReturn(1);
-        $paginator->method('listRows')->willReturn(10);
-        $paginator->method('currentPage')->willReturn(1);
-        $paginator->method('lastPage')->willReturn(1);
-        $paginator->method('total')->willReturn(1);
-        $paginator->method('hasMore')->willReturn(false);
-
-        $formatter = formatter([
-            'fields' => [
-                'data.data' => ['show' => true, 'alias' => 'data.list'],
-            ],
-        ]);
-
-        $result = $formatter->format($paginator, '', 200);
-
-        /** @var array<string, mixed> $data */
-        $data = $result['data'];
-        self::assertSame([['id' => 1]], $data['list']);
-        self::assertArrayHasKey('meta', $data);
     }
 
     public function testPaginate(): void
@@ -223,7 +189,7 @@ final class FormatterTest extends TestCase
 
     public function testStringErrorIsNormalized(): void
     {
-        $result = (formatter())->format(null, '', 500, 'boom', true);
+        $result = (formatter())->format(null, '', 500, 'boom');
 
         self::assertSame(['message' => 'boom'], $result['error']);
     }
@@ -241,36 +207,6 @@ final class FormatterTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
 
         (formatter(['strict_code' => true]))->format(null, '', 999999);
-    }
-
-    public function testDuplicateAliasThrows(): void
-    {
-        $this->expectException(InvalidArgumentException::class);
-
-        formatter([
-            'fields' => [
-                'message' => ['show' => true, 'alias' => 'code'],
-                'code'    => ['show' => true, 'alias' => 'code'],
-            ],
-        ]);
-    }
-
-    public function testSwappedFieldAliasesKeepBothFields(): void
-    {
-        $formatter = formatter([
-            'fields' => [
-                'status'  => ['show' => true, 'alias' => 'code'],
-                'code'    => ['show' => true, 'alias' => 'status'],
-                'message' => ['show' => true, 'alias' => 'message'],
-            ],
-        ]);
-
-        $result = $formatter->format(['id' => 1], 'ok', 200);
-
-        self::assertSame('success', $result['code']);
-        self::assertSame(200, $result['status']);
-        self::assertSame('ok', $result['message']);
-        self::assertSame(['id' => 1], $result['data']);
     }
 
     public function testEnumBasedMessage(): void

@@ -6,7 +6,6 @@ namespace Initearth\ThinkResponse\Tests;
 
 use FilesystemIterator;
 use Initearth\ThinkResponse\Support\Formatting\DataNormalizer;
-use Initearth\ThinkResponse\Support\Formatting\FieldMapper;
 use Initearth\ThinkResponse\Support\Formatting\MessageResolver;
 use Initearth\ThinkResponse\Support\Formatting\PaginationFormatter;
 use Initearth\ThinkResponse\Support\Formatting\ResponseFactory;
@@ -32,6 +31,7 @@ final class ArchitectureTest extends TestCase
         }
 
         self::assertStringNotContainsString("'jump'", $this->read($this->root() . '/config/response.php'));
+        self::assertFileDoesNotExist($this->root() . '/src/tpl/dispatch_jump.html');
     }
 
     public function testLegacyConfigurationKeysAreRemoved(): void
@@ -83,7 +83,6 @@ final class ArchitectureTest extends TestCase
             MessageResolver::class,
             DataNormalizer::class,
             PaginationFormatter::class,
-            FieldMapper::class,
             ResponseFactory::class,
         ];
 

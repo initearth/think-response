@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Initearth\ThinkResponse\Support;
 
 use BackedEnum;
+use Initearth\ThinkResponse\Contracts\ArrayFormatter as ArrayFormatterContract;
 use Initearth\ThinkResponse\Contracts\Formatter as FormatterContract;
 use Initearth\ThinkResponse\Http\JsonResponse;
 use Initearth\ThinkResponse\Support\Formatting\DataNormalizer;
-use Initearth\ThinkResponse\Support\Formatting\FieldMapper;
 use Initearth\ThinkResponse\Support\Formatting\MessageResolver;
 use Initearth\ThinkResponse\Support\Formatting\PaginationFormatter;
 use Initearth\ThinkResponse\Support\Formatting\ResponseFactory;
@@ -16,23 +16,21 @@ use Initearth\ThinkResponse\Value\Code;
 use Initearth\ThinkResponse\Value\ResponseConfig;
 use think\Paginator;
 
-class Formatter implements FormatterContract
+class Formatter implements FormatterContract, ArrayFormatterContract
 {
     private readonly ResponseConfig $config;
     private readonly MessageResolver $messages;
     private readonly DataNormalizer $normalizer;
     private readonly PaginationFormatter $pagination;
-    private readonly FieldMapper $fields;
     private readonly ResponseFactory $responses;
 
     public function __construct(ResponseConfig $config)
     {
-        $this->config    = $config;
-        $this->messages  = new MessageResolver($config);
+        $this->config     = $config;
+        $this->messages   = new MessageResolver($config);
         $this->normalizer = new DataNormalizer($config->enumOutput, $config->locale);
         $this->pagination = new PaginationFormatter($this->normalizer);
-        $this->fields    = new FieldMapper($config->fields());
-        $this->responses = new ResponseFactory($config);
+        $this->responses  = new ResponseFactory($config);
     }
 
     /**
@@ -46,7 +44,6 @@ class Formatter implements FormatterContract
             $message,
             Code::forIntent($code, true, $this->config->codePolicy),
             null,
-            false,
             $headers,
             $options
         );
@@ -63,26 +60,23 @@ class Formatter implements FormatterContract
             $message,
             Code::forIntent($code, false, $this->config->codePolicy),
             $errors,
-            true,
             $headers,
             $options
         );
     }
 
     /** @return array<string, mixed> */
-    public function format(mixed $data = null, string $message = '', BackedEnum|int $code = 200, mixed $errors = null, bool $failed = false): array
+    public function format(mixed $data = null, string $message = '', BackedEnum|int $code = 200, mixed $errors = null): array
     {
-        $code = Code::from($code, $this->config->codePolicy);
+        $parsed = Code::from($code, $this->config->codePolicy);
 
-        $payload = [
-            'status'  => $code->status->value,
-            'code'    => $code->value,
-            'message' => $this->messages->resolve($code, $message, $failed),
+        return [
+            'status'  => $parsed->status->value,
+            'code'    => $parsed->value,
+            'message' => $this->messages->resolve($parsed, $message),
             'data'    => $this->formatData($data),
             'error'   => $this->formatError($errors),
         ];
-
-        return $this->fields->map($payload);
     }
 
     /**
@@ -98,9 +92,9 @@ class Formatter implements FormatterContract
      * @param array<string, mixed> $headers
      * @param array<string, mixed> $options
      */
-    protected function build(mixed $data, string $message, Code $code, mixed $errors, bool $failed, array $headers, array $options): JsonResponse
+    protected function build(mixed $data, string $message, Code $code, mixed $errors, array $headers, array $options): JsonResponse
     {
-        $payload = $this->format($data, $message, $code->value, $errors, $failed);
+        $payload = $this->format($data, $message, $code->value, $errors);
 
         return $this->responses->create($payload, $code, $headers, $options);
     }

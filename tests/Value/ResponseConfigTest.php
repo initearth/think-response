@@ -6,7 +6,6 @@ namespace Initearth\ThinkResponse\Tests\Value;
 
 use Initearth\ThinkResponse\Enums\CodePolicy;
 use Initearth\ThinkResponse\Enums\HttpStatusPolicy;
-use Initearth\ThinkResponse\Support\Formatting\FieldMapper;
 use Initearth\ThinkResponse\Value\ExceptionConfig;
 use Initearth\ThinkResponse\Value\ExceptionMapping;
 use Initearth\ThinkResponse\Value\ResponseConfig;
@@ -16,34 +15,42 @@ use think\exception\ValidateException;
 
 final class ResponseConfigTest extends TestCase
 {
-    public function testErrorCodeAcceptsNumericStringFromEnv(): void
+    public function testHttpStatusPolicy(): void
     {
-        $config = ResponseConfig::fromArray(['error_code' => '200']);
-
-        self::assertSame(HttpStatusPolicy::Always200, $config->httpStatusPolicy);
+        self::assertSame(HttpStatusPolicy::Strict, ResponseConfig::fromArray()->httpStatusPolicy);
+        self::assertSame(HttpStatusPolicy::Strict, ResponseConfig::fromArray(['http_status' => 'strict'])->httpStatusPolicy);
+        self::assertSame(HttpStatusPolicy::Always200, ResponseConfig::fromArray(['http_status' => 'always_200'])->httpStatusPolicy);
+        self::assertSame(HttpStatusPolicy::Always500, ResponseConfig::fromArray(['http_status' => 'always_500'])->httpStatusPolicy);
     }
 
-    public function testErrorCodeAcceptsFalseString(): void
-    {
-        $config = ResponseConfig::fromArray(['error_code' => 'false']);
-
-        self::assertSame(HttpStatusPolicy::Strict, $config->httpStatusPolicy);
-    }
-
-    public function testErrorCodeRejectsUnsupportedString(): void
+    public function testLegacyHttpStatusValuesAreRejected(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('response.error_code must be false, 200 or 500.');
+        $this->expectExceptionMessage('response.http_status must be strict, always_200 or always_500.');
 
-        ResponseConfig::fromArray(['error_code' => '418']);
+        ResponseConfig::fromArray(['http_status' => '200']);
     }
 
-    public function testStrictCodeAcceptsBooleanStrings(): void
+    public function testLegacyErrorKeyIsRejected(): void
     {
-        self::assertSame(CodePolicy::Strict, ResponseConfig::fromArray(['strict_code' => 'true'])->codePolicy);
-        self::assertSame(CodePolicy::Strict, ResponseConfig::fromArray(['strict_code' => 'on'])->codePolicy);
-        self::assertSame(CodePolicy::Coerce, ResponseConfig::fromArray(['strict_code' => 'false'])->codePolicy);
-        self::assertSame(CodePolicy::Coerce, ResponseConfig::fromArray(['strict_code' => 'off'])->codePolicy);
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Unknown response config key: error_code');
+
+        ResponseConfig::fromArray(['error_code' => false]);
+    }
+
+    public function testStrictCodeRequiresBoolean(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('response.strict_code must be a boolean.');
+
+        ResponseConfig::fromArray(['strict_code' => 'true']);
+    }
+
+    public function testStrictCodeAcceptsBoolean(): void
+    {
+        self::assertSame(CodePolicy::Strict, ResponseConfig::fromArray(['strict_code' => true])->codePolicy);
+        self::assertSame(CodePolicy::Coerce, ResponseConfig::fromArray(['strict_code' => false])->codePolicy);
     }
 
     public function testExceptionConfigIsTypedAndUsesConfigFileAsSingleSource(): void
@@ -65,17 +72,17 @@ final class ResponseConfigTest extends TestCase
     {
         $config = ResponseConfig::fromArray([
             'exception' => [
-                'enable'       => 'false',
-                'override'     => 'on',
-                'always'       => 'true',
-                'debug'        => 'false',
-                'debug_detail' => 'yes',
+                'enable'       => false,
+                'override'     => true,
+                'always'       => true,
+                'debug'        => false,
+                'debug_detail' => true,
                 'map_merge'    => false,
                 'map'          => [
                     ValidateException::class => [
                         'code'    => 422001,
                         'message' => '验证失败',
-                        'expose'  => 'true',
+                        'expose'  => true,
                         'error'   => null,
                     ],
                 ],
@@ -98,21 +105,166 @@ final class ResponseConfigTest extends TestCase
         self::assertTrue($mapping->hasError);
     }
 
-    public function testFieldShowAcceptsBooleanString(): void
+    public function testExceptionConfigRejectsStringBooleans(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('response.exception.enable must be a boolean.');
+
+        ResponseConfig::fromArray(['exception' => ['enable' => 'false']]);
+    }
+
+    public function testExceptionMapRejectsNumericStringCode(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        ResponseConfig::fromArray([
+            'strict_code' => true,
+            'exception' => [
+                'map' => [
+                    ValidateException::class => ['code' => '422001'],
+                ],
+            ],
+        ]);
+    }
+
+    public function testFieldConfigIsRejected(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Unknown response config key: fields');
+
+        ResponseConfig::fromArray(['fields' => []]);
+    }
+
+    public function testHttpStatusRequiresString(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('response.http_status must be a string.');
+
+        ResponseConfig::fromArray(['http_status' => false]);
+    }
+
+    public function testExceptionMustBeArray(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('response.exception must be an array.');
+
+        ResponseConfig::fromArray(['exception' => 'bad']);
+    }
+
+    public function testEnumMustBeList(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('response.enum must be a list of backed enum classes.');
+
+        ResponseConfig::fromArray(['enum' => ['first' => \stdClass::class]]);
+    }
+
+    public function testLocaleMustBeNonEmptyString(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('response.locale must be a non-empty string.');
+
+        ResponseConfig::fromArray(['locale' => '']);
+    }
+
+    public function testEnumOutputRejectsUnknownValue(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('response.enum_output must be value, description or label_value.');
+
+        ResponseConfig::fromArray(['enum_output' => 'label']);
+    }
+
+    public function testExceptionRejectsUnknownKey(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Unknown response.exception config key: unknown');
+
+        ResponseConfig::fromArray(['exception' => ['unknown' => true]]);
+    }
+
+    public function testExceptionDebugMustBeBooleanOrNull(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('response.exception.debug must be a boolean or null.');
+
+        ResponseConfig::fromArray(['exception' => ['debug' => 'true']]);
+    }
+
+    public function testExceptionMapMustBeArray(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('response.exception.map must be an array.');
+
+        ResponseConfig::fromArray(['exception' => ['map' => 'bad']]);
+    }
+
+    public function testMappingRejectsUnknownKey(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Unknown response.exception.map key: unknown');
+
+        ResponseConfig::fromArray([
+            'exception' => [
+                'map' => [
+                    ValidateException::class => ['unknown' => 1],
+                ],
+            ],
+        ]);
+    }
+
+    public function testMappingMessageMustBeString(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('response.exception.map message must be a string.');
+
+        ResponseConfig::fromArray([
+            'exception' => [
+                'map' => [
+                    ValidateException::class => ['message' => 123],
+                ],
+            ],
+        ]);
+    }
+
+    public function testMappingExposeMustBeBoolean(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('response.exception.map expose must be a boolean.');
+
+        ResponseConfig::fromArray([
+            'exception' => [
+                'map' => [
+                    ValidateException::class => ['expose' => 'true'],
+                ],
+            ],
+        ]);
+    }
+
+    public function testExceptionMapCoercesInvalidCodeWhenNotStrict(): void
     {
         $config = ResponseConfig::fromArray([
-            'fields' => ['error' => ['show' => 'false']],
-        ]);
-        $mapper = new FieldMapper($config->fields());
-
-        $result = $mapper->map([
-            'status'  => 'success',
-            'code'    => 200,
-            'message' => 'ok',
-            'data'    => (object) [],
-            'error'   => ['detail' => 'x'],
+            'exception' => [
+                'map' => [
+                    ValidateException::class => ['code' => '422'],
+                ],
+            ],
         ]);
 
-        self::assertArrayNotHasKey('error', $result);
+        self::assertSame(500, $config->exception->map[ValidateException::class]->code);
+    }
+
+    public function testInvalidExceptionClassIsIgnored(): void
+    {
+        $config = ResponseConfig::fromArray([
+            'exception' => [
+                'map_merge' => false,
+                'map' => [
+                    'NotAnExceptionClass' => ['code' => 500],
+                ],
+            ],
+        ]);
+
+        self::assertSame([], $config->exception->map);
     }
 }

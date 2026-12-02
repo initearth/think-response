@@ -10,7 +10,7 @@
 - `code` 支持 `int` 与 `BackedEnum`，非法码可降级或抛异常
 - 支持 `Formatter` 容器替换
 - 支持模型、集合、数组、分页数据的统一格式化
-- 支持字段隐藏、字段别名和点路径别名
+- 固定五字段 schema，业务层不能重命名或隐藏顶层字段
 - 支持业务码枚举与多语言消息
 - 内置统一异常处理器，支持异常映射、`ResponsiveException` 契约与内容协商
 - 兼容 ThinkPHP 8 Facade 与服务自动发现
@@ -20,13 +20,13 @@
 - PHP `>= 8.4`
 - ThinkPHP `^8.1`
 - `ext-json`
-- `initearth/think-enum ^3.1`
+- `initearth/think-enum ^3.2`
 
 当前代码的兼容范围：
 
 | 本包版本 | PHP | ThinkPHP | `initearth/think-enum` |
 | --- | --- | --- | --- |
-| `v3.0.0` | `>= 8.4` | `^8.1` | `^3.1` |
+| `v4.0.0` | `>= 8.4` | `^8.1` | `^3.2` |
 
 CI 覆盖 PHP `8.4`、`8.5`；后续发版时按实际测试结果扩展此表。
 
@@ -161,7 +161,7 @@ use Initearth\ThinkResponse\Contracts\Formatter as FormatterContract;
 $this->app->bind(FormatterContract::class, \App\Support\ApiFormatter::class);
 ```
 
-自定义实现需满足 `Formatter` 接口的 `success()`、`fail()`、`format()`、`paginate()`。
+自定义实现只需满足 `Formatter` 接口的 `success()`、`fail()`。如需数组输出，可额外实现 `ArrayFormatter` 的 `format()`、`paginate()`；`think-jwt` 的 `ResultRenderer` 会显式依赖该契约。
 
 ## 业务码规范
 
@@ -210,11 +210,11 @@ enum ResponseCode: int implements EnhancedEnum
 ```php
 'enum' => [
     \App\Enums\ResponseCode::class,
-    \think\Enums\JwtErrorCode::class,
+    \Initearth\ThinkJwt\Enums\JwtErrorCode::class,
 ],
 ```
 
-`enum` 支持单个枚举类名或枚举类名数组。多个枚举按顺序查找消息，首个命中的生效。
+`enum` 支持单个枚举类名或枚举类名数组。多个枚举按顺序查找消息，首个命中的生效。枚举必须显式配置；本包不再提供全局静态注册入口。
 
 消息查找优先级：
 
@@ -254,12 +254,12 @@ return [
 ### HTTP 状态码策略
 
 ```php
-'error_code' => false, // 严格模式：按业务码前三位
-'error_code' => 200,   // 所有失败响应返回 HTTP 200
-'error_code' => 500,   // 所有失败响应返回 HTTP 500
+'http_status' => 'strict',     // 严格模式：按业务码前三位
+'http_status' => 'always_200', // 所有失败响应返回 HTTP 200
+'http_status' => 'always_500', // 所有失败响应返回 HTTP 500
 ```
 
-`error_code` 只影响失败响应的 HTTP 状态。无论 HTTP 状态如何配置，响应体的 `status` 与 `code` 始终按业务码生成。
+`http_status` 只影响失败响应的 HTTP 状态。无论 HTTP 状态如何配置，响应体的 `status` 与 `code` 始终按业务码生成。旧键名 `error_code` 和字符串数字策略已移除，配置会直接报错。
 
 ## 数据格式化
 
@@ -324,7 +324,7 @@ return Response::success(User::paginate(15));
 }
 ```
 
-分页列表字段名由 `fields['data.data']['alias']` 控制，默认输出 `data.data`；无需单独配置分页键。
+分页列表固定输出为 `data.data`，分页元信息固定输出为 `data.meta.pagination`。响应 schema 不提供重命名能力。
 
 ### layui table 适配
 
@@ -346,17 +346,9 @@ table.render({
 });
 ```
 
-### 字段配置
+### 固定 schema
 
-```php
-'fields' => [
-    'message'   => ['show' => true, 'alias' => 'msg'],
-    'error'     => ['show' => false],
-    'data.data' => ['show' => true, 'alias' => 'data.list'],
-],
-```
-
-字段别名支持点路径。配置别名时基于原始 payload 一次性改写，支持字段互换。修改顶层字段别名时，嵌套字段的点路径也要同步修改。重复别名或不匹配的嵌套路径会在构造 `Formatter` 时抛 `InvalidArgumentException`。
+响应顶层始终只有 `status`、`code`、`message`、`data`、`error` 五个字段。配置不再提供 `fields.show` / `fields.alias`，未知配置键会直接抛 `InvalidArgumentException`。如需不同协议外壳，请在业务层或独立适配包中转换。
 
 ## 异常处理
 
@@ -463,7 +455,15 @@ class BusinessException extends \RuntimeException implements ResponsiveException
 
 ## 与 think-jwt 集成
 
-`think-response` 不依赖 `think-jwt`。认证语义由 `think-jwt` 定义，响应外壳与消息解析由本包统一处理：
+`think-response` 不依赖 `think-jwt`。认证语义由 `think-jwt` 定义，响应外壳与消息解析由本包统一处理。使用前需在 `config/response.php` 中显式登记枚举：
+
+```php
+'enum' => [
+    \Initearth\ThinkJwt\Enums\JwtErrorCode::class,
+],
+```
+
+集成要点：
 
 - `JwtException` 实现 `ResponsiveException`
 - Token 类错误统一返回 HTTP `401`
@@ -471,12 +471,12 @@ class BusinessException extends \RuntimeException implements ResponsiveException
 - 对外 `code` 统一使用 6 位业务码
 - 消息由 `JwtErrorCode` 维护，不暴露 JWT 库原始异常
 
-JWT 业务码清单以 [think-jwt README](../think-jwt/README.md) 为准；本包不维护第二份码表。
+JWT 业务码清单以 [think-jwt README](https://github.com/initearth/think-jwt#readme) 为准；本包不维护第二份码表。
 
 异常处理器已启用时，中间件可直接抛出异常：
 
 ```php
-use think\Exception\JwtException;
+use Initearth\ThinkJwt\Exception\JwtException;
 
 try {
     $payload = Jwt::Parse(Jwt::getClientToken(), 1);
@@ -527,12 +527,11 @@ function normalizeResponse(response) {
 
 | 配置 | 默认值 | 说明 |
 | --- | --- | --- |
-| `error_code` | `false` | 失败响应 HTTP 状态策略：`false` / `200` / `500` |
+| `http_status` | `strict` | 失败响应 HTTP 状态策略：`strict` / `always_200` / `always_500` |
 | `enum` | `null` | 业务码枚举类名或类名数组 |
 | `locale` | `enums` | 语言包分组名 |
 | `enum_output` | `value` | `data`/`error` 中枚举输出策略：`value` / `description` / `label_value` |
 | `strict_code` | `false` | 非法业务码是否抛异常 |
-| `fields` | 见配置文件 | 字段显示与别名，包含分页列表键 |
 | `messages` | `200` / `500` 中文消息 | 完整业务码对应消息 |
 | `default_message` | 成功/失败中文 | 兜底消息 |
 | `exception` | 见配置文件 | 异常处理器配置 |
@@ -555,7 +554,7 @@ composer cs-fix
 
 | 文件 | 说明 |
 | --- | --- |
-| `examples/config/response.php` | 调试配置：严格业务码、枚举、字段别名、异常调试开关 |
+| `examples/config/response.php` | 调试配置：严格业务码、枚举、固定 schema、异常调试开关 |
 | `examples/enums/ResponseCode.php` | `BackedEnum` + `DescribedEnum` 业务码示例 |
 | `examples/exception/BusinessException.php` | `ResponsiveException` 异常示例 |
 | `examples/controller/ResponseDemo.php` | 成功、失败、分页、异常、严格码调试接口 |

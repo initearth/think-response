@@ -16,7 +16,6 @@ use think\App;
 use think\Container;
 use think\exception\HttpResponseException;
 use think\exception\ValidateException;
-use think\Paginator;
 use think\Request;
 use think\Response as ThinkResponse;
 
@@ -355,20 +354,5 @@ final class FormatterSpy implements FormatterContract
         $this->arguments = [$message, $code, $errors, $headers, $options];
 
         return JsonResponse::make([], 500);
-    }
-
-    /** @return array<string, mixed> */
-    public function format(mixed $data = null, string $message = '', BackedEnum|int $code = 200, mixed $errors = null, bool $failed = false): array
-    {
-        return [];
-    }
-
-    /**
-     * @param Paginator<mixed> $paginator
-     * @return array<string, mixed>
-     */
-    public function paginate(Paginator $paginator): array
-    {
-        return [];
     }
 }

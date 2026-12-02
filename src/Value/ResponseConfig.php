@@ -7,11 +7,15 @@ namespace Initearth\ThinkResponse\Value;
 use BackedEnum;
 use Initearth\ThinkResponse\Enums\CodePolicy;
 use Initearth\ThinkResponse\Enums\HttpStatusPolicy;
-use Initearth\ThinkResponse\Support\ConfigValue;
 use InvalidArgumentException;
 
 final readonly class ResponseConfig
 {
+    private const array ALLOWED_KEYS = [
+        'http_status', 'enum', 'locale', 'strict_code', 'enum_output',
+        'messages', 'default_message', 'exception',
+    ];
+
     /**
      * @param array<string, mixed> $source
      * @param list<class-string<BackedEnum>> $enums
@@ -30,44 +34,59 @@ final readonly class ResponseConfig
     /** @param array<string, mixed> $config */
     public static function fromArray(array $config = []): self
     {
-        $defaults = require dirname(__DIR__, 2) . '/config/response.php';
-        $source   = self::stringKeyed(array_replace_recursive(is_array($defaults) ? $defaults : [], $config));
-
-        $errorCode = $source['error_code'] ?? false;
-        if (is_string($errorCode) && strtolower(trim($errorCode)) === 'false') {
-            $errorCode = false;
+        foreach ($config as $key => $_) {
+            if (!in_array($key, self::ALLOWED_KEYS, true)) {
+                throw new InvalidArgumentException(sprintf('Unknown response config key: %s', $key));
+            }
         }
 
-        $errorCodeValue   = $errorCode === false ? 0 : ConfigValue::int($errorCode);
-        $httpStatusPolicy = match ($errorCodeValue) {
-            0   => HttpStatusPolicy::Strict,
-            200 => HttpStatusPolicy::Always200,
-            500 => HttpStatusPolicy::Always500,
-            default => throw new InvalidArgumentException('response.error_code must be false, 200 or 500.'),
+        $defaults = require dirname(__DIR__, 2) . '/config/response.php';
+        $defaults = is_array($defaults) ? self::stringKeyed($defaults) : [];
+
+        $rawException = $config['exception'] ?? null;
+        if ($rawException !== null && !is_array($rawException)) {
+            throw new InvalidArgumentException('response.exception must be an array.');
+        }
+
+        $exceptionConfig = is_array($rawException) ? self::stringKeyed($rawException) : [];
+
+        $mergeable = $config;
+        unset($mergeable['exception']);
+        $source = self::stringKeyed(array_replace_recursive($defaults, $mergeable));
+        $source['exception'] = $exceptionConfig;
+
+        $httpStatus = $source['http_status'] ?? 'strict';
+        if (!is_string($httpStatus)) {
+            throw new InvalidArgumentException('response.http_status must be a string.');
+        }
+
+        $httpStatusPolicy = match ($httpStatus) {
+            'strict'     => HttpStatusPolicy::Strict,
+            'always_200' => HttpStatusPolicy::Always200,
+            'always_500' => HttpStatusPolicy::Always500,
+            default => throw new InvalidArgumentException(
+                'response.http_status must be strict, always_200 or always_500.'
+            ),
         };
 
-        $codePolicy = ConfigValue::bool($source['strict_code'] ?? false)
-            ? CodePolicy::Strict
-            : CodePolicy::Coerce;
+        $strictCode = $source['strict_code'] ?? false;
+        if (!is_bool($strictCode)) {
+            throw new InvalidArgumentException('response.strict_code must be a boolean.');
+        }
 
-        $enums = self::enums($source['enum'] ?? null);
+        $codePolicy = $strictCode ? CodePolicy::Strict : CodePolicy::Coerce;
+        $enums      = self::enums($source['enum'] ?? null);
 
         $configuredLocale = $source['locale'] ?? '';
-        $locale = is_string($configuredLocale) ? trim($configuredLocale) : '';
-        if ($locale === '') {
-            throw new InvalidArgumentException('response.locale must not be empty.');
+        if (!is_string($configuredLocale) || trim($configuredLocale) === '') {
+            throw new InvalidArgumentException('response.locale must be a non-empty string.');
         }
+        $locale = trim($configuredLocale);
 
         $enumOutput = $source['enum_output'] ?? 'value';
         if (!is_string($enumOutput) || !in_array($enumOutput, ['value', 'description', 'label_value'], true)) {
             throw new InvalidArgumentException('response.enum_output must be value, description or label_value.');
         }
-
-        self::validateFields(self::nestedArray($source, 'fields'));
-
-        $configuredException = array_key_exists('exception', $config) && is_array($config['exception'])
-            ? self::stringKeyed($config['exception'])
-            : null;
 
         return new self(
             $source,
@@ -77,9 +96,9 @@ final readonly class ResponseConfig
             $locale,
             $enumOutput,
             ExceptionConfig::fromArray(
-                self::nestedArray($source, 'exception'),
+                $exceptionConfig,
                 $codePolicy,
-                $configuredException
+                self::nestedArray($defaults, 'exception')
             )
         );
     }
@@ -88,12 +107,6 @@ final readonly class ResponseConfig
     public function toArray(): array
     {
         return $this->source;
-    }
-
-    /** @return array<string, mixed> */
-    public function fields(): array
-    {
-        return self::nestedArray($this->source, 'fields');
     }
 
     /** @return array<int|string, mixed> */
@@ -113,9 +126,18 @@ final readonly class ResponseConfig
     /** @return list<class-string<BackedEnum>> */
     private static function enums(mixed $configured): array
     {
-        $classes = is_array($configured)
-            ? array_values($configured)
-            : ($configured === null || $configured === '' ? [] : [$configured]);
+        if ($configured === null) {
+            return [];
+        }
+
+        if (is_array($configured)) {
+            if (!array_is_list($configured)) {
+                throw new InvalidArgumentException('response.enum must be a list of backed enum classes.');
+            }
+            $classes = $configured;
+        } else {
+            $classes = [$configured];
+        }
 
         foreach ($classes as $class) {
             if (!is_string($class) || !enum_exists($class) || !is_subclass_of($class, BackedEnum::class)) {
@@ -125,47 +147,6 @@ final readonly class ResponseConfig
 
         /** @var list<class-string<BackedEnum>> $classes */
         return $classes;
-    }
-
-    /** @param array<string, mixed> $fields */
-    private static function validateFields(array $fields): void
-    {
-        $aliases = [];
-
-        foreach ($fields as $field => $options) {
-            $options = is_array($options) ? $options : ['show' => ConfigValue::bool($options)];
-            if (!ConfigValue::bool($options['show'] ?? true)) {
-                continue;
-            }
-
-            $alias = self::stringValue($options['alias'] ?? null, $field);
-            if (isset($aliases[$alias])) {
-                throw new InvalidArgumentException(sprintf('Duplicate response field alias: %s', $alias));
-            }
-
-            $aliases[$alias] = $field;
-        }
-
-        foreach ($fields as $field => $options) {
-            if (!str_contains($field, '.')) {
-                continue;
-            }
-
-            $root = strstr($field, '.', true);
-            if (!is_string($root) || !isset($fields[$root])) {
-                continue;
-            }
-
-            $rootOptions = is_array($fields[$root]) ? $fields[$root] : ['show' => ConfigValue::bool($fields[$root])];
-            $rootAlias   = self::stringValue($rootOptions['alias'] ?? null, $root);
-            if ($rootAlias !== $root) {
-                throw new InvalidArgumentException(sprintf(
-                    'Nested field %s must be rewritten with alias %s.',
-                    $field,
-                    $rootAlias
-                ));
-            }
-        }
     }
 
     /**
@@ -207,10 +188,5 @@ final readonly class ResponseConfig
         $value = $values[$key] ?? null;
 
         return is_array($value) ? self::stringKeyed($value) : [];
-    }
-
-    private static function stringValue(mixed $value, string $default = ''): string
-    {
-        return is_string($value) ? $value : $default;
     }
 }

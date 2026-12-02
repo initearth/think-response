@@ -21,32 +21,11 @@ final class ResponseCode
             return $code;
         }
 
-        $value = $code->value;
-
-        if (is_int($value)) {
-            return $value;
+        if (!is_int($code->value)) {
+            throw new InvalidArgumentException(sprintf('Enum %s::%s must have an integer-backed value.', $code::class, $code->name));
         }
 
-        if (ctype_digit($value)) {
-            return (int) $value;
-        }
-
-        throw new InvalidArgumentException(sprintf('Enum %s::%s must have an integer-backed value.', $code::class, $code->name));
-    }
-
-    public static function normalize(BackedEnum|int $code, bool $strict = false): int
-    {
-        $value = self::value($code);
-
-        if (self::isValid($value)) {
-            return $value;
-        }
-
-        if ($strict) {
-            throw new InvalidArgumentException(sprintf('Invalid response code: %d', $value));
-        }
-
-        return HttpStatusCode::HTTP_INTERNAL_SERVER_ERROR->value;
+        return $code->value;
     }
 
     public static function isValid(int $code): bool
