@@ -26,19 +26,17 @@
   "require": {
     "php": "^8.4",
     "ext-json": "*",
-    "initearth/think-enum": "^4.0",
+    "initearth/think-enums": "dev-main",
     "topthink/framework": "^8.1"
   },
   "require-dev": {
-    "friendsofphp/php-cs-fixer": "^3.95",
-    "pestphp/pest": "^5.0",
     "phpstan/phpstan": "^2.3",
     "phpstan/phpstan-strict-rules": "^2.1",
     "phpunit/phpunit": "^13.4"
   },
   "autoload": {
     "psr-4": {
-      "Initearth\\ThinkResponse\\": "src/"
+      "Initearth\\ThinkResponse\\": "src"
     },
     "exclude-from-classmap": [
       "/tests/"
@@ -46,7 +44,7 @@
   },
   "autoload-dev": {
     "psr-4": {
-      "Initearth\\ThinkResponse\\Tests\\": "tests/"
+      "tests\\": "tests"
     }
   },
   "extra": {
@@ -55,20 +53,20 @@
         "Initearth\\ThinkResponse\\Service"
       ],
       "config": {
-        "response": "config/response.php"
+        "response": "src/config/response.php"
       }
     }
   },
   "config": {
-    "sort-packages": true,
-    "allow-plugins": {
-      "pestphp/pest-plugin": true
-    }
+    "sort-packages": true
   },
   "scripts": {
-    "test": "pest",
-    "analyse": "phpstan analyse",
-    "cs-check": "php-cs-fixer fix --dry-run --diff",
-    "cs-fix": "php-cs-fixer fix"
-  }
+    "test": "phpunit",
+    "analyse": "phpstan analyse"
+  },
+  "repositories": [{
+    "name": "think-enums",
+    "type": "vcs",
+    "url": "https://github.com/initearth/think-enums"
+  }]
 }

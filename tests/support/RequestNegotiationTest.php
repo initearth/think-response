@@ -1,0 +1,26 @@
+<?php
+
+declare(strict_types=1);
+
+namespace tests\support;
+
+use Initearth\ThinkResponse\support\RequestNegotiation;
+use PHPUnit\Framework\TestCase;
+use think\Request;
+
+final class RequestNegotiationTest extends TestCase
+{
+    public function testAcceptHeaderSelectsJson(): void
+    {
+        $request = (new Request())->withHeader(['Accept' => 'application/json']);
+
+        self::assertTrue(RequestNegotiation::wantsJson($request));
+    }
+
+    public function testHtmlAcceptHeaderDoesNotSelectJson(): void
+    {
+        $request = (new Request())->withHeader(['Accept' => 'text/html']);
+
+        self::assertFalse(RequestNegotiation::wantsJson($request));
+    }
+}

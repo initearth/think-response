@@ -21,9 +21,9 @@
 | PHP | `^8.4` |
 | ThinkPHP | `^8.1` |
 | `ext-json` | 必需 |
-| `initearth/think-enum` | `^4.0` |
+| `initearth/think-enums` | `dev-main` |
 
-CI 在 PHP `8.4` 下执行 `composer validate`、PHPStan Level 9 与 Pest 测试。
+CI 在 PHP `8.4` 下执行 `composer validate`、PHPStan Level 9 与 PHPUnit 测试。
 
 ## 安装
 
@@ -64,7 +64,7 @@ final class UserController
 ### Facade
 
 ```php
-use Initearth\ThinkResponse\Facade\Response;
+use Initearth\ThinkResponse\facade\Response;
 
 return Response::success(['id' => 1], '获取成功', 200000);
 ```
@@ -115,7 +115,7 @@ public function success(
     BackedEnum|int $code = 200,
     array $headers = [],
     array $options = []
-): \Initearth\ThinkResponse\Http\JsonResponse
+): \Initearth\ThinkResponse\http\JsonResponse
 ```
 
 ```php
@@ -137,7 +137,7 @@ public function fail(
     array|object|bool|int|float|string|null $errors = null,
     array $headers = [],
     array $options = []
-): \Initearth\ThinkResponse\Http\JsonResponse
+): \Initearth\ThinkResponse\http\JsonResponse
 ```
 
 ```php
@@ -180,8 +180,8 @@ $this->response->fail('验证失败', 422001, [
 ```php
 namespace App\Enums;
 
-use Initearth\ThinkEnum\Support\Contracts\EnhancedEnum;
-use Initearth\ThinkEnum\Support\Traits\EnumEnhance;
+use Initearth\ThinkEnums\support\contracts\EnhancedEnum;
+use Initearth\ThinkEnums\support\traits\EnumEnhance;
 
 enum ResponseCode: int implements EnhancedEnum
 {
@@ -212,7 +212,7 @@ enum ResponseCode: int implements EnhancedEnum
 5. `Status::MESSAGES` 内置中文描述
 6. `default_message` 兜底
 
-语言包键名由 `think-enum` 的 `EnumTranslationKey` 构造：
+语言包键名由 `think-enums` 的 `EnumTranslationKey` 构造：
 
 ```php
 // app/lang/zh-cn/enums.php
@@ -326,7 +326,7 @@ return $this->response->success(User::paginate(15));
 ```php
 namespace app;
 
-use Initearth\ThinkResponse\Exception\Handle as ResponseHandle;
+use Initearth\ThinkResponse\exception\Handle as ResponseHandle;
 
 class ExceptionHandle extends ResponseHandle
 {
@@ -375,7 +375,7 @@ class ExceptionHandle extends ResponseHandle
 实现该契约的异常会被优先读取：
 
 ```php
-use Initearth\ThinkResponse\Contracts\ResponsiveException;
+use Initearth\ThinkResponse\contract\ResponsiveException;
 
 class BusinessException extends \RuntimeException implements ResponsiveException
 {
@@ -450,14 +450,14 @@ function normalizeResponse(response) {
 | `exception.map_merge` | `true` | 是否合并内置异常映射 |
 | `exception.map` | 见配置文件 | 异常类到响应规则的映射 |
 
-完整默认值见 `config/response.php`。
+完整默认值见 `src/config/response.php`。
 
 ## 自定义格式化
 
 容器绑定以下契约即可替换默认实现：
 
 ```php
-use Initearth\ThinkResponse\Contracts\Formatter as FormatterContract;
+use Initearth\ThinkResponse\contract\Formatter as FormatterContract;
 
 $this->app->bind(FormatterContract::class, \App\Support\ApiFormatter::class);
 ```
@@ -472,13 +472,9 @@ $this->app->bind(FormatterContract::class, \App\Support\ApiFormatter::class);
 ```bash
 composer test
 composer analyse
-composer cs-check
-composer cs-fix
 ```
 
-`composer test` 运行 Pest 测试套件，`composer analyse` 执行 PHPStan Level 9 严格检查。
-
-`examples/` 目录提供可直接复制的控制器、枚举、异常、配置、路由和语言包示例。
+`composer test` 运行 PHPUnit 测试套件，`composer analyse` 执行 PHPStan Level 9 严格检查。
 
 ## 许可
 

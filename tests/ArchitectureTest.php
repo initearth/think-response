@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace Initearth\ThinkResponse\Tests;
+namespace tests;
 
 use FilesystemIterator;
-use Initearth\ThinkResponse\Support\Formatting\DataNormalizer;
-use Initearth\ThinkResponse\Support\Formatting\MessageResolver;
-use Initearth\ThinkResponse\Support\Formatting\PaginationFormatter;
-use Initearth\ThinkResponse\Support\Formatting\ResponseFactory;
-use Initearth\ThinkResponse\Value\Code;
-use Initearth\ThinkResponse\Value\ExceptionConfig;
-use Initearth\ThinkResponse\Value\ExceptionContext;
-use Initearth\ThinkResponse\Value\ExceptionMapping;
-use Initearth\ThinkResponse\Value\ResponseConfig;
+use Initearth\ThinkResponse\support\formatting\DataNormalizer;
+use Initearth\ThinkResponse\support\formatting\MessageResolver;
+use Initearth\ThinkResponse\support\formatting\PaginationFormatter;
+use Initearth\ThinkResponse\support\formatting\ResponseFactory;
+use Initearth\ThinkResponse\value\Code;
+use Initearth\ThinkResponse\value\ExceptionConfig;
+use Initearth\ThinkResponse\value\ExceptionContext;
+use Initearth\ThinkResponse\value\ExceptionMapping;
+use Initearth\ThinkResponse\value\ResponseConfig;
 use PHPUnit\Framework\TestCase;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
@@ -30,13 +30,13 @@ final class ArchitectureTest extends TestCase
             self::assertStringNotContainsString('JumpTemplate', $file['content'], $file['path']);
         }
 
-        self::assertStringNotContainsString("'jump'", $this->read($this->root() . '/config/response.php'));
+        self::assertStringNotContainsString("'jump'", $this->read($this->root() . '/src/config/response.php'));
         self::assertFileDoesNotExist($this->root() . '/src/tpl/dispatch_jump.html');
     }
 
     public function testLegacyConfigurationKeysAreRemoved(): void
     {
-        $config = $this->read($this->root() . '/config/response.php');
+        $config = $this->read($this->root() . '/src/config/response.php');
 
         self::assertStringNotContainsString('paginate_key', $config);
         self::assertStringNotContainsString('enumMessage', $config);
@@ -83,7 +83,7 @@ final class ArchitectureTest extends TestCase
 
     public function testIdeFriendlyFacadeExistsWithoutStaticFactory(): void
     {
-        $facade = $this->read($this->root() . '/src/Facade/Response.php');
+        $facade = $this->read($this->root() . '/src/facade/Response.php');
 
         self::assertStringContainsString('@method static JsonResponse success(', $facade);
         self::assertStringContainsString('@method static JsonResponse fail(', $facade);

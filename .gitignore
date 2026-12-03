@@ -1,7 +1,6 @@
 /vendor/
 /composer.lock
 /.phpunit.cache/
-/.php-cs-fixer.cache
 /.phpstan/
 /.idea/
 /.vscode/

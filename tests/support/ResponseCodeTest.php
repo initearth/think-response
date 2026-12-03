@@ -1,0 +1,166 @@
+<?php
+
+declare(strict_types=1);
+
+namespace tests\support;
+
+use Initearth\ThinkEnums\support\contracts\EnhancedEnum;
+use Initearth\ThinkEnums\support\contracts\TranslationProvider;
+use Initearth\ThinkEnums\support\key\EnumTranslationKey;
+use Initearth\ThinkEnums\support\traits\EnumEnhance;
+use Initearth\ThinkResponse\enum\ResponseStatus;
+use Initearth\ThinkResponse\support\ResponseCode;
+use InvalidArgumentException;
+use PHPUnit\Framework\TestCase;
+use think\facade\Lang;
+
+final class ResponseCodeTest extends TestCase
+{
+    public function testValueFromBackedEnum(): void
+    {
+        self::assertSame(200101, ResponseCode::value(LocalizedResponseCode::LoginSuccess));
+    }
+
+    public function testHttpStatus(): void
+    {
+        self::assertSame(200, ResponseCode::httpStatus(200101));
+        self::assertSame(404, ResponseCode::httpStatus(404001));
+        self::assertSame(500, ResponseCode::httpStatus(999999));
+    }
+
+    public function testStatus(): void
+    {
+        self::assertSame(ResponseStatus::Success, ResponseCode::status(200101));
+        self::assertSame(ResponseStatus::Error, ResponseCode::status(422001));
+        self::assertSame(ResponseStatus::Fail, ResponseCode::status(500102));
+    }
+
+    public function testIsValid(): void
+    {
+        self::assertTrue(ResponseCode::isValid(200));
+        self::assertTrue(ResponseCode::isValid(200101));
+        self::assertFalse(ResponseCode::isValid(0));
+        self::assertFalse(ResponseCode::isValid(299999));
+    }
+
+    public function testValueRejectsNumericStringEnum(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        ResponseCode::value(NumericStringCodeFixture::Success);
+    }
+
+    public function testValueRejectsNonNumericStringEnum(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        ResponseCode::value(StringCodeFixture::Invalid);
+    }
+
+    public function testCaseUsesEnumEnhanceFromValue(): void
+    {
+        self::assertSame(
+            LocalizedResponseCode::LoginSuccess,
+            ResponseCode::case(LocalizedResponseCode::class, 200101)
+        );
+    }
+
+    public function testCaseKeepsStrictValueType(): void
+    {
+        self::assertNull(ResponseCode::case(NumericStringCodeFixture::class, 200101));
+        self::assertSame(
+            NumericStringCodeFixture::Success,
+            ResponseCode::case(NumericStringCodeFixture::class, '200101')
+        );
+    }
+
+    public function testDescriptionUsesEnumEnhance(): void
+    {
+        Lang::$messages['enums.' . LocalizedResponseCode::class . '.i:200101'] = '登录成功';
+
+        self::assertSame('登录成功', ResponseCode::description(LocalizedResponseCode::LoginSuccess, descriptions(), 'enums'));
+    }
+
+    public function testResponseStatusDescription(): void
+    {
+        Lang::$messages['enums.' . ResponseStatus::class . '.s:success'] = '成功';
+
+        self::assertSame('成功', ResponseCode::description(ResponseStatus::Success, descriptions(), 'enums'));
+    }
+
+    public function testDescriptionUsesScopedProvider(): void
+    {
+        $key = EnumTranslationKey::forCase(LocalizedResponseCode::LoginSuccess, 'enums');
+        $provider = new class ($key) implements TranslationProvider {
+            public function __construct(private readonly string $key)
+            {
+            }
+
+            public function translate(string $key): ?string
+            {
+                return $key === $this->key ? '作用域消息' : null;
+            }
+
+            public function cacheKey(): string
+            {
+                return 'scoped-test';
+            }
+
+            public function identity(): string
+            {
+                return self::class;
+            }
+        };
+
+        self::assertSame(
+            '作用域消息',
+            ResponseCode::description(LocalizedResponseCode::LoginSuccess, descriptions($provider), 'enums')
+        );
+    }
+
+    public function testDescriptionFollowsProviderReplacementWithSameCacheKey(): void
+    {
+        $provider = static function (string $value): TranslationProvider {
+            return new class ($value) implements TranslationProvider {
+                public function __construct(private readonly string $value)
+                {
+                }
+
+                public function translate(string $key): string
+                {
+                    return $this->value;
+                }
+
+                public function cacheKey(): string
+                {
+                    return 'same-cache-key';
+                }
+
+                public function identity(): string
+                {
+                    return self::class;
+                }
+            };
+        };
+
+        self::assertSame('第一', ResponseCode::description(LocalizedResponseCode::LoginSuccess, descriptions($provider('第一')), 'enums'));
+        self::assertSame('第二', ResponseCode::description(LocalizedResponseCode::LoginSuccess, descriptions($provider('第二')), 'enums'));
+    }
+}
+
+enum LocalizedResponseCode: int implements EnhancedEnum
+{
+    use EnumEnhance;
+
+    case LoginSuccess = 200101;
+}
+
+enum StringCodeFixture: string
+{
+    case Invalid = 'abc';
+}
+
+enum NumericStringCodeFixture: string
+{
+    case Success = '200101';
+}

@@ -32,5 +32,5 @@ jobs:
       - name: PHPStan (Level 9)
         run: composer analyse
 
-      - name: Pest
+      - name: PHPUnit
         run: composer test

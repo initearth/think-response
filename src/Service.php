@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkResponse;
 
-use Initearth\ThinkResponse\Command\ConfigCommand;
-use Initearth\ThinkResponse\Contracts\ArrayFormatter as ArrayFormatterContract;
-use Initearth\ThinkResponse\Contracts\Formatter as FormatterContract;
-use Initearth\ThinkResponse\Exception\Handle;
-use Initearth\ThinkResponse\Support\Formatter;
-use Initearth\ThinkResponse\Value\ResponseConfig;
+use Initearth\ThinkResponse\command\ConfigCommand;
+use Initearth\ThinkResponse\contract\ArrayFormatter as ArrayFormatterContract;
+use Initearth\ThinkResponse\contract\Formatter as FormatterContract;
+use Initearth\ThinkResponse\exception\Handle;
+use Initearth\ThinkResponse\support\Formatter;
+use Initearth\ThinkResponse\value\ResponseConfig;
 use think\exception\Handle as ThinkHandle;
 use think\Service as BaseService;
 
