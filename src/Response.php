@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Initearth\ThinkResponse;
 
 use BackedEnum;
-use Initearth\ThinkEnums\support\enums\HttpStatusCode;
+use Initearth\ThinkEnums\HttpStatusCode;
 use Initearth\ThinkResponse\contract\Formatter;
 use Initearth\ThinkResponse\http\JsonResponse;
 

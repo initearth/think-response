@@ -10,7 +10,7 @@ final class FormatterBehaviorTest extends TestCase
 {
     public function testFormatterKeepsFixedFiveFieldSchema(): void
     {
-        $formatter = formatter([], stubTranslationProvider());
+        $formatter = formatter([], stubLabeler());
 
         $result = $formatter->format([], 'ok', 200);
 
@@ -24,17 +24,17 @@ final class FormatterBehaviorTest extends TestCase
     {
         $formatter = formatter(
             ['messages' => [200101 => '登录成功']],
-            stubTranslationProvider()
+            stubLabeler()
         );
 
         self::assertSame('登录成功', $formatter->format(null, '', 200101)['message']);
     }
 
-    public function testFormatterReadsMessagesFromInjectedTranslationProvider(): void
+    public function testFormatterReadsMessagesFromInjectedLabeler(): void
     {
         $formatter = formatter(
             ['enum' => FormatterTestCode::class],
-            stubTranslationProvider('语言包消息')
+            stubLabeler('语言包消息')
         );
 
         self::assertSame('语言包消息', $formatter->format(null, '', 200101)['message']);

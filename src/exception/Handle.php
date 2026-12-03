@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Initearth\ThinkResponse\exception;
 
 use BackedEnum;
-use Initearth\ThinkEnums\support\enums\HttpStatusCode;
+use Initearth\ThinkEnums\HttpStatusCode;
 use Initearth\ThinkResponse\contract\Formatter as FormatterContract;
 use Initearth\ThinkResponse\contract\ResponsiveException;
 use Initearth\ThinkResponse\enums\CodePolicy;

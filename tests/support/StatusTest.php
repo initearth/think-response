@@ -4,53 +4,32 @@ declare(strict_types=1);
 
 namespace tests\support;
 
-use Initearth\ThinkEnums\support\enums\HttpStatusCode;
 use Initearth\ThinkResponse\support\Status;
 use PHPUnit\Framework\TestCase;
-use think\facade\Lang;
 
 final class StatusTest extends TestCase
 {
-    protected function setUp(): void
-    {
-        Lang::$messages = [];
-        Lang::$source = [];
-    }
-
-    protected function tearDown(): void
-    {
-        Lang::$messages = [];
-        Lang::$source = [];
-    }
-
     public function testBuiltInMessages(): void
     {
-        self::assertSame('操作成功', Status::message(200, translations()));
-        self::assertSame('验证失败', Status::message(422, translations()));
-        self::assertSame('服务器内部错误', Status::message(500, translations()));
+        self::assertSame('操作成功', Status::message(200, labels()));
+        self::assertSame('验证失败', Status::message(422, labels()));
+        self::assertSame('服务器内部错误', Status::message(500, labels()));
     }
 
-    public function testMessageFromTranslationProvider(): void
+    public function testMessageFromInjectedLabeler(): void
     {
-        $key = 'enums.' . HttpStatusCode::class . '.i:402';
-        Lang::$messages[$key] = '需要付款';
-
-        self::assertSame('需要付款', Status::message(402, translations(), 'fallback'));
+        self::assertSame('需要付款', Status::message(402, stubLabeler('需要付款'), 'fallback'));
     }
 
-    public function testMessageLoadsLanguagePackOnDemand(): void
+    public function testMessageReadsFromLanguagePack(): void
     {
-        $key = 'enums.' . HttpStatusCode::class . '.i:402';
-        Lang::$source[$key] = '需要付款';
-        self::assertFalse(Lang::has($key), '语言项尚未加载');
-
-        self::assertSame('需要付款', Status::message(402, translations(), 'fallback'));
+        self::assertSame('需要付款', Status::message(402, labels(), 'fallback'));
     }
 
     public function testMessageFallsBackToDefault(): void
     {
-        self::assertSame('fallback', Status::message(402, translations(), 'fallback'));
-        self::assertSame('请求处理失败', Status::message(402, translations()));
+        self::assertSame('fallback', Status::message(418, labels(), 'fallback'));
+        self::assertSame('请求处理失败', Status::message(418, labels()));
     }
 
     public function testHttpPrefix(): void

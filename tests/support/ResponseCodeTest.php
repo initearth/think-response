@@ -4,15 +4,12 @@ declare(strict_types=1);
 
 namespace tests\support;
 
-use Initearth\ThinkEnums\support\contracts\EnhancedEnum;
-use Initearth\ThinkEnums\support\contracts\TranslationProvider;
-use Initearth\ThinkEnums\support\key\EnumTranslationKey;
-use Initearth\ThinkEnums\support\traits\EnumEnhance;
+use Initearth\ThinkEnums\EnhancedEnum;
+use Initearth\ThinkEnums\EnumEnhance;
 use Initearth\ThinkResponse\enums\ResponseStatus;
 use Initearth\ThinkResponse\support\ResponseCode;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
-use think\facade\Lang;
 
 final class ResponseCodeTest extends TestCase
 {
@@ -76,75 +73,31 @@ final class ResponseCodeTest extends TestCase
 
     public function testDescriptionUsesEnumEnhance(): void
     {
-        Lang::$messages['enums.' . LocalizedResponseCode::class . '.i:200101'] = '登录成功';
-
-        self::assertSame('登录成功', ResponseCode::description(LocalizedResponseCode::LoginSuccess, descriptions(), 'enums'));
+        self::assertSame('登录成功', ResponseCode::description(LocalizedResponseCode::LoginSuccess, labels(), 'enums'));
     }
 
     public function testResponseStatusDescription(): void
     {
-        Lang::$messages['enums.' . ResponseStatus::class . '.s:success'] = '成功';
-
-        self::assertSame('成功', ResponseCode::description(ResponseStatus::Success, descriptions(), 'enums'));
+        self::assertSame('成功', ResponseCode::description(ResponseStatus::Success, labels(), 'enums'));
     }
 
-    public function testDescriptionUsesScopedProvider(): void
+    public function testDescriptionUsesScopedLabeler(): void
     {
-        $key = EnumTranslationKey::forCase(LocalizedResponseCode::LoginSuccess, 'enums');
-        $provider = new class ($key) implements TranslationProvider {
-            public function __construct(private readonly string $key)
-            {
-            }
-
-            public function translate(string $key): ?string
-            {
-                return $key === $this->key ? '作用域消息' : null;
-            }
-
-            public function cacheKey(): string
-            {
-                return 'scoped-test';
-            }
-
-            public function identity(): string
-            {
-                return self::class;
-            }
-        };
-
         self::assertSame(
             '作用域消息',
-            ResponseCode::description(LocalizedResponseCode::LoginSuccess, descriptions($provider), 'enums')
+            ResponseCode::description(LocalizedResponseCode::LoginSuccess, stubLabeler('作用域消息'), 'enums')
         );
     }
 
-    public function testDescriptionFollowsProviderReplacementWithSameCacheKey(): void
+    public function testDescriptionFollowsLabelerReplacement(): void
     {
-        $provider = static function (string $value): TranslationProvider {
-            return new class ($value) implements TranslationProvider {
-                public function __construct(private readonly string $value)
-                {
-                }
+        self::assertSame('第一', ResponseCode::description(LocalizedResponseCode::LoginSuccess, stubLabeler('第一'), 'enums'));
+        self::assertSame('第二', ResponseCode::description(LocalizedResponseCode::LoginSuccess, stubLabeler('第二'), 'enums'));
+    }
 
-                public function translate(string $key): string
-                {
-                    return $this->value;
-                }
-
-                public function cacheKey(): string
-                {
-                    return 'same-cache-key';
-                }
-
-                public function identity(): string
-                {
-                    return self::class;
-                }
-            };
-        };
-
-        self::assertSame('第一', ResponseCode::description(LocalizedResponseCode::LoginSuccess, descriptions($provider('第一')), 'enums'));
-        self::assertSame('第二', ResponseCode::description(LocalizedResponseCode::LoginSuccess, descriptions($provider('第二')), 'enums'));
+    public function testFallbackUsesCaseName(): void
+    {
+        self::assertSame('Loginsuccess', ResponseCode::fallback(LocalizedResponseCode::LoginSuccess));
     }
 }
 

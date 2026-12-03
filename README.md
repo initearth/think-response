@@ -192,8 +192,8 @@ $this->response->fail('删除失败', 500001);
 ```php
 namespace App\Enums;
 
-use Initearth\ThinkEnums\support\contracts\EnhancedEnum;
-use Initearth\ThinkEnums\support\traits\EnumEnhance;
+use Initearth\ThinkEnums\EnhancedEnum;
+use Initearth\ThinkEnums\EnumEnhance;
 
 enum ResponseCode: int implements EnhancedEnum
 {
@@ -220,25 +220,23 @@ enum ResponseCode: int implements EnhancedEnum
 1. 调用时显式传入的非空 `$message`
 2. 枚举语言包消息
 3. `messages` 配置
-4. 枚举描述：`DescribedEnum::responseDescription()` 或 `DescribableEnum` 的解析结果
+4. 枚举描述：`DescribedEnum::responseDescription()` 或 `EnhancedEnum` 的多语言描述
 5. `Status::MESSAGES` 内置中文描述
 6. `default_message` 兜底
 
-语言包键名由 `think-enums` 的 `EnumTranslationKey` 构造：
+语言包按分组文件存放，键格式为 `<枚举短类名> => [<case name> => 文案]`，大小写不敏感：
 
 ```php
 // app/lang/zh-cn/enums.php
-use App\Enums\ResponseCode;
-
 return [
-    'enums' => [
-        ResponseCode::class . '.i:200101' => '登录成功',
-        ResponseCode::class . '.i:500102' => '登录失败',
+    'ResponseCode' => [
+        'LoginSuccess' => '登录成功',
+        'LoginError'   => '登录失败',
     ],
 ];
 ```
 
-语言包分组读取需要开启 ThinkPHP 的 `lang.allow_group`，并加载 `enums` 分组文件。
+分组名由 `config/think_response.php` 的 `locale` 配置决定（默认 `enums`）。语言集由 ThinkPHP 的 `Lang::getLangSet()` 决定，无需额外加载器或 `allow_group` 配置。
 
 `messages` 使用完整业务码作为键：
 

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Initearth\ThinkResponse\support\formatting;
 
 use BackedEnum;
-use Initearth\ThinkEnums\support\i18n\EnumDescriptionResolver;
+use Initearth\ThinkResponse\contract\EnumLabeler;
 use Initearth\ThinkResponse\support\ResponseCode;
 use Initearth\ThinkResponse\value\ResponseConfig;
 use InvalidArgumentException;
@@ -17,7 +17,7 @@ final class DataNormalizer
     private const int MAX_DEPTH = 64;
 
     public function __construct(
-        private readonly EnumDescriptionResolver $descriptions,
+        private readonly EnumLabeler $labels,
         private readonly ResponseConfig $config
     ) {
     }
@@ -89,8 +89,8 @@ final class DataNormalizer
             return $enum->value;
         }
 
-        $label = ResponseCode::enumDescription($enum, $this->descriptions, $this->locale)
-            ?? EnumDescriptionResolver::fallback($enum);
+        $label = ResponseCode::enumDescription($enum, $this->labels, $this->locale)
+            ?? ResponseCode::fallback($enum);
 
         if ($this->enumOutput === 'description') {
             return $label;

@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkResponse;
 
+use Initearth\ThinkEnums\EnumI18n;
 use Initearth\ThinkResponse\command\ConfigCommand;
 use Initearth\ThinkResponse\contract\ArrayFormatter as ArrayFormatterContract;
+use Initearth\ThinkResponse\contract\EnumLabeler;
 use Initearth\ThinkResponse\contract\Formatter as FormatterContract;
 use Initearth\ThinkResponse\exception\Handle;
+use Initearth\ThinkResponse\support\EnumLabelerAdapter;
 use Initearth\ThinkResponse\support\Formatter;
 use Initearth\ThinkResponse\value\ResponseConfig;
+use think\App;
 use think\exception\Handle as ThinkHandle;
 use think\Service as BaseService;
 
@@ -20,6 +24,14 @@ final class Service extends BaseService
         $config = ResponseConfig::fromArray($this->configArray('think_response'));
         $this->app->instance(ResponseConfig::class, $config);
 
+        $this->app->bind(EnumLabeler::class, static function (App $app): EnumLabeler {
+            $i18n = $app->make(EnumI18n::class);
+            if (!$i18n instanceof EnumI18n) {
+                throw new \LogicException(EnumI18n::class . ' binding is missing or invalid.');
+            }
+
+            return new EnumLabelerAdapter($i18n);
+        });
         $this->app->bind(FormatterContract::class, Formatter::class);
         $this->app->bind(ArrayFormatterContract::class, Formatter::class);
         $this->app->bind(Response::class, Response::class);

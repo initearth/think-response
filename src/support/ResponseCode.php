@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Initearth\ThinkResponse\support;
 
 use BackedEnum;
-use Initearth\ThinkEnums\support\contracts\DescribableEnum;
-use Initearth\ThinkEnums\support\enums\HttpStatusCode;
-use Initearth\ThinkEnums\support\i18n\EnumDescriptionResolver;
+use Initearth\ThinkEnums\EnhancedEnum;
+use Initearth\ThinkEnums\HttpStatusCode;
 use Initearth\ThinkResponse\contract\DescribedEnum;
+use Initearth\ThinkResponse\contract\EnumLabeler;
 use Initearth\ThinkResponse\enums\ResponseStatus;
 use InvalidArgumentException;
 use Throwable;
@@ -92,34 +92,34 @@ final class ResponseCode
         return null;
     }
 
-    /** @param BackedEnum&DescribableEnum $case */
-    public static function description(BackedEnum $case, EnumDescriptionResolver $descriptions, string $locale = 'enums'): ?string
+    public static function description(BackedEnum $case, EnumLabeler $labels, string $locale = 'enums'): ?string
     {
         if ($locale === '') {
             return null;
         }
 
         try {
-            return $descriptions->describe($case, $locale);
+            return $labels->label($case, $locale);
         } catch (Throwable) {
             return null;
         }
     }
 
-    public static function enumDescription(BackedEnum $case, EnumDescriptionResolver $descriptions, string $locale = 'enums'): ?string
+    public static function enumDescription(BackedEnum $case, EnumLabeler $labels, string $locale = 'enums'): ?string
     {
         if ($case instanceof DescribedEnum) {
-            return $case->responseDescription($descriptions, $locale);
+            return $case->responseDescription($labels, $locale);
         }
 
-        if ($case instanceof DescribableEnum) {
-            $description = self::description($case, $descriptions, $locale);
-
-            return $description === null || $description === EnumDescriptionResolver::fallback($case)
-                ? null
-                : $description;
+        if ($case instanceof EnhancedEnum) {
+            return self::description($case, $labels, $locale);
         }
 
         return null;
+    }
+
+    public static function fallback(BackedEnum $case): string
+    {
+        return ucwords(strtolower(str_replace('_', ' ', $case->name)));
     }
 }

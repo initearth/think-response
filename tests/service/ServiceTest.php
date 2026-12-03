@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace tests\service;
 
-use Initearth\ThinkEnums\support\contracts\TranslationProvider;
-use Initearth\ThinkEnums\support\i18n\EnumDescriptionResolver;
+use Initearth\ThinkEnums\EnumI18n;
 use Initearth\ThinkResponse\contract\ArrayFormatter as ArrayFormatterContract;
+use Initearth\ThinkResponse\contract\EnumLabeler;
 use Initearth\ThinkResponse\contract\Formatter as FormatterContract;
 use Initearth\ThinkResponse\exception\Handle;
 use Initearth\ThinkResponse\Service;
@@ -15,28 +15,31 @@ use PHPUnit\Framework\TestCase;
 use think\App;
 use think\Container;
 use think\exception\Handle as ThinkHandle;
+use think\Lang;
 
 final class ServiceTest extends TestCase
 {
     protected function setUp(): void
     {
         Container::setInstance(new Container());
-        Container::getInstance()->instance('lang', new \stdClass());
-        Container::getInstance()->instance(TranslationProvider::class, translations());
-        Container::getInstance()->instance(EnumDescriptionResolver::class, descriptions());
+        $lang = new Lang(new App(sys_get_temp_dir()));
+        $lang->setLangSet('zh-cn');
+        Container::getInstance()->instance('lang', $lang);
+        Container::getInstance()->instance(EnumI18n::class, new EnumI18n($lang, dirname(__DIR__) . '/lang'));
     }
 
     protected function tearDown(): void
     {
         Container::setInstance(new Container());
-        Container::getInstance()->instance('lang', new \stdClass());
     }
 
     private function app(): App
     {
         $app = new App(sys_get_temp_dir());
-        $app->instance(TranslationProvider::class, translations());
-        $app->instance(EnumDescriptionResolver::class, descriptions());
+        $lang = new Lang($app);
+        $lang->setLangSet('zh-cn');
+        $app->instance('lang', $lang);
+        $app->instance(EnumI18n::class, new EnumI18n($lang, dirname(__DIR__) . '/lang'));
 
         return $app;
     }
@@ -93,8 +96,6 @@ final class ServiceTest extends TestCase
     public function testFormatterAndArrayFormatterAreBound(): void
     {
         $app = $this->app();
-        $app->instance(TranslationProvider::class, translations());
-        $app->instance(EnumDescriptionResolver::class, descriptions());
 
         (new Service($app))->register();
 
@@ -103,6 +104,7 @@ final class ServiceTest extends TestCase
 
         self::assertInstanceOf(Formatter::class, $formatter);
         self::assertSame($formatter, $arrayFormatter);
+        self::assertInstanceOf(EnumLabeler::class, $app->make(EnumLabeler::class));
     }
 }
 

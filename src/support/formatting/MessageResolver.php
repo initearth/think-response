@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkResponse\support\formatting;
 
-use Initearth\ThinkEnums\support\contracts\TranslationProvider;
-use Initearth\ThinkEnums\support\i18n\EnumDescriptionResolver;
-use Initearth\ThinkEnums\support\key\EnumTranslationKey;
+use Initearth\ThinkResponse\contract\EnumLabeler;
 use Initearth\ThinkResponse\enums\ResponseStatus;
 use Initearth\ThinkResponse\support\ResponseCode;
 use Initearth\ThinkResponse\support\Status;
@@ -17,8 +15,7 @@ final readonly class MessageResolver
 {
     public function __construct(
         private ResponseConfig $config,
-        private TranslationProvider $translations,
-        private EnumDescriptionResolver $descriptions,
+        private EnumLabeler $labels,
     ) {
     }
 
@@ -34,7 +31,7 @@ final readonly class MessageResolver
                 continue;
             }
 
-            $translated = $this->translations->translate(EnumTranslationKey::forCase($case, $this->config->locale));
+            $translated = $this->labels->label($case, $this->config->locale);
             if ($translated !== null && trim($translated) !== '') {
                 return $translated;
             }
@@ -51,7 +48,7 @@ final readonly class MessageResolver
                 continue;
             }
 
-            $enumMessage = ResponseCode::enumDescription($case, $this->descriptions, $this->config->locale);
+            $enumMessage = ResponseCode::enumDescription($case, $this->labels, $this->config->locale);
             if ($enumMessage !== null && $enumMessage !== '') {
                 return $enumMessage;
             }
@@ -68,7 +65,7 @@ final readonly class MessageResolver
 
         return Status::message(
             Status::httpPrefix($code->value),
-            $this->translations,
+            $this->labels,
             $default,
             $this->config->locale
         );

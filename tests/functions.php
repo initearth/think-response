@@ -2,34 +2,41 @@
 
 declare(strict_types=1);
 
-use Initearth\ThinkEnums\support\contracts\TranslationProvider;
-use Initearth\ThinkEnums\support\i18n\DescriptionCache;
-use Initearth\ThinkEnums\support\i18n\EnumDescriptionResolver;
+use Initearth\ThinkEnums\EnumI18n;
+use Initearth\ThinkResponse\contract\EnumLabeler;
 use Initearth\ThinkResponse\http\JsonResponse;
+use Initearth\ThinkResponse\support\EnumLabelerAdapter;
 use Initearth\ThinkResponse\support\Formatter;
 use Initearth\ThinkResponse\support\formatting\DataNormalizer;
 use Initearth\ThinkResponse\support\formatting\MessageResolver;
 use Initearth\ThinkResponse\support\formatting\PaginationFormatter;
 use Initearth\ThinkResponse\support\formatting\ResponseFactory;
 use Initearth\ThinkResponse\value\ResponseConfig;
-use tests\stubs\TranslationProvider as LangStubProvider;
 use think\App;
 use think\Config;
 use think\Container;
 use think\Cookie;
+use think\Lang;
 use think\Request;
 
-if (!function_exists('translations')) {
-    function translations(?TranslationProvider $provider = null): TranslationProvider
+if (!function_exists('labels')) {
+    function labels(?EnumLabeler $labeler = null): EnumLabeler
     {
-        return $provider ?? new LangStubProvider();
-    }
-}
+        if ($labeler !== null) {
+            return $labeler;
+        }
 
-if (!function_exists('descriptions')) {
-    function descriptions(?TranslationProvider $provider = null): EnumDescriptionResolver
-    {
-        return new EnumDescriptionResolver(translations($provider), new DescriptionCache());
+        $container = Container::getInstance();
+        if ($container->bound('lang')) {
+            /** @var Lang $lang */
+            $lang = $container->make('lang');
+        } else {
+            $lang = new Lang(new App(sys_get_temp_dir()));
+            $lang->setLangSet('zh-cn');
+            $container->instance('lang', $lang);
+        }
+
+        return new EnumLabelerAdapter(new EnumI18n($lang, __DIR__ . '/lang'));
     }
 }
 
@@ -43,15 +50,14 @@ if (!function_exists('jsonResponse')) {
 
 if (!function_exists('formatter')) {
     /** @param array<string, mixed> $config */
-    function formatter(array $config = [], ?TranslationProvider $provider = null): Formatter
+    function formatter(array $config = [], ?EnumLabeler $labeler = null): Formatter
     {
-        $config        = ResponseConfig::fromArray($config);
-        $translations  = translations($provider);
-        $descriptions  = descriptions($provider);
-        $normalizer    = new DataNormalizer($descriptions, $config);
-        $messages      = new MessageResolver($config, $translations, $descriptions);
-        $pagination    = new PaginationFormatter($normalizer);
-        $responses     = new ResponseFactory(new App(sys_get_temp_dir()));
+        $config       = ResponseConfig::fromArray($config);
+        $labels       = labels($labeler);
+        $normalizer   = new DataNormalizer($labels, $config);
+        $messages     = new MessageResolver($config, $labels);
+        $pagination   = new PaginationFormatter($normalizer);
+        $responses    = new ResponseFactory(new App(sys_get_temp_dir()));
 
         return new Formatter($config, $messages, $normalizer, $pagination, $responses);
     }
@@ -79,33 +85,46 @@ if (!function_exists('testApp')) {
         };
 
         $app->instance('config', $configDouble);
+        $lang = new Lang($app);
+        $lang->setLangSet('zh-cn');
+        $app->instance('lang', $lang);
         Container::setInstance($app);
 
         return $app;
     }
 }
 
-if (!function_exists('stubTranslationProvider')) {
-    function stubTranslationProvider(?string $translation = null): TranslationProvider
+if (!function_exists('stubLabeler')) {
+    function stubLabeler(?string $label = null): EnumLabeler
     {
-        return new class ($translation) implements TranslationProvider {
-            public function __construct(private readonly ?string $translation)
+        return new class ($label) implements EnumLabeler {
+            public function __construct(private readonly ?string $label)
             {
             }
 
-            public function translate(string $key): ?string
+            public function label(BackedEnum $case, string $locale = 'enums'): ?string
             {
-                return $this->translation;
+                return $this->label;
+            }
+        };
+    }
+}
+
+if (!function_exists('labelerFor')) {
+    /**
+     * @param array<class-string, array<string, string>> $map
+     */
+    function labelerFor(array $map): EnumLabeler
+    {
+        return new class ($map) implements EnumLabeler {
+            /** @param array<class-string, array<string, string>> $map */
+            public function __construct(private readonly array $map)
+            {
             }
 
-            public function cacheKey(): string
+            public function label(BackedEnum $case, string $locale = 'enums'): ?string
             {
-                return 'test-provider';
-            }
-
-            public function identity(): string
-            {
-                return self::class;
+                return $this->map[$case::class][$case->name] ?? null;
             }
         };
     }

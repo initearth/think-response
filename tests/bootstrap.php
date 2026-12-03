@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use think\App;
 use think\Container;
+use think\Lang;
 
 $autoload = __DIR__ . '/../vendor/autoload.php';
 if (!is_file($autoload)) {
@@ -12,10 +14,9 @@ if (!is_file($autoload)) {
 
 require $autoload;
 
-if (!class_exists(\think\facade\Lang::class, false)) {
-    require __DIR__ . '/stubs/Lang.php';
-}
-
-Container::getInstance()->instance('lang', new \stdClass());
+$app = new App(dirname(__DIR__));
+$lang = new Lang($app);
+$lang->setLangSet('zh-cn');
+Container::getInstance()->instance('lang', $lang);
 
 require __DIR__ . '/functions.php';

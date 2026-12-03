@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace tests\support;
 
-use Initearth\ThinkEnums\support\contracts\EnhancedEnum;
-use Initearth\ThinkEnums\support\traits\EnumEnhance;
+use Initearth\ThinkEnums\EnhancedEnum;
+use Initearth\ThinkEnums\EnumEnhance;
 use PHPUnit\Framework\TestCase;
 
 enum OutputCode: string implements EnhancedEnum

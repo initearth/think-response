@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace tests\integration;
 
-use Initearth\ThinkEnums\support\i18n\EnumDescriptionResolver;
 use Initearth\ThinkResponse\contract\DescribedEnum;
+use Initearth\ThinkResponse\contract\EnumLabeler;
 use Initearth\ThinkResponse\contract\Formatter as FormatterContract;
 use Initearth\ThinkResponse\contract\ResponsiveException;
 use Initearth\ThinkResponse\exception\Handle;
@@ -19,7 +19,7 @@ enum JwtLikeErrorCode: int implements DescribedEnum
 {
     case TokenExpired = 401007;
 
-    public function responseDescription(EnumDescriptionResolver $descriptions, string $locale = 'enums'): string
+    public function responseDescription(EnumLabeler $labels, string $locale = 'enums'): string
     {
         return '令牌已过期';
     }

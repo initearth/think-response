@@ -4,30 +4,17 @@ declare(strict_types=1);
 
 namespace tests\support;
 
-use Initearth\ThinkEnums\support\contracts\EnhancedEnum;
-use Initearth\ThinkEnums\support\i18n\EnumDescriptionResolver;
-use Initearth\ThinkEnums\support\traits\EnumEnhance;
+use Initearth\ThinkEnums\EnhancedEnum;
+use Initearth\ThinkEnums\EnumEnhance;
 use Initearth\ThinkResponse\contract\DescribedEnum;
+use Initearth\ThinkResponse\contract\EnumLabeler;
 use Initearth\ThinkResponse\support\Formatter;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
-use think\facade\Lang;
 use think\Paginator;
 
 final class FormatterTest extends TestCase
 {
-    protected function setUp(): void
-    {
-        Lang::$messages = [];
-        Lang::$source = [];
-    }
-
-    protected function tearDown(): void
-    {
-        Lang::$messages = [];
-        Lang::$source = [];
-    }
-
     /** @return array<string, mixed> */
     private function defaultConfig(): array
     {
@@ -93,25 +80,23 @@ final class FormatterTest extends TestCase
 
     public function testLangMessageTakesPriorityOverConfig(): void
     {
-        Lang::$messages['enums.' . FormatterTestCode::class . '.i:200101'] = '语言包消息';
         $formatter = formatter([
             'enum'            => FormatterTestCode::class,
             'messages'        => [200101 => '配置消息'],
             'default_message' => ['success' => '默认消息'],
-        ]);
+        ], labelerFor([FormatterTestCode::class => ['LoginSuccess' => '语言包消息']]));
 
         $result = $formatter->format(null, '', 200101);
 
         self::assertSame('语言包消息', $result['message']);
     }
 
-    public function testLangMessageLoadsOnDemand(): void
+    public function testLabelerMessageIsUsed(): void
     {
-        $key = 'enums.' . FormatterTestCode::class . '.i:200101';
-        Lang::$source[$key] = '按需加载消息';
-        self::assertFalse(Lang::has($key), '语言项尚未加载');
-
-        $formatter = formatter(['enum' => FormatterTestCode::class]);
+        $formatter = formatter(
+            ['enum' => FormatterTestCode::class],
+            labelerFor([FormatterTestCode::class => ['LoginSuccess' => '按需加载消息']])
+        );
         $result = $formatter->format(null, '', 200101);
 
         self::assertSame('按需加载消息', $result['message']);
@@ -137,7 +122,7 @@ final class FormatterTest extends TestCase
         ]);
 
         self::assertSame('成功兜底', $formatter->format(null, '', 206001)['message']);
-        self::assertSame('异常兜底', $formatter->format(null, '', 402001)['message']);
+        self::assertSame('异常兜底', $formatter->format(null, '', 406001)['message']);
     }
 
     public function testEmptyDataBecomesObject(): void
@@ -212,9 +197,10 @@ final class FormatterTest extends TestCase
 
     public function testEnumBasedMessage(): void
     {
-        Lang::$messages['enums.' . FormatterTestCode::class . '.i:200101'] = '枚举消息';
-
-        $formatter = formatter(['enum' => FormatterTestCode::class]);
+        $formatter = formatter(
+            ['enum' => FormatterTestCode::class],
+            labelerFor([FormatterTestCode::class => ['LoginSuccess' => '枚举消息']])
+        );
         $result = $formatter->format(null, '', FormatterTestCode::LoginSuccess);
 
         self::assertSame('枚举消息', $result['message']);
@@ -223,23 +209,23 @@ final class FormatterTest extends TestCase
 
     public function testFindsMessageFromSecondEnum(): void
     {
-        Lang::$messages['enums.' . SecondaryFormatterTestCode::class . '.i:401006'] = '令牌需要刷新';
-
-        $formatter = formatter([
-            'enum' => [FormatterTestCode::class, SecondaryFormatterTestCode::class],
-        ]);
+        $formatter = formatter(
+            ['enum' => [FormatterTestCode::class, SecondaryFormatterTestCode::class]],
+            labelerFor([SecondaryFormatterTestCode::class => ['TokenNeedsRefresh' => '令牌需要刷新']])
+        );
 
         self::assertSame('令牌需要刷新', $formatter->format(null, '', 401006)['message']);
     }
 
     public function testFirstEnumWinsWhenCodeDuplicated(): void
     {
-        Lang::$messages['enums.' . FormatterTestCode::class . '.i:200101'] = '主枚举';
-        Lang::$messages['enums.' . SecondaryFormatterTestCode::class . '.i:200101'] = '次枚举';
-
-        $formatter = formatter([
-            'enum' => [FormatterTestCode::class, SecondaryFormatterTestCode::class],
-        ]);
+        $formatter = formatter(
+            ['enum' => [FormatterTestCode::class, SecondaryFormatterTestCode::class]],
+            labelerFor([
+                FormatterTestCode::class         => ['LoginSuccess' => '主枚举'],
+                SecondaryFormatterTestCode::class => ['LoginSuccess' => '次枚举'],
+            ])
+        );
 
         self::assertSame('主枚举', $formatter->format(null, '', 200101)['message']);
     }
@@ -253,9 +239,10 @@ final class FormatterTest extends TestCase
 
     public function testModernEnumLangKey(): void
     {
-        Lang::$messages['enums.' . FormatterTestCode::class . '.i:200101'] = '新式语言包消息';
-
-        $formatter = formatter(['enum' => FormatterTestCode::class]);
+        $formatter = formatter(
+            ['enum' => FormatterTestCode::class],
+            labelerFor([FormatterTestCode::class => ['LoginSuccess' => '新式语言包消息']])
+        );
 
         self::assertSame('新式语言包消息', $formatter->format(null, '', 200101)['message']);
     }
@@ -271,17 +258,23 @@ final class FormatterTest extends TestCase
         ]);
         self::assertSame('配置消息', $configured->format(null, '', 401007)['message']);
 
-        Lang::$messages['enums.' . SelfDescribingCode::class . '.i:401007'] = '语言包消息';
-        self::assertSame('语言包消息', $formatter->format(null, '', 401007)['message']);
+        $withLabeler = formatter(
+            ['enum' => SelfDescribingCode::class],
+            labelerFor([SelfDescribingCode::class => ['Expired' => '语言包消息']])
+        );
+        self::assertSame('语言包消息', $withLabeler->format(null, '', 401007)['message']);
     }
 
-    public function testFailedMessageLookupIsRetried(): void
+    public function testDifferentLabelerCanReplaceMessage(): void
     {
         $formatter = formatter(['enum' => FormatterTestCode::class]);
         self::assertSame('操作成功', $formatter->format(null, '', 200101)['message']);
 
-        Lang::$messages['enums.' . FormatterTestCode::class . '.i:200101'] = '延迟加载消息';
-        self::assertSame('延迟加载消息', $formatter->format(null, '', 200101)['message']);
+        $replaced = formatter(
+            ['enum' => FormatterTestCode::class],
+            labelerFor([FormatterTestCode::class => ['LoginSuccess' => '替换消息']])
+        );
+        self::assertSame('替换消息', $replaced->format(null, '', 200101)['message']);
     }
 
     public function testFailWithSuccessCodeNormalizes(): void
@@ -338,7 +331,7 @@ enum SelfDescribingCode: int implements DescribedEnum
 {
     case Expired = 401007;
 
-    public function responseDescription(EnumDescriptionResolver $descriptions, string $locale = 'enums'): ?string
+    public function responseDescription(EnumLabeler $labels, string $locale = 'enums'): ?string
     {
         return self::messages()[$this->value] ?? null;
     }
