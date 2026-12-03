@@ -33,7 +33,7 @@ php think service:discover
 php think vendor:publish
 ```
 
-`service:discover` 生成 `vendor/services.php`，自动注册本包服务；`vendor:publish` 将默认配置发布到宿主项目的 `config/response.php`。
+`service:discover` 生成 `vendor/services.php`，自动注册本包服务；`vendor:publish` 将默认配置发布到宿主项目的 `config/think_response.php`。
 
 检查当前解析结果：
 
@@ -192,7 +192,7 @@ enum ResponseCode: int implements EnhancedEnum
 }
 ```
 
-注册到 `config/response.php`：
+注册到 `config/think_response.php`：
 
 ```php
 'enum' => [
@@ -450,7 +450,7 @@ function normalizeResponse(response) {
 | `exception.map_merge` | `true` | 是否合并内置异常映射 |
 | `exception.map` | 见配置文件 | 异常类到响应规则的映射 |
 
-完整默认值见 `src/config/response.php`。
+完整默认值见 `src/config/think_response.php`。
 
 ## 自定义格式化
 

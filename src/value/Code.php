@@ -6,9 +6,9 @@ namespace Initearth\ThinkResponse\value;
 
 use BackedEnum;
 use Initearth\ThinkEnums\support\enums\HttpStatusCode;
-use Initearth\ThinkResponse\enum\CodePolicy;
-use Initearth\ThinkResponse\enum\HttpStatusPolicy;
-use Initearth\ThinkResponse\enum\ResponseStatus;
+use Initearth\ThinkResponse\enums\CodePolicy;
+use Initearth\ThinkResponse\enums\HttpStatusPolicy;
+use Initearth\ThinkResponse\enums\ResponseStatus;
 use Initearth\ThinkResponse\support\ResponseCode;
 use InvalidArgumentException;
 

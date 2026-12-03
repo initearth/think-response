@@ -9,7 +9,7 @@ use Initearth\ThinkEnums\support\contracts\DescribableEnum;
 use Initearth\ThinkEnums\support\enums\HttpStatusCode;
 use Initearth\ThinkEnums\support\i18n\EnumDescriptionResolver;
 use Initearth\ThinkResponse\contract\DescribedEnum;
-use Initearth\ThinkResponse\enum\ResponseStatus;
+use Initearth\ThinkResponse\enums\ResponseStatus;
 use InvalidArgumentException;
 use Throwable;
 

@@ -66,15 +66,15 @@ if (!function_exists('testApp')) {
         $app = new App(sys_get_temp_dir());
 
         $configDouble = new class ($config) extends Config {
-            /** @param array<string, mixed> $response */
-            public function __construct(private readonly array $response)
+            /** @param array<string, mixed> $thinkResponse */
+            public function __construct(private readonly array $thinkResponse)
             {
                 parent::__construct();
             }
 
             public function get(?string $name = null, mixed $default = null): mixed
             {
-                return $name === 'response' ? $this->response : $default;
+                return $name === 'think_response' ? $this->thinkResponse : $default;
             }
         };
 

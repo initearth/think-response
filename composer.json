@@ -53,7 +53,7 @@
         "Initearth\\ThinkResponse\\Service"
       ],
       "config": {
-        "response": "src/config/response.php"
+        "think_response": "src/config/think_response.php"
       }
     }
   },

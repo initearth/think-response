@@ -8,7 +8,7 @@ use Initearth\ThinkEnums\support\contracts\EnhancedEnum;
 use Initearth\ThinkEnums\support\contracts\TranslationProvider;
 use Initearth\ThinkEnums\support\key\EnumTranslationKey;
 use Initearth\ThinkEnums\support\traits\EnumEnhance;
-use Initearth\ThinkResponse\enum\ResponseStatus;
+use Initearth\ThinkResponse\enums\ResponseStatus;
 use Initearth\ThinkResponse\support\ResponseCode;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;

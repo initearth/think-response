@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace tests\value;
 
-use Initearth\ThinkResponse\enum\HttpStatusPolicy;
+use Initearth\ThinkResponse\enums\HttpStatusPolicy;
 use Initearth\ThinkResponse\value\Code;
 use Initearth\ThinkResponse\value\ResponseConfig;
 use PHPUnit\Framework\TestCase;

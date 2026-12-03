@@ -316,7 +316,7 @@ final class HandleTest extends TestCase
     private function appWithResponseSpy(array $exceptionConfig = [], array $responseConfig = []): array
     {
         $app = new App(sys_get_temp_dir());
-        $app->config->set(['response' => ['exception' => $exceptionConfig]]);
+        $app->config->set(['think_response' => ['exception' => $exceptionConfig]]);
 
         $responseConfig['exception'] = $exceptionConfig;
         $config = ResponseConfig::fromArray($responseConfig);

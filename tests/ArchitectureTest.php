@@ -30,13 +30,13 @@ final class ArchitectureTest extends TestCase
             self::assertStringNotContainsString('JumpTemplate', $file['content'], $file['path']);
         }
 
-        self::assertStringNotContainsString("'jump'", $this->read($this->root() . '/src/config/response.php'));
+        self::assertStringNotContainsString("'jump'", $this->read($this->root() . '/src/config/think_response.php'));
         self::assertFileDoesNotExist($this->root() . '/src/tpl/dispatch_jump.html');
     }
 
     public function testLegacyConfigurationKeysAreRemoved(): void
     {
-        $config = $this->read($this->root() . '/src/config/response.php');
+        $config = $this->read($this->root() . '/src/config/think_response.php');
 
         self::assertStringNotContainsString('paginate_key', $config);
         self::assertStringNotContainsString('enumMessage', $config);

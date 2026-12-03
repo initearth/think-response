@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Initearth\ThinkResponse\value;
 
 use BackedEnum;
-use Initearth\ThinkResponse\enum\CodePolicy;
+use Initearth\ThinkResponse\enums\CodePolicy;
 use InvalidArgumentException;
 
 final class ExceptionMapping

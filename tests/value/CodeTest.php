@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace tests\value;
 
-use Initearth\ThinkResponse\enum\CodePolicy;
+use Initearth\ThinkResponse\enums\CodePolicy;
 use Initearth\ThinkResponse\value\Code;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;

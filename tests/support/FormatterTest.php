@@ -31,7 +31,7 @@ final class FormatterTest extends TestCase
     /** @return array<string, mixed> */
     private function defaultConfig(): array
     {
-        $config = require __DIR__ . '/../../src/config/response.php';
+        $config = require __DIR__ . '/../../src/config/think_response.php';
         if (!is_array($config)) {
             return [];
         }

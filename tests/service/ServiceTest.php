@@ -63,7 +63,7 @@ final class ServiceTest extends TestCase
     public function testExceptionHandlerCanBeDisabled(): void
     {
         $app = $this->app();
-        $app->config->set(['response' => ['exception' => ['enable' => false]]]);
+        $app->config->set(['think_response' => ['exception' => ['enable' => false]]]);
 
         (new Service($app))->register();
 
@@ -74,7 +74,7 @@ final class ServiceTest extends TestCase
     {
         $app = $this->app();
         $app->bind(ThinkHandle::class, CustomHandle::class);
-        $app->config->set(['response' => ['exception' => ['override' => true]]]);
+        $app->config->set(['think_response' => ['exception' => ['override' => true]]]);
 
         (new Service($app))->register();
 

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Initearth\ThinkResponse\enum;
+namespace Initearth\ThinkResponse\enums;
 
 use InvalidArgumentException;
 

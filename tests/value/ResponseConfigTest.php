@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace tests\value;
 
-use Initearth\ThinkResponse\enum\CodePolicy;
-use Initearth\ThinkResponse\enum\HttpStatusPolicy;
+use Initearth\ThinkResponse\enums\CodePolicy;
+use Initearth\ThinkResponse\enums\HttpStatusPolicy;
 use Initearth\ThinkResponse\value\ExceptionConfig;
 use Initearth\ThinkResponse\value\ExceptionMapping;
 use Initearth\ThinkResponse\value\ResponseConfig;

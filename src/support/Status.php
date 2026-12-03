@@ -7,7 +7,7 @@ namespace Initearth\ThinkResponse\support;
 use Initearth\ThinkEnums\support\contracts\TranslationProvider;
 use Initearth\ThinkEnums\support\enums\HttpStatusCode;
 use Initearth\ThinkEnums\support\key\EnumTranslationKey;
-use Initearth\ThinkResponse\enum\ResponseStatus;
+use Initearth\ThinkResponse\enums\ResponseStatus;
 
 final class Status
 {

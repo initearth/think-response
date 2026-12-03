@@ -17,7 +17,7 @@ final class Service extends BaseService
 {
     public function register(): void
     {
-        $config = ResponseConfig::fromArray($this->configArray('response'));
+        $config = ResponseConfig::fromArray($this->configArray('think_response'));
         $this->app->instance(ResponseConfig::class, $config);
 
         $this->app->bind(FormatterContract::class, Formatter::class);

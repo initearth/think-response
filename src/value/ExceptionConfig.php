@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkResponse\value;
 
-use Initearth\ThinkResponse\enum\CodePolicy;
+use Initearth\ThinkResponse\enums\CodePolicy;
 use InvalidArgumentException;
 use Throwable;
 

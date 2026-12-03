@@ -55,7 +55,7 @@ final class ResponsiveExceptionIntegrationTest extends TestCase
     {
         $app = new App(sys_get_temp_dir());
         $app->config->set([
-            'response' => [
+            'think_response' => [
                 'exception' => ['always' => true],
                 'enum'      => JwtLikeErrorCode::class,
             ],
@@ -81,7 +81,7 @@ final class ResponsiveExceptionIntegrationTest extends TestCase
     /** @return array<string, mixed> */
     private function responseConfig(App $app): array
     {
-        $config = $app->config->get('response', []);
+        $config = $app->config->get('think_response', []);
         if (!is_array($config)) {
             return [];
         }

@@ -6,7 +6,7 @@ namespace tests\service;
 
 use Initearth\ThinkResponse\contract\ArrayFormatter;
 use Initearth\ThinkResponse\contract\Formatter;
-use Initearth\ThinkResponse\enum\HttpStatusPolicy;
+use Initearth\ThinkResponse\enums\HttpStatusPolicy;
 use Initearth\ThinkResponse\Response;
 use Initearth\ThinkResponse\Service;
 use Initearth\ThinkResponse\support\Formatter as FormatterImplementation;

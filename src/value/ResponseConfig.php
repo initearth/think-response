@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Initearth\ThinkResponse\value;
 
 use BackedEnum;
-use Initearth\ThinkResponse\enum\CodePolicy;
-use Initearth\ThinkResponse\enum\HttpStatusPolicy;
+use Initearth\ThinkResponse\enums\CodePolicy;
+use Initearth\ThinkResponse\enums\HttpStatusPolicy;
 use InvalidArgumentException;
 
 final class ResponseConfig
@@ -75,7 +75,7 @@ final class ResponseConfig
             }
         }
 
-        $defaults = require dirname(__DIR__) . '/config/response.php';
+        $defaults = require dirname(__DIR__) . '/config/think_response.php';
         $defaults = is_array($defaults) ? self::stringKeyed($defaults) : [];
 
         $rawException = $config['exception'] ?? null;
