@@ -4,7 +4,7 @@
 
 ## 特性
 
-- 极简入口：`success()`、`fail()`
+- 极简入口：`success()`、`error()`、`fail()`
 - 固定五字段响应：`status`、`code`、`message`、`data`、`error`
 - 3 位 HTTP 状态码与 6 位业务码，业务码前三位自动映射 HTTP 状态
 - `code` 支持 `int` 与 `BackedEnum`
@@ -128,7 +128,19 @@ $this->response->success(['id' => 1], '创建成功', 201001, [
 $this->response->success([], '', 204);
 ```
 
-### `fail()`
+### `error()` / `fail()`
+
+`error()` 用于 4xx 客户端错误，`fail()` 用于 5xx 服务端错误。
+
+```php
+public function error(
+    string $message = '',
+    BackedEnum|int $code = 400,
+    array|object|bool|int|float|string|null $errors = null,
+    array $headers = [],
+    array $options = []
+): \Initearth\ThinkResponse\http\JsonResponse
+```
 
 ```php
 public function fail(
@@ -141,16 +153,16 @@ public function fail(
 ```
 
 ```php
-$this->response->fail('删除失败', 500001);
+$this->response->error('数据不存在', 404);
 
-$this->response->fail('数据不存在', 404);
-
-$this->response->fail('验证失败', 422001, [
+$this->response->error('验证失败', 422001, [
     'email' => ['邮箱格式不正确'],
 ]);
+
+$this->response->fail('删除失败', 500001);
 ```
 
-`success()` 与 `fail()` 会校验业务码与调用意图。默认模式下，意图不匹配的码会归一化为 `200` 或 `500`；`strict_code = true` 时抛出 `InvalidArgumentException`。`format()` 只按业务码推导 `status`，不做意图校验。
+三个入口分别校验业务码与调用意图：1xx/2xx/3xx 用 `success()`，4xx 用 `error()`，5xx 用 `fail()`。默认模式下，意图不匹配的码会归一化为 `200`、`400` 或 `500`；`strict_code = true` 时抛出 `InvalidArgumentException`。`format()` 只按业务码推导 `status`，不做意图校验。
 
 ## 业务码
 
@@ -238,15 +250,9 @@ return [
 ],
 ```
 
-### HTTP 状态码策略
+### HTTP 状态码
 
-```php
-'http_status' => 'strict',     // 按业务码前三位
-'http_status' => 'always_200', // 失败响应统一 HTTP 200
-'http_status' => 'always_500', // 失败响应统一 HTTP 500
-```
-
-该策略只影响失败响应的 HTTP 状态，响应体中的 `status` 与 `code` 始终按业务码生成。
+HTTP 状态码始终由业务码前三位决定，不提供覆盖配置。
 
 ## 数据格式化
 
@@ -270,7 +276,7 @@ $this->response->success();
 字符串错误会规范化：
 
 ```php
-$this->response->fail('参数错误', 422, '邮箱格式不正确');
+$this->response->error('参数错误', 422, '邮箱格式不正确');
 // error: {"message":"邮箱格式不正确"}
 ```
 
@@ -435,13 +441,12 @@ function normalizeResponse(response) {
 
 | 配置 | 默认值 | 说明 |
 | --- | --- | --- |
-| `http_status` | `strict` | 失败响应 HTTP 状态策略：`strict` / `always_200` / `always_500` |
 | `enum` | `null` | 业务码枚举类名或类名数组 |
 | `locale` | `enums` | 语言包分组名 |
 | `enum_output` | `value` | 枚举输出：`value` / `description` / `label_value` |
 | `strict_code` | `false` | 非法业务码或意图不匹配时是否抛异常 |
 | `messages` | `200` / `500` 中文消息 | 完整业务码对应消息 |
-| `default_message` | 成功/失败中文 | 兜底消息 |
+| `default_message` | 成功/客户端错误/失败中文 | 兜底消息 |
 | `exception.enable` | `true` | 是否启用内置异常处理器 |
 | `exception.override` | `false` | 是否强制替换容器中的异常处理器 |
 | `exception.always` | `false` | 是否所有请求都返回 JSON 异常响应 |
@@ -462,7 +467,7 @@ use Initearth\ThinkResponse\contract\Formatter as FormatterContract;
 $this->app->bind(FormatterContract::class, \App\Support\ApiFormatter::class);
 ```
 
-- `Formatter`：`success()`、`fail()`
+- `Formatter`：`success()`、`error()`、`fail()`
 - `ArrayFormatter`：`format()`、`paginate()`
 
 返回数组时实现 `ArrayFormatter` 即可供其他包复用。

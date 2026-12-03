@@ -35,6 +35,21 @@ final class Response
      * @param array<string, mixed> $headers
      * @param array<string, mixed> $options
      */
+    public function error(
+        string $message = '',
+        BackedEnum|int $code = HttpStatusCode::HTTP_BAD_REQUEST->value,
+        array|object|bool|int|float|string|null $errors = null,
+        array $headers = [],
+        array $options = []
+    ): JsonResponse {
+        return $this->formatter->error($message, $code, $errors, $headers, $options);
+    }
+
+    /**
+     * @param array<array-key, mixed>|object|bool|int|float|string|null $errors
+     * @param array<string, mixed> $headers
+     * @param array<string, mixed> $options
+     */
     public function fail(
         string $message = '',
         BackedEnum|int $code = HttpStatusCode::HTTP_INTERNAL_SERVER_ERROR->value,

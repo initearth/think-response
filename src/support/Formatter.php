@@ -7,6 +7,7 @@ namespace Initearth\ThinkResponse\support;
 use BackedEnum;
 use Initearth\ThinkResponse\contract\ArrayFormatter as ArrayFormatterContract;
 use Initearth\ThinkResponse\contract\Formatter as FormatterContract;
+use Initearth\ThinkResponse\enums\ResponseStatus;
 use Initearth\ThinkResponse\http\JsonResponse;
 use Initearth\ThinkResponse\support\formatting\DataNormalizer;
 use Initearth\ThinkResponse\support\formatting\MessageResolver;
@@ -42,8 +43,30 @@ final readonly class Formatter implements FormatterContract, ArrayFormatterContr
         return $this->build(
             $data,
             $message,
-            Code::forIntent($code, true, $this->config->codePolicy),
+            Code::forIntent($code, ResponseStatus::Success, $this->config->codePolicy),
             null,
+            $headers,
+            $options
+        );
+    }
+
+    /**
+     * @param array<array-key, mixed>|object|bool|int|float|string|null $errors
+     * @param array<string, mixed> $headers
+     * @param array<string, mixed> $options
+     */
+    public function error(
+        string $message = '',
+        BackedEnum|int $code = 400,
+        array|object|bool|int|float|string|null $errors = null,
+        array $headers = [],
+        array $options = []
+    ): JsonResponse {
+        return $this->build(
+            null,
+            $message,
+            Code::forIntent($code, ResponseStatus::Error, $this->config->codePolicy),
+            $errors,
             $headers,
             $options
         );
@@ -64,7 +87,7 @@ final readonly class Formatter implements FormatterContract, ArrayFormatterContr
         return $this->build(
             null,
             $message,
-            Code::forIntent($code, false, $this->config->codePolicy),
+            Code::forIntent($code, ResponseStatus::Fail, $this->config->codePolicy),
             $errors,
             $headers,
             $options

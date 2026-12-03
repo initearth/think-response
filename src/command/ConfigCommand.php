@@ -22,7 +22,6 @@ final class ConfigCommand extends Command
 
     public function handle(): void
     {
-        $this->output->writeln(sprintf('http_status : %s', $this->config->httpStatusPolicy->value));
         $this->output->writeln(sprintf('code_policy : %s', $this->config->codePolicy->value));
         $this->output->writeln(sprintf('locale      : %s', $this->config->locale));
         $this->output->writeln(sprintf('enum_output : %s', $this->config->enumOutput));

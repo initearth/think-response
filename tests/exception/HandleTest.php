@@ -349,6 +349,17 @@ final class FormatterSpy implements FormatterContract
      * @param array<string, mixed> $headers
      * @param array<string, mixed> $options
      */
+    public function error(string $message = '', BackedEnum|int $code = 400, mixed $errors = null, array $headers = [], array $options = []): JsonResponse
+    {
+        $this->arguments = [$message, $code, $errors, $headers, $options];
+
+        return jsonResponse([], 400);
+    }
+
+    /**
+     * @param array<string, mixed> $headers
+     * @param array<string, mixed> $options
+     */
     public function fail(string $message = '', BackedEnum|int $code = 500, mixed $errors = null, array $headers = [], array $options = []): JsonResponse
     {
         $this->arguments = [$message, $code, $errors, $headers, $options];

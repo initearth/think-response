@@ -32,10 +32,12 @@ final class FacadeTest extends TestCase
     public function testFacadeDelegatesToContainerBinding(): void
     {
         ResponseFacade::success([], 'via facade');
-        ResponseFacade::fail('failed', 422, ['email' => ['required']]);
+        ResponseFacade::error('invalid', 422, ['email' => ['required']]);
+        ResponseFacade::fail('failed', 500);
 
         self::assertSame(['success', [], 'via facade', 200, [], []], $this->spy->calls[0]);
-        self::assertSame(['fail', 'failed', 422, ['email' => ['required']], [], []], $this->spy->calls[1]);
+        self::assertSame(['error', 'invalid', 422, ['email' => ['required']], [], []], $this->spy->calls[1]);
+        self::assertSame(['fail', 'failed', 500, null, [], []], $this->spy->calls[2]);
     }
 }
 
@@ -57,6 +59,23 @@ final class ResponseSpy
         array $options = []
     ): JsonResponse {
         $this->calls[] = ['success', $data, $message, $code, $headers, $options];
+
+        return jsonResponse();
+    }
+
+    /**
+     * @param array<array-key, mixed>|object|bool|int|float|string|null $errors
+     * @param array<string, mixed> $headers
+     * @param array<string, mixed> $options
+     */
+    public function error(
+        string $message = '',
+        BackedEnum|int $code = 400,
+        array|object|bool|int|float|string|null $errors = null,
+        array $headers = [],
+        array $options = []
+    ): JsonResponse {
+        $this->calls[] = ['error', $message, $code, $errors, $headers, $options];
 
         return jsonResponse();
     }

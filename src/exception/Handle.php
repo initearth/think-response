@@ -64,6 +64,16 @@ class Handle extends BaseHandle
     {
         $context = $this->mapException($e);
 
+        if ($context->code->status === ResponseStatus::Error) {
+            return $this->formatter->error(
+                $context->message,
+                $context->code->value,
+                $context->errors,
+                $context->headers,
+                $context->options
+            );
+        }
+
         return $this->formatter->fail(
             $context->message,
             $context->code->value,

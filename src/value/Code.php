@@ -7,7 +7,6 @@ namespace Initearth\ThinkResponse\value;
 use BackedEnum;
 use Initearth\ThinkEnums\support\enums\HttpStatusCode;
 use Initearth\ThinkResponse\enums\CodePolicy;
-use Initearth\ThinkResponse\enums\HttpStatusPolicy;
 use Initearth\ThinkResponse\enums\ResponseStatus;
 use Initearth\ThinkResponse\support\ResponseCode;
 use InvalidArgumentException;
@@ -36,25 +35,32 @@ final readonly class Code
         return new self($code, ResponseCode::httpStatus($code), ResponseCode::status($code));
     }
 
-    public static function forIntent(BackedEnum|int $value, bool $success, CodePolicy $policy = CodePolicy::Coerce): self
+    public static function forIntent(BackedEnum|int $value, ResponseStatus $intent, CodePolicy $policy = CodePolicy::Coerce): self
     {
-        $code    = self::from($value, $policy);
-        $matches = $success ? $code->isSuccess() : !$code->isSuccess();
+        $code = self::from($value, $policy);
 
-        if ($matches) {
+        if ($code->status === $intent) {
             return $code;
         }
 
         if ($policy === CodePolicy::Strict) {
             throw new InvalidArgumentException(sprintf(
                 '%s() requires a %s response code, got %d.',
-                $success ? 'success' : 'fail',
-                $success ? '1xx/2xx/3xx' : '4xx/5xx',
+                $intent->value,
+                match ($intent) {
+                    ResponseStatus::Success => '1xx/2xx/3xx',
+                    ResponseStatus::Error   => '4xx',
+                    ResponseStatus::Fail    => '5xx',
+                },
                 ResponseCode::value($value)
             ));
         }
 
-        return self::from($success ? 200 : 500, $policy);
+        return self::from(match ($intent) {
+            ResponseStatus::Success => 200,
+            ResponseStatus::Error   => 400,
+            ResponseStatus::Fail    => 500,
+        }, $policy);
     }
 
     public function isSuccess(): bool
@@ -62,16 +68,5 @@ final readonly class Code
         return $this->status === ResponseStatus::Success;
     }
 
-    public function httpStatusFor(HttpStatusPolicy $policy): int
-    {
-        if ($this->isSuccess()) {
-            return $this->httpStatus;
-        }
 
-        return match ($policy) {
-            HttpStatusPolicy::Always200 => 200,
-            HttpStatusPolicy::Always500 => 500,
-            HttpStatusPolicy::Strict    => $this->httpStatus,
-        };
-    }
 }

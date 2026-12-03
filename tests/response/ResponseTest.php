@@ -30,17 +30,30 @@ final class ResponseTest extends TestCase
         ));
     }
 
+    public function testErrorDelegatesToFormatter(): void
+    {
+        $expected  = jsonResponse(['error' => true]);
+        $formatter = $this->createMock(Formatter::class);
+        $formatter->expects(self::once())
+            ->method('error')
+            ->with('error', 422, ['field' => 'required'], [], [])
+            ->willReturn($expected);
+
+        $response = new Response($formatter);
+        self::assertSame($expected, $response->error('error', 422, ['field' => 'required']));
+    }
+
     public function testFailDelegatesToFormatter(): void
     {
         $expected  = jsonResponse(['error' => true]);
         $formatter = $this->createMock(Formatter::class);
         $formatter->expects(self::once())
             ->method('fail')
-            ->with('error', 422, ['field' => 'required'], [], [])
+            ->with('failed', 500, ['field' => 'required'], [], [])
             ->willReturn($expected);
 
         $response = new Response($formatter);
-        self::assertSame($expected, $response->fail('error', 422, ['field' => 'required']));
+        self::assertSame($expected, $response->fail('failed', 500, ['field' => 'required']));
     }
 
     public function testBackedEnumCodeIsDelegated(): void

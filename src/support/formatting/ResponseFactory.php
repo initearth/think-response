@@ -12,10 +12,8 @@ use think\App;
 
 final readonly class ResponseFactory
 {
-    public function __construct(
-        private App $app,
-        private ResponseConfig $config
-    ) {
+    public function __construct(private App $app)
+    {
     }
 
     /**
@@ -27,7 +25,7 @@ final readonly class ResponseFactory
     {
         $response = $this->app->invokeClass(JsonResponse::class, [
             'payload' => $payload,
-            'code'    => $code->httpStatusFor($this->config->httpStatusPolicy),
+            'code'    => $code->httpStatus,
         ]);
 
         if (!$response instanceof JsonResponse) {

@@ -133,11 +133,11 @@ final class FormatterTest extends TestCase
     {
         $formatter = formatter([
             'messages'        => [],
-            'default_message' => ['success' => '成功兜底', 'fail' => '失败兜底'],
+            'default_message' => ['success' => '成功兜底', 'error' => '异常兜底', 'fail' => '失败兜底'],
         ]);
 
         self::assertSame('成功兜底', $formatter->format(null, '', 206001)['message']);
-        self::assertSame('失败兜底', $formatter->format(null, '', 402001)['message']);
+        self::assertSame('异常兜底', $formatter->format(null, '', 402001)['message']);
     }
 
     public function testEmptyDataBecomesObject(): void
@@ -295,6 +295,17 @@ final class FormatterTest extends TestCase
         self::assertSame('fail', $payload['status']);
     }
 
+    public function testErrorWithSuccessCodeNormalizes(): void
+    {
+        $response = (formatter())->error('请求失败', 200);
+
+        /** @var array<string, mixed> $payload */
+        $payload = json_decode($response->getContent(), true);
+
+        self::assertSame(400, $payload['code']);
+        self::assertSame('error', $payload['status']);
+    }
+
     public function testSuccessWithFailureCodeNormalizes(): void
     {
         $response = (formatter())->success(['id' => 1], '', 500);
@@ -309,8 +320,17 @@ final class FormatterTest extends TestCase
     public function testStrictCodeRejectsIntentMismatch(): void
     {
         $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('fail() requires a 5xx response code, got 200.');
 
         (formatter(['strict_code' => true]))->fail('失败消息', 200);
+    }
+
+    public function testStrictCodeRejectsWrongFailureSegment(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('error() requires a 4xx response code, got 500.');
+
+        (formatter(['strict_code' => true]))->error('请求失败', 500);
     }
 }
 

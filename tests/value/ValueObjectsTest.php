@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace tests\value;
 
-use Initearth\ThinkResponse\enums\HttpStatusPolicy;
 use Initearth\ThinkResponse\value\Code;
 use Initearth\ThinkResponse\value\ResponseConfig;
 use PHPUnit\Framework\TestCase;
@@ -18,12 +17,6 @@ final class ValueObjectsTest extends TestCase
         self::assertSame(500, Code::from(500102)->httpStatus);
     }
 
-    public function testHttpStatusPolicyOnlyRewritesFailureResponses(): void
-    {
-        self::assertSame(200, Code::from(200101)->httpStatusFor(HttpStatusPolicy::Always200));
-        self::assertSame(200, Code::from(404001)->httpStatusFor(HttpStatusPolicy::Always200));
-        self::assertSame(500, Code::from(404001)->httpStatusFor(HttpStatusPolicy::Always500));
-    }
 
     public function testResponseConfigExposesMessagesAndDefaultsThroughPropertyHooks(): void
     {

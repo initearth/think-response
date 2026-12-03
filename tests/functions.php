@@ -51,7 +51,7 @@ if (!function_exists('formatter')) {
         $normalizer    = new DataNormalizer($descriptions, $config);
         $messages      = new MessageResolver($config, $translations, $descriptions);
         $pagination    = new PaginationFormatter($normalizer);
-        $responses     = new ResponseFactory(new App(sys_get_temp_dir()), $config);
+        $responses     = new ResponseFactory(new App(sys_get_temp_dir()));
 
         return new Formatter($config, $messages, $normalizer, $pagination, $responses);
     }

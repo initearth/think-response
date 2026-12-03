@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace tests\value;
 
 use Initearth\ThinkResponse\enums\CodePolicy;
-use Initearth\ThinkResponse\enums\HttpStatusPolicy;
 use Initearth\ThinkResponse\value\ExceptionConfig;
 use Initearth\ThinkResponse\value\ExceptionMapping;
 use Initearth\ThinkResponse\value\ResponseConfig;
@@ -15,21 +14,7 @@ use think\exception\ValidateException;
 
 final class ResponseConfigTest extends TestCase
 {
-    public function testHttpStatusPolicy(): void
-    {
-        self::assertSame(HttpStatusPolicy::Strict, ResponseConfig::fromArray()->httpStatusPolicy);
-        self::assertSame(HttpStatusPolicy::Strict, ResponseConfig::fromArray(['http_status' => 'strict'])->httpStatusPolicy);
-        self::assertSame(HttpStatusPolicy::Always200, ResponseConfig::fromArray(['http_status' => 'always_200'])->httpStatusPolicy);
-        self::assertSame(HttpStatusPolicy::Always500, ResponseConfig::fromArray(['http_status' => 'always_500'])->httpStatusPolicy);
-    }
 
-    public function testLegacyHttpStatusValuesAreRejected(): void
-    {
-        $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('response.http_status must be strict, always_200 or always_500.');
-
-        ResponseConfig::fromArray(['http_status' => '200']);
-    }
 
     public function testLegacyErrorKeyIsRejected(): void
     {
@@ -135,13 +120,6 @@ final class ResponseConfigTest extends TestCase
         ResponseConfig::fromArray(['fields' => []]);
     }
 
-    public function testHttpStatusRequiresString(): void
-    {
-        $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('response.http_status must be a string.');
-
-        ResponseConfig::fromArray(['http_status' => false]);
-    }
 
     public function testExceptionMustBeArray(): void
     {

@@ -7,6 +7,7 @@ namespace Initearth\ThinkResponse\support\formatting;
 use Initearth\ThinkEnums\support\contracts\TranslationProvider;
 use Initearth\ThinkEnums\support\i18n\EnumDescriptionResolver;
 use Initearth\ThinkEnums\support\key\EnumTranslationKey;
+use Initearth\ThinkResponse\enums\ResponseStatus;
 use Initearth\ThinkResponse\support\ResponseCode;
 use Initearth\ThinkResponse\support\Status;
 use Initearth\ThinkResponse\value\Code;
@@ -57,8 +58,12 @@ final readonly class MessageResolver
         }
 
         $defaults = $this->config->defaultMessages;
-        $key      = $code->isSuccess() ? 'success' : 'fail';
-        $fallback = $code->isSuccess() ? '操作成功' : '操作失败';
+        $key      = $code->status->value;
+        $fallback = match ($code->status) {
+            ResponseStatus::Success => '操作成功',
+            ResponseStatus::Error   => '请求处理失败',
+            ResponseStatus::Fail    => '操作失败',
+        };
         $default  = is_string($defaults[$key] ?? null) && $defaults[$key] !== '' ? $defaults[$key] : $fallback;
 
         return Status::message(

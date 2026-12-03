@@ -27,6 +27,19 @@ interface Formatter
      * @param array<string, mixed> $headers
      * @param array<string, mixed> $options
      */
+    public function error(
+        string $message = '',
+        BackedEnum|int $code = 400,
+        array|object|bool|int|float|string|null $errors = null,
+        array $headers = [],
+        array $options = []
+    ): JsonResponse;
+
+    /**
+     * @param array<array-key, mixed>|object|bool|int|float|string|null $errors
+     * @param array<string, mixed> $headers
+     * @param array<string, mixed> $options
+     */
     public function fail(
         string $message = '',
         BackedEnum|int $code = 500,

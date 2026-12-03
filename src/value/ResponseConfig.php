@@ -6,20 +6,17 @@ namespace Initearth\ThinkResponse\value;
 
 use BackedEnum;
 use Initearth\ThinkResponse\enums\CodePolicy;
-use Initearth\ThinkResponse\enums\HttpStatusPolicy;
 use InvalidArgumentException;
 
 final class ResponseConfig
 {
     private const array ALLOWED_KEYS = [
-        'http_status', 'enum', 'locale', 'strict_code', 'enum_output',
+        'enum', 'locale', 'strict_code', 'enum_output',
         'messages', 'default_message', 'exception',
     ];
 
     /** @var array<string, mixed> */
     public private(set) array $source;
-
-    public private(set) HttpStatusPolicy $httpStatusPolicy;
 
     public private(set) CodePolicy $codePolicy;
 
@@ -48,7 +45,6 @@ final class ResponseConfig
      */
     private function __construct(
         array $source,
-        HttpStatusPolicy $httpStatusPolicy,
         CodePolicy $codePolicy,
         array $enums,
         string $locale,
@@ -56,7 +52,6 @@ final class ResponseConfig
         ExceptionConfig $exception
     ) {
         $this->source           = $source;
-        $this->httpStatusPolicy = $httpStatusPolicy;
         $this->codePolicy       = $codePolicy;
         $this->enums            = $enums;
         $this->locale           = $locale;
@@ -90,12 +85,6 @@ final class ResponseConfig
         $source = self::stringKeyed(array_replace_recursive($defaults, $mergeable));
         $source['exception'] = $exceptionConfig;
 
-        $httpStatus = $source['http_status'] ?? 'strict';
-        if (!is_string($httpStatus)) {
-            throw new InvalidArgumentException('response.http_status must be a string.');
-        }
-
-        $httpStatusPolicy = HttpStatusPolicy::fromValue($httpStatus);
 
         $strictCode = $source['strict_code'] ?? false;
         if (!is_bool($strictCode)) {
@@ -122,7 +111,6 @@ final class ResponseConfig
 
         return new self(
             $source,
-            $httpStatusPolicy,
             $codePolicy,
             $enums,
             $locale,

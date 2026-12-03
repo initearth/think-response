@@ -86,6 +86,7 @@ final class ArchitectureTest extends TestCase
         $facade = $this->read($this->root() . '/src/facade/Response.php');
 
         self::assertStringContainsString('@method static JsonResponse success(', $facade);
+        self::assertStringContainsString('@method static JsonResponse error(', $facade);
         self::assertStringContainsString('@method static JsonResponse fail(', $facade);
         self::assertStringContainsString('extends Facade', $facade);
 

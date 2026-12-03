@@ -6,7 +6,6 @@ namespace tests\service;
 
 use Initearth\ThinkResponse\contract\ArrayFormatter;
 use Initearth\ThinkResponse\contract\Formatter;
-use Initearth\ThinkResponse\enums\HttpStatusPolicy;
 use Initearth\ThinkResponse\Response;
 use Initearth\ThinkResponse\Service;
 use Initearth\ThinkResponse\support\Formatter as FormatterImplementation;
@@ -20,7 +19,7 @@ final class ServiceBindingsTest extends TestCase
 {
     public function testServiceRegistersTypedConfigAndDeclarativeContainerBindings(): void
     {
-        $app = testApp(['http_status' => 'always_200']);
+        $app = testApp();
 
         (new Service($app))->register();
 
@@ -30,7 +29,6 @@ final class ServiceBindingsTest extends TestCase
         }
 
         self::assertInstanceOf(ResponseConfig::class, $config);
-        self::assertSame(HttpStatusPolicy::Always200, $config->httpStatusPolicy);
         self::assertSame(FormatterImplementation::class, $app->getAlias(Formatter::class));
         self::assertSame(FormatterImplementation::class, $app->getAlias(ArrayFormatter::class));
         self::assertSame(Response::class, $app->getAlias(Response::class));
