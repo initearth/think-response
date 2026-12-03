@@ -6,9 +6,9 @@ namespace tests\integration;
 
 use Initearth\ThinkResponse\contract\DescribedEnum;
 use Initearth\ThinkResponse\contract\EnumLabeler;
-use Initearth\ThinkResponse\contract\Formatter as FormatterContract;
 use Initearth\ThinkResponse\contract\ResponsiveException;
 use Initearth\ThinkResponse\exception\Handle;
+use Initearth\ThinkResponse\Response;
 use Initearth\ThinkResponse\value\ResponseConfig;
 use PHPUnit\Framework\TestCase;
 use think\App;
@@ -19,7 +19,7 @@ enum JwtLikeErrorCode: int implements DescribedEnum
 {
     case TokenExpired = 401007;
 
-    public function responseDescription(EnumLabeler $labels, string $locale = 'enums'): string
+    public function responseDescription(EnumLabeler $make_labels, string $locale = 'enums'): string
     {
         return '令牌已过期';
     }
@@ -56,18 +56,18 @@ final class ResponsiveExceptionIntegrationTest extends TestCase
         $app = new App(sys_get_temp_dir());
         $app->config->set([
             'think_response' => [
-                'exception' => ['always' => true],
+                'exception' => ['json_mode' => 'always'],
                 'enum'      => JwtLikeErrorCode::class,
             ],
         ]);
 
         $rawConfig = $this->responseConfig($app);
         $config = ResponseConfig::fromArray($rawConfig);
-        $formatter = formatter($rawConfig);
+        $responseService = api_response($rawConfig);
         $app->instance(ResponseConfig::class, $config);
-        $app->instance(FormatterContract::class, $formatter);
+        $app->instance(Response::class, $responseService);
 
-        $response = (new Handle($app, $config, $formatter))->render(new Request(), new JwtLikeException());
+        $response = (new Handle($app, $config, $responseService))->render(new Request(), new JwtLikeException());
 
         /** @var array<string, mixed> $payload */
         $payload = json_decode($response->getContent(), true);

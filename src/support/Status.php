@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkResponse\support;
 
-use Initearth\ThinkEnums\HttpStatusCode;
+use Initearth\ThinkEnums\enums\HttpStatusCode;
 use Initearth\ThinkResponse\contract\EnumLabeler;
 use Initearth\ThinkResponse\enums\ResponseStatus;
+use Initearth\ThinkResponse\value\Code;
 
 final class Status
 {
@@ -57,12 +58,12 @@ final class Status
 
     public static function httpPrefix(int $code): int
     {
-        return ResponseCode::httpStatus($code);
+        return Code::httpStatus($code);
     }
 
     public static function status(int $code): ResponseStatus
     {
-        return ResponseCode::status($code);
+        return Code::status($code);
     }
 
     public static function businessStatus(int $code): string

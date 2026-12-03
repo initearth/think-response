@@ -10,9 +10,9 @@ final class FormatterBehaviorTest extends TestCase
 {
     public function testFormatterKeepsFixedFiveFieldSchema(): void
     {
-        $formatter = formatter([], stubLabeler());
+        $make_formatter = make_formatter([], stub_labeler());
 
-        $result = $formatter->format([], 'ok', 200);
+        $result = $make_formatter->format(format_code(200), 'ok', []);
 
         self::assertSame(['status', 'code', 'message', 'data', 'error'], array_keys($result));
         self::assertSame('ok', $result['message']);
@@ -22,21 +22,21 @@ final class FormatterBehaviorTest extends TestCase
 
     public function testFormatterResolvesConfiguredMessagesBeforeBuiltInStatusMessages(): void
     {
-        $formatter = formatter(
+        $make_formatter = make_formatter(
             ['messages' => [200101 => '登录成功']],
-            stubLabeler()
+            stub_labeler()
         );
 
-        self::assertSame('登录成功', $formatter->format(null, '', 200101)['message']);
+        self::assertSame('登录成功', $make_formatter->format(format_code(200101), '', null)['message']);
     }
 
     public function testFormatterReadsMessagesFromInjectedLabeler(): void
     {
-        $formatter = formatter(
+        $make_formatter = make_formatter(
             ['enum' => FormatterTestCode::class],
-            stubLabeler('语言包消息')
+            stub_labeler('语言包消息')
         );
 
-        self::assertSame('语言包消息', $formatter->format(null, '', 200101)['message']);
+        self::assertSame('语言包消息', $make_formatter->format(format_code(200101), '', null)['message']);
     }
 }

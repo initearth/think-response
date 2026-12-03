@@ -4,94 +4,47 @@ declare(strict_types=1);
 
 namespace tests\response;
 
-use BackedEnum;
 use Initearth\ThinkResponse\contract\Formatter;
-use Initearth\ThinkResponse\http\JsonResponse;
 use Initearth\ThinkResponse\Response;
+use Initearth\ThinkResponse\support\formatting\ResponseFactory;
+use Initearth\ThinkResponse\value\Code;
+use Initearth\ThinkResponse\value\ResponseConfig;
 use PHPUnit\Framework\TestCase;
+use think\App;
+use think\Paginator;
 
 final class ResponseDelegationTest extends TestCase
 {
     public function testSuccessDelegatesToInjectedFormatter(): void
     {
-        $expected = jsonResponse();
-
-        $formatter = new class ($expected) implements Formatter {
+        $spy = new class () implements Formatter {
             /** @var array<int, array<int, mixed>> */
             public array $calls = [];
 
-            public function __construct(private readonly JsonResponse $expected)
+            public function format(Code $code, string $message, mixed $data = null, mixed $errors = null): array
             {
+                $this->calls[] = [$code->value, $message, $data, $errors];
+
+                return [
+                    'status'  => $code->status->value,
+                    'code'    => $code->value,
+                    'message' => $message,
+                    'data'    => $data,
+                    'error'   => $errors,
+                ];
             }
 
-            /**
-             * @param array<array-key, mixed>|object|bool|int|float|string|null $data
-             * @param array<string, mixed> $headers
-             * @param array<string, mixed> $options
-             */
-            public function success(
-                array|object|bool|int|float|string|null $data = null,
-                string $message = '',
-                BackedEnum|int $code = 200,
-                array $headers = [],
-                array $options = []
-            ): JsonResponse {
-                $this->calls[] = ['success', $data, $message, $code, $headers, $options];
-
-                return $this->expected;
-            }
-
-            /**
-             * @param array<array-key, mixed>|object|bool|int|float|string|null $errors
-             * @param array<string, mixed> $headers
-             * @param array<string, mixed> $options
-             */
-            public function error(
-                string $message = '',
-                BackedEnum|int $code = 400,
-                array|object|bool|int|float|string|null $errors = null,
-                array $headers = [],
-                array $options = []
-            ): JsonResponse {
-                $this->calls[] = ['error', $message, $code, $errors, $headers, $options];
-
-                return $this->expected;
-            }
-
-            /**
-             * @param array<array-key, mixed>|object|bool|int|float|string|null $errors
-             * @param array<string, mixed> $headers
-             * @param array<string, mixed> $options
-             */
-            public function fail(
-                string $message = '',
-                BackedEnum|int $code = 500,
-                array|object|bool|int|float|string|null $errors = null,
-                array $headers = [],
-                array $options = []
-            ): JsonResponse {
-                $this->calls[] = ['fail', $message, $code, $errors, $headers, $options];
-
-                return $this->expected;
+            /** @param Paginator<mixed> $paginator */
+            public function paginate(Paginator $paginator): array
+            {
+                return [];
             }
         };
 
-        $result = (new Response($formatter))->success(
-            ['id' => 1],
-            'ok',
-            201,
-            ['X-Test' => '1'],
-            ['json_encode_param' => JSON_UNESCAPED_UNICODE]
-        );
+        $response = new Response($spy, new ResponseFactory(new App(sys_get_temp_dir())), ResponseConfig::fromArray());
+        $result = $response->success(['id' => 1], 'ok', 201);
 
-        self::assertSame($expected, $result);
-        self::assertSame([[
-            'success',
-            ['id' => 1],
-            'ok',
-            201,
-            ['X-Test' => '1'],
-            ['json_encode_param' => JSON_UNESCAPED_UNICODE],
-        ]], $formatter->calls);
+        self::assertSame(201, $result->getCode());
+        self::assertSame([[201, 'ok', ['id' => 1], null]], $spy->calls);
     }
 }

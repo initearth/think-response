@@ -23,4 +23,25 @@ final class RequestNegotiationTest extends TestCase
 
         self::assertFalse(RequestNegotiation::wantsJson($request));
     }
+
+    public function testVendorJsonMediaTypeSelectsJson(): void
+    {
+        $request = (new Request())->withHeader(['Accept' => 'application/vnd.api+json']);
+
+        self::assertTrue(RequestNegotiation::wantsJson($request));
+    }
+
+    public function testZeroQualityJsonIsIgnored(): void
+    {
+        $request = (new Request())->withHeader(['Accept' => 'application/json;q=0, text/html;q=1']);
+
+        self::assertFalse(RequestNegotiation::wantsJson($request));
+    }
+
+    public function testWildcardDoesNotSelectJson(): void
+    {
+        $request = (new Request())->withHeader(['Accept' => '*/*']);
+
+        self::assertFalse(RequestNegotiation::wantsJson($request));
+    }
 }

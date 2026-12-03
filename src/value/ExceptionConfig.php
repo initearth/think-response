@@ -5,25 +5,21 @@ declare(strict_types=1);
 namespace Initearth\ThinkResponse\value;
 
 use Initearth\ThinkResponse\enums\CodePolicy;
+use Initearth\ThinkResponse\enums\ExceptionJsonMode;
 use InvalidArgumentException;
 use Throwable;
 
 final readonly class ExceptionConfig
 {
-    private const array ALLOWED_KEYS = [
-        'enable', 'override', 'always', 'debug', 'debug_detail', 'map_merge', 'map',
-    ];
+    private const array ALLOWED_KEYS = ['enable', 'json_mode', 'debug', 'map'];
 
     /**
      * @param array<class-string<Throwable>, ExceptionMapping> $map
      */
-    public function __construct(
+    private function __construct(
         public bool $enable,
-        public bool $override,
-        public bool $always,
+        public ExceptionJsonMode $jsonMode,
         public ?bool $debug,
-        public bool $debugDetail,
-        public bool $mapMerge,
         public array $map,
     ) {
     }
@@ -40,30 +36,27 @@ final readonly class ExceptionConfig
             }
         }
 
+        $modeValue = array_key_exists('json_mode', $config) ? $config['json_mode'] : ($defaults['json_mode'] ?? 'negotiate');
+        $jsonMode = ExceptionJsonMode::tryFrom(is_string($modeValue) ? $modeValue : '');
+        if ($jsonMode === null) {
+            throw new InvalidArgumentException('response.exception.json_mode must be negotiate, always or never.');
+        }
+
         $debug = array_key_exists('debug', $config) ? $config['debug'] : ($defaults['debug'] ?? null);
         if ($debug !== null && !is_bool($debug)) {
             throw new InvalidArgumentException('response.exception.debug must be a boolean or null.');
         }
 
-        $mapMerge  = self::boolean($config, $defaults, 'map_merge', true);
-        $defaultMap = self::map(is_array($defaults['map'] ?? null) ? $defaults['map'] : [], $codePolicy);
-        $rawMap    = $config['map'] ?? [];
+        $rawMap = array_key_exists('map', $config) ? $config['map'] : ($defaults['map'] ?? []);
         if (!is_array($rawMap)) {
             throw new InvalidArgumentException('response.exception.map must be an array.');
         }
 
-        $mapSource = $mapMerge
-            ? array_replace($defaultMap, self::map($rawMap, $codePolicy))
-            : self::map($rawMap, $codePolicy);
-
         return new self(
             self::boolean($config, $defaults, 'enable', true),
-            self::boolean($config, $defaults, 'override', false),
-            self::boolean($config, $defaults, 'always', false),
+            $jsonMode,
             $debug,
-            self::boolean($config, $defaults, 'debug_detail', false),
-            $mapMerge,
-            $mapSource
+            self::map($rawMap, $codePolicy)
         );
     }
 

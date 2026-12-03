@@ -24,7 +24,7 @@ final class ConfigCommand extends Command
     {
         $this->output->writeln(sprintf('code_policy : %s', $this->config->codePolicy->value));
         $this->output->writeln(sprintf('locale      : %s', $this->config->locale));
-        $this->output->writeln(sprintf('enum_output : %s', $this->config->enumOutput));
+        $this->output->writeln(sprintf('enum_output : %s', $this->config->enumOutput->value));
         $this->output->writeln(sprintf(
             'enums       : %s',
             $this->config->enums === [] ? '-' : implode(', ', $this->config->enums)

@@ -6,6 +6,7 @@ namespace tests\service;
 
 use Initearth\ThinkResponse\contract\ArrayFormatter;
 use Initearth\ThinkResponse\contract\Formatter;
+use Initearth\ThinkResponse\exception\Handle;
 use Initearth\ThinkResponse\Response;
 use Initearth\ThinkResponse\Service;
 use Initearth\ThinkResponse\support\Formatter as FormatterImplementation;
@@ -19,7 +20,7 @@ final class ServiceBindingsTest extends TestCase
 {
     public function testServiceRegistersTypedConfigAndDeclarativeContainerBindings(): void
     {
-        $app = testApp();
+        $app = create_test_app();
 
         (new Service($app))->register();
 
@@ -34,13 +35,13 @@ final class ServiceBindingsTest extends TestCase
         self::assertSame(Response::class, $app->getAlias(Response::class));
     }
 
-    public function testServiceDoesNotReplaceCustomExceptionHandler(): void
+    public function testServiceReplacesCustomExceptionHandlerWhenEnabled(): void
     {
-        $app = testApp();
+        $app = create_test_app();
         $app->bind(ThinkHandle::class, stdClass::class);
 
         (new Service($app))->register();
 
-        self::assertSame(stdClass::class, $app->getAlias(ThinkHandle::class));
+        self::assertSame(Handle::class, $app->getAlias(ThinkHandle::class));
     }
 }

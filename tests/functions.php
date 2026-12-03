@@ -2,15 +2,18 @@
 
 declare(strict_types=1);
 
-use Initearth\ThinkEnums\EnumI18n;
+use Initearth\ThinkEnums\i18n\EnumI18n;
 use Initearth\ThinkResponse\contract\EnumLabeler;
+use Initearth\ThinkResponse\enums\CodePolicy;
 use Initearth\ThinkResponse\http\JsonResponse;
+use Initearth\ThinkResponse\Response;
 use Initearth\ThinkResponse\support\EnumLabelerAdapter;
 use Initearth\ThinkResponse\support\Formatter;
 use Initearth\ThinkResponse\support\formatting\DataNormalizer;
 use Initearth\ThinkResponse\support\formatting\MessageResolver;
 use Initearth\ThinkResponse\support\formatting\PaginationFormatter;
 use Initearth\ThinkResponse\support\formatting\ResponseFactory;
+use Initearth\ThinkResponse\value\Code;
 use Initearth\ThinkResponse\value\ResponseConfig;
 use think\App;
 use think\Config;
@@ -19,8 +22,8 @@ use think\Cookie;
 use think\Lang;
 use think\Request;
 
-if (!function_exists('labels')) {
-    function labels(?EnumLabeler $labeler = null): EnumLabeler
+if (!function_exists('make_labels')) {
+    function make_labels(?EnumLabeler $labeler = null): EnumLabeler
     {
         if ($labeler !== null) {
             return $labeler;
@@ -40,34 +43,58 @@ if (!function_exists('labels')) {
     }
 }
 
-if (!function_exists('jsonResponse')) {
+if (!function_exists('format_code')) {
+    function format_code(BackedEnum|int $code, string $policy = 'strict'): Code
+    {
+        return Code::parse($code, CodePolicy::from($policy));
+    }
+}
+
+if (!function_exists('create_json_response')) {
     /** @param array<string, mixed> $payload */
-    function jsonResponse(array $payload = [], int $code = 200): JsonResponse
+    function create_json_response(array $payload = [], int $code = 200): JsonResponse
     {
         return new JsonResponse(new Cookie(new Request()), $payload, $code);
     }
 }
 
-if (!function_exists('formatter')) {
+if (!function_exists('make_formatter')) {
     /** @param array<string, mixed> $config */
-    function formatter(array $config = [], ?EnumLabeler $labeler = null): Formatter
+    function make_formatter(array $config = [], ?EnumLabeler $labeler = null): Formatter
     {
-        $config       = ResponseConfig::fromArray($config);
-        $labels       = labels($labeler);
-        $normalizer   = new DataNormalizer($labels, $config);
-        $messages     = new MessageResolver($config, $labels);
-        $pagination   = new PaginationFormatter($normalizer);
-        $responses    = new ResponseFactory(new App(sys_get_temp_dir()));
+        $responseConfig = ResponseConfig::fromArray($config);
+        $labels         = make_labels($labeler);
+        $normalizer     = new DataNormalizer($labels, $responseConfig);
+        $messages       = new MessageResolver($responseConfig, $labels);
+        $pagination     = new PaginationFormatter($normalizer);
 
-        return new Formatter($config, $messages, $normalizer, $pagination, $responses);
+        return new Formatter($messages, $normalizer, $pagination);
     }
 }
 
-if (!function_exists('testApp')) {
+if (!function_exists('api_response')) {
+    /** @param array<string, mixed> $config */
+    function api_response(array $config = [], ?EnumLabeler $labeler = null): Response
+    {
+        $responseConfig = ResponseConfig::fromArray($config);
+        $labels         = make_labels($labeler);
+        $normalizer     = new DataNormalizer($labels, $responseConfig);
+        $messages       = new MessageResolver($responseConfig, $labels);
+        $pagination     = new PaginationFormatter($normalizer);
+
+        return new Response(
+            new Formatter($messages, $normalizer, $pagination),
+            new ResponseFactory(new App(sys_get_temp_dir())),
+            $responseConfig
+        );
+    }
+}
+
+if (!function_exists('create_test_app')) {
     /**
      * @param array<string, mixed> $config
      */
-    function testApp(array $config = []): App
+    function create_test_app(array $config = []): App
     {
         $app = new App(sys_get_temp_dir());
 
@@ -94,8 +121,8 @@ if (!function_exists('testApp')) {
     }
 }
 
-if (!function_exists('stubLabeler')) {
-    function stubLabeler(?string $label = null): EnumLabeler
+if (!function_exists('stub_labeler')) {
+    function stub_labeler(?string $label = null): EnumLabeler
     {
         return new class ($label) implements EnumLabeler {
             public function __construct(private readonly ?string $label)
@@ -110,11 +137,11 @@ if (!function_exists('stubLabeler')) {
     }
 }
 
-if (!function_exists('labelerFor')) {
+if (!function_exists('labeler_for')) {
     /**
      * @param array<class-string, array<string, string>> $map
      */
-    function labelerFor(array $map): EnumLabeler
+    function labeler_for(array $map): EnumLabeler
     {
         return new class ($map) implements EnumLabeler {
             /** @param array<class-string, array<string, string>> $map */

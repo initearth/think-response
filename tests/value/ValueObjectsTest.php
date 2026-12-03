@@ -12,9 +12,9 @@ final class ValueObjectsTest extends TestCase
 {
     public function testCodeDerivesHttpStatusFromBusinessCode(): void
     {
-        self::assertSame(200, Code::from(200101)->httpStatus);
-        self::assertSame(404, Code::from(404001)->httpStatus);
-        self::assertSame(500, Code::from(500102)->httpStatus);
+        self::assertSame(200, Code::parse(200101)->httpStatus);
+        self::assertSame(404, Code::parse(404001)->httpStatus);
+        self::assertSame(500, Code::parse(500102)->httpStatus);
     }
 
 

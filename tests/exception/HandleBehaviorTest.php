@@ -4,13 +4,15 @@ declare(strict_types=1);
 
 namespace tests\exception;
 
-use BackedEnum;
 use Initearth\ThinkResponse\contract\Formatter;
 use Initearth\ThinkResponse\exception\Handle;
-use Initearth\ThinkResponse\http\JsonResponse;
+use Initearth\ThinkResponse\Response;
+use Initearth\ThinkResponse\support\formatting\ResponseFactory;
+use Initearth\ThinkResponse\value\Code;
 use Initearth\ThinkResponse\value\ResponseConfig;
 use PHPUnit\Framework\TestCase;
 use think\exception\ValidateException;
+use think\Paginator;
 use think\Request;
 
 final class HandleBehaviorTest extends TestCase
@@ -18,74 +20,45 @@ final class HandleBehaviorTest extends TestCase
     public function testHandleMapsValidationErrorsIntoUnifiedFailPayload(): void
     {
         $config = ResponseConfig::fromArray([
-            'exception' => ['always' => true, 'debug' => false],
+            'exception' => ['json_mode' => 'always', 'debug' => false],
         ]);
 
-        $formatter = new class () implements Formatter {
+        $spy = new class () implements Formatter {
             /** @var array<int, mixed> */
             public array $arguments = [];
 
-            /**
-             * @param array<array-key, mixed>|object|bool|int|float|string|null $data
-             * @param array<string, mixed> $headers
-             * @param array<string, mixed> $options
-             */
-            public function success(
-                array|object|bool|int|float|string|null $data = null,
-                string $message = '',
-                BackedEnum|int $code = 200,
-                array $headers = [],
-                array $options = []
-            ): JsonResponse {
-                $this->arguments = [$message, $code, $data, $headers, $options];
+            public function format(Code $code, string $message, mixed $data = null, mixed $errors = null): array
+            {
+                $this->arguments = [$message, $code->value, $errors];
 
-                return jsonResponse();
+                return [
+                    'status'  => $code->status->value,
+                    'code'    => $code->value,
+                    'message' => $message,
+                    'data'    => $data,
+                    'error'   => $errors,
+                ];
             }
 
-            /**
-             * @param array<array-key, mixed>|object|bool|int|float|string|null $errors
-             * @param array<string, mixed> $headers
-             * @param array<string, mixed> $options
-             */
-            public function error(
-                string $message = '',
-                BackedEnum|int $code = 400,
-                array|object|bool|int|float|string|null $errors = null,
-                array $headers = [],
-                array $options = []
-            ): JsonResponse {
-                $this->arguments = [$message, $code, $errors, $headers, $options];
-
-                return jsonResponse();
-            }
-
-            /**
-             * @param array<array-key, mixed>|object|bool|int|float|string|null $errors
-             * @param array<string, mixed> $headers
-             * @param array<string, mixed> $options
-             */
-            public function fail(
-                string $message = '',
-                BackedEnum|int $code = 500,
-                array|object|bool|int|float|string|null $errors = null,
-                array $headers = [],
-                array $options = []
-            ): JsonResponse {
-                $this->arguments = [$message, $code, $errors, $headers, $options];
-
-                return jsonResponse();
+            /** @param Paginator<mixed> $paginator */
+            public function paginate(Paginator $paginator): array
+            {
+                return [];
             }
         };
 
+        $app = create_test_app();
+        $app->instance(\think\Cookie::class, new \think\Cookie(new Request(), []));
+        $response = new Response($spy, new ResponseFactory($app), $config);
         $errors = ['email' => ['邮箱不能为空']];
 
-        (new Handle(testApp(), $config, $formatter))->render(
+        (new Handle($app, $config, $response))->render(
             new Request(),
             new ValidateException($errors)
         );
 
-        self::assertIsString($formatter->arguments[0]);
-        self::assertSame(422, $formatter->arguments[1]);
-        self::assertSame($errors, $formatter->arguments[2]);
+        self::assertIsString($spy->arguments[0]);
+        self::assertSame(422, $spy->arguments[1]);
+        self::assertSame($errors, $spy->arguments[2]);
     }
 }

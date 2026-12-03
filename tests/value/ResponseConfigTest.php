@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace tests\value;
 
 use Initearth\ThinkResponse\enums\CodePolicy;
+use Initearth\ThinkResponse\enums\ExceptionJsonMode;
 use Initearth\ThinkResponse\value\ExceptionConfig;
 use Initearth\ThinkResponse\value\ExceptionMapping;
 use Initearth\ThinkResponse\value\ResponseConfig;
@@ -14,8 +15,6 @@ use think\exception\ValidateException;
 
 final class ResponseConfigTest extends TestCase
 {
-
-
     public function testLegacyErrorKeyIsRejected(): void
     {
         $this->expectException(InvalidArgumentException::class);
@@ -24,18 +23,19 @@ final class ResponseConfigTest extends TestCase
         ResponseConfig::fromArray(['error_code' => false]);
     }
 
-    public function testStrictCodeRequiresBoolean(): void
+    public function testCodePolicyRejectsUnknownValue(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('response.strict_code must be a boolean.');
+        $this->expectExceptionMessage('response.code_policy must be strict or coerce.');
 
-        ResponseConfig::fromArray(['strict_code' => 'true']);
+        ResponseConfig::fromArray(['code_policy' => 'invalid']);
     }
 
-    public function testStrictCodeAcceptsBoolean(): void
+    public function testCodePolicyAcceptsStrictAndCoerce(): void
     {
-        self::assertSame(CodePolicy::Strict, ResponseConfig::fromArray(['strict_code' => true])->codePolicy);
-        self::assertSame(CodePolicy::Coerce, ResponseConfig::fromArray(['strict_code' => false])->codePolicy);
+        self::assertSame(CodePolicy::STRICT, ResponseConfig::fromArray(['code_policy' => 'strict'])->codePolicy);
+        self::assertSame(CodePolicy::COERCE, ResponseConfig::fromArray(['code_policy' => 'coerce'])->codePolicy);
+        self::assertSame(CodePolicy::STRICT, ResponseConfig::fromArray()->codePolicy);
     }
 
     public function testExceptionConfigIsTypedAndUsesConfigFileAsSingleSource(): void
@@ -44,26 +44,20 @@ final class ResponseConfigTest extends TestCase
 
         self::assertInstanceOf(ExceptionConfig::class, $default->exception);
         self::assertTrue($default->exception->enable);
-        self::assertFalse($default->exception->override);
-        self::assertFalse($default->exception->always);
+        self::assertSame(ExceptionJsonMode::NEGOTIATE, $default->exception->jsonMode);
         self::assertNull($default->exception->debug);
-        self::assertFalse($default->exception->debugDetail);
-        self::assertTrue($default->exception->mapMerge);
         self::assertArrayHasKey(ValidateException::class, $default->exception->map);
         self::assertInstanceOf(ExceptionMapping::class, $default->exception->map[ValidateException::class]);
     }
 
-    public function testExceptionConfigParsesOverridesAndMapReplacement(): void
+    public function testExceptionConfigParsesOverridesAndMap(): void
     {
         $config = ResponseConfig::fromArray([
             'exception' => [
-                'enable'       => false,
-                'override'     => true,
-                'always'       => true,
-                'debug'        => false,
-                'debug_detail' => true,
-                'map_merge'    => false,
-                'map'          => [
+                'enable'    => false,
+                'json_mode' => 'always',
+                'debug'     => false,
+                'map'       => [
                     ValidateException::class => [
                         'code'    => 422001,
                         'message' => '验证失败',
@@ -75,11 +69,8 @@ final class ResponseConfigTest extends TestCase
         ]);
 
         self::assertFalse($config->exception->enable);
-        self::assertTrue($config->exception->override);
-        self::assertTrue($config->exception->always);
+        self::assertSame(ExceptionJsonMode::ALWAYS, $config->exception->jsonMode);
         self::assertFalse($config->exception->debug);
-        self::assertTrue($config->exception->debugDetail);
-        self::assertFalse($config->exception->mapMerge);
         self::assertCount(1, $config->exception->map);
 
         $mapping = $config->exception->map[ValidateException::class];
@@ -98,12 +89,20 @@ final class ResponseConfigTest extends TestCase
         ResponseConfig::fromArray(['exception' => ['enable' => 'false']]);
     }
 
+    public function testJsonModeRejectsUnknownValue(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('response.exception.json_mode must be negotiate, always or never.');
+
+        ResponseConfig::fromArray(['exception' => ['json_mode' => 'auto']]);
+    }
+
     public function testExceptionMapRejectsNumericStringCode(): void
     {
         $this->expectException(InvalidArgumentException::class);
 
         ResponseConfig::fromArray([
-            'strict_code' => true,
+            'code_policy' => 'strict',
             'exception' => [
                 'map' => [
                     ValidateException::class => ['code' => '422001'],
@@ -222,7 +221,8 @@ final class ResponseConfigTest extends TestCase
     public function testExceptionMapCoercesInvalidCodeWhenNotStrict(): void
     {
         $config = ResponseConfig::fromArray([
-            'exception' => [
+            'code_policy' => 'coerce',
+            'exception'   => [
                 'map' => [
                     ValidateException::class => ['code' => '422'],
                 ],
@@ -236,7 +236,7 @@ final class ResponseConfigTest extends TestCase
     {
         $config = ResponseConfig::fromArray([
             'exception' => [
-                'map_merge' => false,
+
                 'map' => [
                     'NotAnExceptionClass' => ['code' => 500],
                 ],

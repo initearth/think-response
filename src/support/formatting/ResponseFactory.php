@@ -6,7 +6,6 @@ namespace Initearth\ThinkResponse\support\formatting;
 
 use Initearth\ThinkResponse\http\JsonResponse;
 use Initearth\ThinkResponse\value\Code;
-use Initearth\ThinkResponse\value\ResponseConfig;
 use LogicException;
 use think\App;
 

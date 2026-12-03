@@ -32,12 +32,14 @@ final class FacadeTest extends TestCase
     public function testFacadeDelegatesToContainerBinding(): void
     {
         ResponseFacade::success([], 'via facade');
-        ResponseFacade::error('invalid', 422, ['email' => ['required']]);
-        ResponseFacade::fail('failed', 500);
+        ResponseFacade::redirect(['id' => 1], 'moved', 302, ['Location' => '/users/1']);
+        ResponseFacade::error(['email' => ['required']], 'invalid', 422);
+        ResponseFacade::fail(null, 'failed', 500);
 
         self::assertSame(['success', [], 'via facade', 200, [], []], $this->spy->calls[0]);
-        self::assertSame(['error', 'invalid', 422, ['email' => ['required']], [], []], $this->spy->calls[1]);
-        self::assertSame(['fail', 'failed', 500, null, [], []], $this->spy->calls[2]);
+        self::assertSame(['redirect', ['id' => 1], 'moved', 302, ['Location' => '/users/1'], []], $this->spy->calls[1]);
+        self::assertSame(['error', ['email' => ['required']], 'invalid', 422, [], []], $this->spy->calls[2]);
+        self::assertSame(['fail', null, 'failed', 500, [], []], $this->spy->calls[3]);
     }
 }
 
@@ -47,12 +49,11 @@ final class ResponseSpy
     public array $calls = [];
 
     /**
-     * @param array<array-key, mixed>|object|bool|int|float|string|null $data
      * @param array<string, mixed> $headers
      * @param array<string, mixed> $options
      */
     public function success(
-        array|object|bool|int|float|string|null $data = null,
+        mixed $data = null,
         string $message = '',
         BackedEnum|int $code = 200,
         array $headers = [],
@@ -60,40 +61,54 @@ final class ResponseSpy
     ): JsonResponse {
         $this->calls[] = ['success', $data, $message, $code, $headers, $options];
 
-        return jsonResponse();
+        return create_json_response();
     }
 
     /**
-     * @param array<array-key, mixed>|object|bool|int|float|string|null $errors
+     * @param array<string, mixed> $headers
+     * @param array<string, mixed> $options
+     */
+    public function redirect(
+        mixed $data = null,
+        string $message = '',
+        BackedEnum|int $code = 302,
+        array $headers = [],
+        array $options = []
+    ): JsonResponse {
+        $this->calls[] = ['redirect', $data, $message, $code, $headers, $options];
+
+        return create_json_response();
+    }
+
+    /**
      * @param array<string, mixed> $headers
      * @param array<string, mixed> $options
      */
     public function error(
+        mixed $errors = null,
         string $message = '',
         BackedEnum|int $code = 400,
-        array|object|bool|int|float|string|null $errors = null,
         array $headers = [],
         array $options = []
     ): JsonResponse {
-        $this->calls[] = ['error', $message, $code, $errors, $headers, $options];
+        $this->calls[] = ['error', $errors, $message, $code, $headers, $options];
 
-        return jsonResponse();
+        return create_json_response();
     }
 
     /**
-     * @param array<array-key, mixed>|object|bool|int|float|string|null $errors
      * @param array<string, mixed> $headers
      * @param array<string, mixed> $options
      */
     public function fail(
+        mixed $errors = null,
         string $message = '',
         BackedEnum|int $code = 500,
-        array|object|bool|int|float|string|null $errors = null,
         array $headers = [],
         array $options = []
     ): JsonResponse {
-        $this->calls[] = ['fail', $message, $code, $errors, $headers, $options];
+        $this->calls[] = ['fail', $errors, $message, $code, $headers, $options];
 
-        return jsonResponse();
+        return create_json_response();
     }
 }

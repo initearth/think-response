@@ -6,11 +6,11 @@ namespace Initearth\ThinkResponse\enums;
 
 enum CodePolicy: string
 {
-    case Strict = 'strict';
-    case Coerce = 'coerce';
+    case STRICT = 'strict';
+    case COERCE = 'coerce';
 
     public static function fromStrict(bool $strict): self
     {
-        return $strict ? self::Strict : self::Coerce;
+        return $strict ? self::STRICT : self::COERCE;
     }
 }

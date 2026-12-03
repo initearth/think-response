@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace tests\exception;
 
-use BackedEnum;
 use Initearth\ThinkResponse\contract\Formatter as FormatterContract;
 use Initearth\ThinkResponse\contract\ResponsiveException;
 use Initearth\ThinkResponse\exception\Handle;
-use Initearth\ThinkResponse\http\JsonResponse;
+use Initearth\ThinkResponse\Response;
+use Initearth\ThinkResponse\support\formatting\ResponseFactory;
+use Initearth\ThinkResponse\value\Code;
 use Initearth\ThinkResponse\value\ResponseConfig;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
@@ -16,6 +17,7 @@ use think\App;
 use think\Container;
 use think\exception\HttpResponseException;
 use think\exception\ValidateException;
+use think\Paginator;
 use think\Request;
 use think\Response as ThinkResponse;
 
@@ -70,12 +72,14 @@ final class HandleTest extends TestCase
 
     public function testValidateExceptionIsReturnedAsJson(): void
     {
-        [$app, $spy, $config] = $this->appWithResponseSpy(['always' => true]);
+        [$app, $spy, $config] = $this->appWithResponseSpy(['json_mode' => 'always']);
         $errors = ['email' => ['邮箱不能为空']];
 
-        $response = (new Handle($app, $config, $spy))->render(new Request(), new ValidateException($errors));
+        $response = (new Handle($app, $config, $this->responseFor($app)))->render(new Request(), new ValidateException($errors));
 
-        self::assertSame('[]', $response->getContent());
+        /** @var array<string, mixed> $payload */
+        $payload = json_decode($response->getContent(), true);
+        self::assertSame('error', $payload['status']);
         self::assertSame(422, $spy->arguments[1]);
         self::assertSame($errors, $spy->arguments[2]);
     }
@@ -83,7 +87,7 @@ final class HandleTest extends TestCase
     public function testMappedErrorTakesPrecedenceOverValidateExceptionError(): void
     {
         [$app, $spy, $config] = $this->appWithResponseSpy([
-            'always' => true,
+            'json_mode' => 'always',
             'map'    => [
                 ValidateException::class => [
                     'code'    => 422,
@@ -93,7 +97,7 @@ final class HandleTest extends TestCase
             ],
         ]);
 
-        (new Handle($app, $config, $spy))->render(
+        (new Handle($app, $config, $this->responseFor($app)))->render(
             new Request(),
             new ValidateException(['email' => ['邮箱不能为空']])
         );
@@ -104,7 +108,7 @@ final class HandleTest extends TestCase
     public function testMappedExceptionAcceptsBackedEnumCode(): void
     {
         [$app, $spy, $config] = $this->appWithResponseSpy([
-            'always' => true,
+            'json_mode' => 'always',
             'map'    => [
                 ValidateException::class => [
                     'code'    => MappedResponseCode::Validation,
@@ -114,7 +118,7 @@ final class HandleTest extends TestCase
             ],
         ]);
 
-        (new Handle($app, $config, $spy))->render(
+        (new Handle($app, $config, $this->responseFor($app)))->render(
             new Request(),
             new ValidateException(['email' => ['邮箱不能为空']])
         );
@@ -125,12 +129,15 @@ final class HandleTest extends TestCase
 
     public function testInvalidMappedCodeCoercesTo500(): void
     {
-        [$app, $spy, $config] = $this->appWithResponseSpy([
-            'always' => true,
-            'map'    => [\LogicException::class => ['code' => 999, 'message' => '非法码']],
-        ]);
+        [$app, $spy, $config] = $this->appWithResponseSpy(
+            [
+                'json_mode' => 'always',
+                'map'    => [\LogicException::class => ['code' => 999, 'message' => '非法码']],
+            ],
+            ['code_policy' => 'coerce']
+        );
 
-        (new Handle($app, $config, $spy))->render(new Request(), new \LogicException('boom'));
+        (new Handle($app, $config, $this->responseFor($app)))->render(new Request(), new \LogicException('boom'));
 
         self::assertSame(500, $spy->arguments[1]);
     }
@@ -139,78 +146,66 @@ final class HandleTest extends TestCase
     {
         [$app, $spy, $config] = $this->appWithResponseSpy(
             [
-                'always' => true,
+                'json_mode' => 'always',
                 'map'    => [\LogicException::class => ['code' => 999]],
             ],
-            ['strict_code' => true]
+            ['code_policy' => 'strict']
         );
 
         $this->expectException(InvalidArgumentException::class);
 
-        (new Handle($app, $config, $spy))->render(new Request(), new \LogicException('boom'));
+        (new Handle($app, $config, $this->responseFor($app)))->render(new Request(), new \LogicException('boom'));
     }
 
-    public function testDebugDetailIsAttachedWhenDebugEnabled(): void
+    public function testDebugExposesMessageOnly(): void
     {
         [$app, $spy, $config] = $this->appWithResponseSpy([
-            'always'       => true,
-            'debug'        => true,
-            'debug_detail' => true,
+            'json_mode' => 'always',
+            'debug'     => true,
         ]);
-        $exception = new \RuntimeException('boom');
 
-        (new Handle($app, $config, $spy))->render(new Request(), $exception);
+        (new Handle($app, $config, $this->responseFor($app)))->render(new Request(), new \RuntimeException('boom'));
 
-        /** @var array<string, mixed> $errors */
-        $errors = $spy->arguments[2];
-        self::assertSame('boom', $errors['message']);
-        self::assertSame(\RuntimeException::class, $errors['exception']);
-        self::assertSame($exception->getFile(), $errors['file']);
-        self::assertSame($exception->getLine(), $errors['line']);
-
-        /** @var array<int, array<string, mixed>> $trace */
-        $trace = $errors['trace'];
-        self::assertNotEmpty($trace);
-        self::assertArrayNotHasKey('args', $trace[0]);
+        self::assertSame('boom', $spy->arguments[0]);
+        self::assertNull($spy->arguments[2]);
     }
 
-    public function testDebugDetailIsNotExposedWhenDebugDisabled(): void
+    public function testDebugDisabledHidesMessage(): void
     {
         [$app, $spy, $config] = $this->appWithResponseSpy([
-            'always'       => true,
-            'debug'        => false,
-            'debug_detail' => true,
+            'json_mode' => 'always',
+            'debug'     => false,
         ]);
 
-        (new Handle($app, $config, $spy))->render(new Request(), new \RuntimeException('boom'));
+        (new Handle($app, $config, $this->responseFor($app)))->render(new Request(), new \RuntimeException('boom'));
 
+        self::assertSame('', $spy->arguments[0]);
         self::assertNull($spy->arguments[2]);
     }
 
     public function testDebugNullFollowsApplicationDebug(): void
     {
-        [$app, $spy, $config] = $this->appWithResponseSpy(['always' => true]);
+        [$app, $spy, $config] = $this->appWithResponseSpy(['json_mode' => 'always']);
         $app->debug(true);
 
-        (new Handle($app, $config, $spy))->render(new Request(), new \RuntimeException('boom'));
+        (new Handle($app, $config, $this->responseFor($app)))->render(new Request(), new \RuntimeException('boom'));
 
         self::assertSame('boom', $spy->arguments[0]);
 
-        [$app, $spy, $config] = $this->appWithResponseSpy(['always' => true]);
+        [$app, $spy, $config] = $this->appWithResponseSpy(['json_mode' => 'always']);
         $app->debug(false);
 
-        (new Handle($app, $config, $spy))->render(new Request(), new \RuntimeException('boom'));
+        (new Handle($app, $config, $this->responseFor($app)))->render(new Request(), new \RuntimeException('boom'));
 
         self::assertSame('', $spy->arguments[0]);
     }
 
-    public function testDebugDetailKeepsMappedError(): void
+    public function testMappedErrorIsKeptInDebugMode(): void
     {
         [$app, $spy, $config] = $this->appWithResponseSpy([
-            'always'       => true,
-            'debug'        => true,
-            'debug_detail' => true,
-            'map'          => [
+            'json_mode' => 'always',
+            'debug'     => true,
+            'map'       => [
                 ValidateException::class => [
                     'code'    => 422,
                     'message' => '验证失败',
@@ -219,7 +214,7 @@ final class HandleTest extends TestCase
             ],
         ]);
 
-        (new Handle($app, $config, $spy))->render(
+        (new Handle($app, $config, $this->responseFor($app)))->render(
             new Request(),
             new ValidateException(['raw' => ['被替换']])
         );
@@ -227,7 +222,8 @@ final class HandleTest extends TestCase
         /** @var array<string, mixed> $errors */
         $errors = $spy->arguments[2];
         self::assertSame(['邮箱不能为空'], $errors['email']);
-        self::assertSame(ValidateException::class, $errors['exception']);
+        self::assertArrayNotHasKey('exception', $errors);
+        self::assertArrayNotHasKey('trace', $errors);
     }
 
     public function testAcceptJsonSelectsJsonResponse(): void
@@ -235,22 +231,27 @@ final class HandleTest extends TestCase
         [$app, $spy, $config] = $this->appWithResponseSpy();
         $request = (new Request())->withHeader(['Accept' => 'application/json']);
 
-        $response = (new Handle($app, $config, $spy))->render($request, new \RuntimeException('boom'));
+        $response = (new Handle($app, $config, $this->responseFor($app)))->render($request, new \RuntimeException('boom'));
 
-        self::assertSame('[]', $response->getContent());
+        /** @var array<string, mixed> $payload */
+        $payload = json_decode($response->getContent(), true);
+        self::assertSame('fail', $payload['status']);
         self::assertSame(500, $spy->arguments[1]);
     }
 
     public function testResponsiveExceptionUsesItsResponseCode(): void
     {
-        [$app, $spy, $config] = $this->appWithResponseSpy(['always' => true]);
+        [$app, $spy, $config] = $this->appWithResponseSpy(['json_mode' => 'always']);
 
-        $response = (new Handle($app, $config, $spy))->render(new Request(), new TestResponsiveException());
+        $response = (new Handle($app, $config, $this->responseFor($app)))->render(new Request(), new TestResponsiveException());
 
         self::assertSame('签名无效', $spy->arguments[0]);
         self::assertSame(401002, $spy->arguments[1]);
         self::assertNull($spy->arguments[2]);
-        self::assertSame('[]', $response->getContent());
+
+        /** @var array<string, mixed> $payload */
+        $payload = json_decode($response->getContent(), true);
+        self::assertSame('error', $payload['status']);
     }
 
     public function testHttpResponseExceptionIsPassedThrough(): void
@@ -258,7 +259,7 @@ final class HandleTest extends TestCase
         [$app, $spy, $config] = $this->appWithResponseSpy();
         $expected = ThinkResponse::create('jump');
 
-        $response = (new Handle($app, $config, $spy))->render(
+        $response = (new Handle($app, $config, $this->responseFor($app)))->render(
             new Request(),
             new HttpResponseException($expected)
         );
@@ -268,9 +269,12 @@ final class HandleTest extends TestCase
 
     public function testInvalidResponsiveExceptionCodeFallsBackTo500(): void
     {
-        [$app, $spy, $config] = $this->appWithResponseSpy(['always' => true]);
+        [$app, $spy, $config] = $this->appWithResponseSpy(
+            ['json_mode' => 'always'],
+            ['code_policy' => 'coerce']
+        );
 
-        (new Handle($app, $config, $spy))->render(new Request(), new InvalidResponsiveException());
+        (new Handle($app, $config, $this->responseFor($app)))->render(new Request(), new InvalidResponsiveException());
 
         self::assertSame(500, $spy->arguments[1]);
         self::assertSame('', $spy->arguments[0]);
@@ -279,14 +283,14 @@ final class HandleTest extends TestCase
     public function testExceptionMapCanReplaceDefaults(): void
     {
         [$app, $spy, $config] = $this->appWithResponseSpy([
-            'always'    => true,
-            'map_merge' => false,
+            'json_mode'    => 'always',
+
             'map'       => [
                 \LogicException::class => ['code' => 418, 'message' => 'teapot'],
             ],
         ]);
 
-        (new Handle($app, $config, $spy))->render(new Request(), new ValidateException(['x' => ['y']]));
+        (new Handle($app, $config, $this->responseFor($app)))->render(new Request(), new ValidateException(['x' => ['y']]));
 
         self::assertSame(500, $spy->arguments[1]);
         self::assertSame('', $spy->arguments[0]);
@@ -295,17 +299,25 @@ final class HandleTest extends TestCase
     public function testMoreSpecificExceptionMappingWins(): void
     {
         [$app, $spy, $config] = $this->appWithResponseSpy([
-            'always' => true,
+            'json_mode' => 'always',
             'map'    => [
                 \RuntimeException::class => ['code' => 500111, 'message' => '宽泛映射'],
                 \LogicException::class   => ['code' => 400111, 'message' => '具体映射'],
             ],
         ]);
 
-        (new Handle($app, $config, $spy))->render(new Request(), new \LogicException('boom'));
+        (new Handle($app, $config, $this->responseFor($app)))->render(new Request(), new \LogicException('boom'));
 
         self::assertSame(400111, $spy->arguments[1]);
         self::assertSame('具体映射', $spy->arguments[0]);
+    }
+
+    private function responseFor(App $app): Response
+    {
+        /** @var Response $response */
+        $response = $app->make(Response::class);
+
+        return $response;
     }
 
     /**
@@ -324,6 +336,7 @@ final class HandleTest extends TestCase
 
         $spy = new FormatterSpy();
         $app->instance(FormatterContract::class, $spy);
+        $app->instance(Response::class, new Response($spy, new ResponseFactory($app), $config));
 
         return [$app, $spy, $config];
     }
@@ -334,36 +347,22 @@ final class FormatterSpy implements FormatterContract
     /** @var array<int, mixed> */
     public array $arguments = [];
 
-    /**
-     * @param array<string, mixed> $headers
-     * @param array<string, mixed> $options
-     */
-    public function success(mixed $data = null, string $message = '', BackedEnum|int $code = 200, array $headers = [], array $options = []): JsonResponse
+    public function format(Code $code, string $message, mixed $data = null, mixed $errors = null): array
     {
-        $this->arguments = [$data, $message, $code, $headers, $options];
+        $this->arguments = [$message, $code->value, $errors];
 
-        return jsonResponse([], 200);
+        return [
+            'status'  => $code->status->value,
+            'code'    => $code->value,
+            'message' => $message,
+            'data'    => $data,
+            'error'   => $errors,
+        ];
     }
 
-    /**
-     * @param array<string, mixed> $headers
-     * @param array<string, mixed> $options
-     */
-    public function error(string $message = '', BackedEnum|int $code = 400, mixed $errors = null, array $headers = [], array $options = []): JsonResponse
+    /** @param Paginator<mixed> $paginator */
+    public function paginate(Paginator $paginator): array
     {
-        $this->arguments = [$message, $code, $errors, $headers, $options];
-
-        return jsonResponse([], 400);
-    }
-
-    /**
-     * @param array<string, mixed> $headers
-     * @param array<string, mixed> $options
-     */
-    public function fail(string $message = '', BackedEnum|int $code = 500, mixed $errors = null, array $headers = [], array $options = []): JsonResponse
-    {
-        $this->arguments = [$message, $code, $errors, $headers, $options];
-
-        return jsonResponse([], 500);
+        return [];
     }
 }

@@ -22,12 +22,11 @@ final class FacadeDelegationTest extends TestCase
             public array $calls = [];
 
             /**
-             * @param array<array-key, mixed>|object|bool|int|float|string|null $data
              * @param array<string, mixed> $headers
              * @param array<string, mixed> $options
              */
             public function success(
-                array|object|bool|int|float|string|null $data = null,
+                mixed $data = null,
                 string $message = '',
                 BackedEnum|int $code = 200,
                 array $headers = [],
@@ -35,38 +34,32 @@ final class FacadeDelegationTest extends TestCase
             ): JsonResponse {
                 $this->calls[] = ['success', $data, $message, $code, $headers, $options];
 
-                return jsonResponse();
+                return create_json_response();
             }
 
             /**
-             * @param array<array-key, mixed>|object|bool|int|float|string|null $errors
              * @param array<string, mixed> $headers
              * @param array<string, mixed> $options
              */
             public function fail(
+                mixed $errors = null,
                 string $message = '',
                 BackedEnum|int $code = 500,
-                array|object|bool|int|float|string|null $errors = null,
                 array $headers = [],
                 array $options = []
             ): JsonResponse {
-                $this->calls[] = ['fail', $message, $code, $errors, $headers, $options];
+                $this->calls[] = ['fail', $errors, $message, $code, $headers, $options];
 
-                return jsonResponse();
+                return create_json_response();
             }
         };
 
         Container::getInstance()->instance(Response::class, $service);
 
         ResponseFacade::success(['id' => 1], 'created', 201);
+        ResponseFacade::fail(['boom'], 'failed');
 
-        self::assertSame([[
-            'success',
-            ['id' => 1],
-            'created',
-            201,
-            [],
-            [],
-        ]], $service->calls);
+        self::assertSame(['success', ['id' => 1], 'created', 201, [], []], $service->calls[0]);
+        self::assertSame(['fail', ['boom'], 'failed', 500, [], []], $service->calls[1]);
     }
 }

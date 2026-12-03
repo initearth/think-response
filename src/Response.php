@@ -5,58 +5,124 @@ declare(strict_types=1);
 namespace Initearth\ThinkResponse;
 
 use BackedEnum;
-use Initearth\ThinkEnums\HttpStatusCode;
-use Initearth\ThinkResponse\contract\Formatter;
+use Initearth\ThinkEnums\enums\HttpStatusCode;
+use Initearth\ThinkResponse\contract\Formatter as FormatterContract;
+use Initearth\ThinkResponse\enums\ResponseIntent;
 use Initearth\ThinkResponse\http\JsonResponse;
+use Initearth\ThinkResponse\support\formatting\ResponseFactory;
+use Initearth\ThinkResponse\value\Code;
+use Initearth\ThinkResponse\value\ResponseConfig;
 
 final class Response
 {
-    public function __construct(public private(set) Formatter $formatter)
-    {
+    public function __construct(
+        public private(set) FormatterContract $formatter,
+        private readonly ResponseFactory $responses,
+        private readonly ResponseConfig $config
+    ) {
     }
 
     /**
-     * @param array<array-key, mixed>|object|bool|int|float|string|null $data
      * @param array<string, mixed> $headers
      * @param array<string, mixed> $options
      */
     public function success(
-        array|object|bool|int|float|string|null $data = null,
+        mixed $data = null,
         string $message = '',
-        BackedEnum|int $code = HttpStatusCode::HTTP_OK->value,
+        BackedEnum|int $code = HttpStatusCode::OK->value,
         array $headers = [],
         array $options = []
     ): JsonResponse {
-        return $this->formatter->success($data, $message, $code, $headers, $options);
+        return $this->build(
+            Code::forIntent($code, ResponseIntent::SUCCESS, $this->config->codePolicy),
+            $message,
+            $data,
+            null,
+            $headers,
+            $options
+        );
     }
 
     /**
-     * @param array<array-key, mixed>|object|bool|int|float|string|null $errors
+     * @param array<string, mixed> $headers
+     * @param array<string, mixed> $options
+     */
+    public function redirect(
+        mixed $data = null,
+        string $message = '',
+        BackedEnum|int $code = HttpStatusCode::FOUND->value,
+        array $headers = [],
+        array $options = []
+    ): JsonResponse {
+        return $this->build(
+            Code::forIntent($code, ResponseIntent::REDIRECT, $this->config->codePolicy),
+            $message,
+            $data,
+            null,
+            $headers,
+            $options
+        );
+    }
+
+    /**
      * @param array<string, mixed> $headers
      * @param array<string, mixed> $options
      */
     public function error(
+        mixed $errors = null,
         string $message = '',
-        BackedEnum|int $code = HttpStatusCode::HTTP_BAD_REQUEST->value,
-        array|object|bool|int|float|string|null $errors = null,
+        BackedEnum|int $code = HttpStatusCode::BAD_REQUEST->value,
         array $headers = [],
         array $options = []
     ): JsonResponse {
-        return $this->formatter->error($message, $code, $errors, $headers, $options);
+        return $this->build(
+            Code::forIntent($code, ResponseIntent::ERROR, $this->config->codePolicy),
+            $message,
+            null,
+            $errors,
+            $headers,
+            $options
+        );
     }
 
     /**
-     * @param array<array-key, mixed>|object|bool|int|float|string|null $errors
      * @param array<string, mixed> $headers
      * @param array<string, mixed> $options
      */
     public function fail(
+        mixed $errors = null,
         string $message = '',
-        BackedEnum|int $code = HttpStatusCode::HTTP_INTERNAL_SERVER_ERROR->value,
-        array|object|bool|int|float|string|null $errors = null,
+        BackedEnum|int $code = HttpStatusCode::INTERNAL_SERVER_ERROR->value,
         array $headers = [],
         array $options = []
     ): JsonResponse {
-        return $this->formatter->fail($message, $code, $errors, $headers, $options);
+        return $this->build(
+            Code::forIntent($code, ResponseIntent::FAIL, $this->config->codePolicy),
+            $message,
+            null,
+            $errors,
+            $headers,
+            $options
+        );
+    }
+
+    /**
+     * @param array<string, mixed> $headers
+     * @param array<string, mixed> $options
+     */
+    private function build(
+        Code $code,
+        string $message,
+        mixed $data,
+        mixed $errors,
+        array $headers,
+        array $options
+    ): JsonResponse {
+        return $this->responses->create(
+            $this->formatter->format($code, $message, $data, $errors),
+            $code,
+            $headers,
+            $options
+        );
     }
 }

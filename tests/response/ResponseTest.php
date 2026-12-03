@@ -4,67 +4,44 @@ declare(strict_types=1);
 
 namespace tests\response;
 
-use Initearth\ThinkResponse\contract\Formatter;
-use Initearth\ThinkResponse\http\JsonResponse;
-use Initearth\ThinkResponse\Response;
 use PHPUnit\Framework\TestCase;
 
 final class ResponseTest extends TestCase
 {
-    public function testSuccessDelegatesToFormatter(): void
+    public function testSuccessBuildsEnvelope(): void
     {
-        $expected  = jsonResponse(['id' => 1]);
-        $formatter = $this->createMock(Formatter::class);
-        $formatter->expects(self::once())
-            ->method('success')
-            ->with(['id' => 1], 'ok', 201, ['X-Test' => '1'], ['json_encode_param' => JSON_UNESCAPED_UNICODE])
-            ->willReturn($expected);
+        $response = api_response()->success(['id' => 1], 'ok', 201);
 
-        $response = new Response($formatter);
-        self::assertSame($expected, $response->success(
-            ['id' => 1],
-            'ok',
-            201,
-            ['X-Test' => '1'],
-            ['json_encode_param' => JSON_UNESCAPED_UNICODE]
-        ));
+        self::assertSame(201, $response->getCode());
+
+        /** @var array<string, mixed> $payload */
+        $payload = json_decode($response->getContent(), true);
+
+        self::assertSame('success', $payload['status']);
+        self::assertSame(201, $payload['code']);
+        self::assertSame('ok', $payload['message']);
+        self::assertSame(['id' => 1], $payload['data']);
     }
 
-    public function testErrorDelegatesToFormatter(): void
+    public function testErrorBuildsEnvelope(): void
     {
-        $expected  = jsonResponse(['error' => true]);
-        $formatter = $this->createMock(Formatter::class);
-        $formatter->expects(self::once())
-            ->method('error')
-            ->with('error', 422, ['field' => 'required'], [], [])
-            ->willReturn($expected);
+        $response = api_response()->error(['field' => ['required']], 'error', 422);
 
-        $response = new Response($formatter);
-        self::assertSame($expected, $response->error('error', 422, ['field' => 'required']));
+        self::assertSame(422, $response->getCode());
+
+        /** @var array<string, mixed> $payload */
+        $payload = json_decode($response->getContent(), true);
+
+        self::assertSame('error', $payload['status']);
+        self::assertSame(['field' => ['required']], $payload['error']);
+        self::assertSame([], $payload['data']);
     }
 
-    public function testFailDelegatesToFormatter(): void
+    public function testBackedEnumCodeIsAccepted(): void
     {
-        $expected  = jsonResponse(['error' => true]);
-        $formatter = $this->createMock(Formatter::class);
-        $formatter->expects(self::once())
-            ->method('fail')
-            ->with('failed', 500, ['field' => 'required'], [], [])
-            ->willReturn($expected);
+        $response = api_response()->success(null, '', TestResponseCode::LoginSuccess);
 
-        $response = new Response($formatter);
-        self::assertSame($expected, $response->fail('failed', 500, ['field' => 'required']));
-    }
-
-    public function testBackedEnumCodeIsDelegated(): void
-    {
-        $formatter = $this->createMock(Formatter::class);
-        $formatter->expects(self::once())
-            ->method('success')
-            ->with(null, '', TestResponseCode::LoginSuccess, [], [])
-            ->willReturn(jsonResponse([]));
-
-        (new Response($formatter))->success(null, '', TestResponseCode::LoginSuccess);
+        self::assertSame(200, $response->getCode());
     }
 }
 

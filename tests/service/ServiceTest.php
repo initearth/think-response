@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace tests\service;
 
-use Initearth\ThinkEnums\EnumI18n;
+use Initearth\ThinkEnums\i18n\EnumI18n;
 use Initearth\ThinkResponse\contract\ArrayFormatter as ArrayFormatterContract;
 use Initearth\ThinkResponse\contract\EnumLabeler;
 use Initearth\ThinkResponse\contract\Formatter as FormatterContract;
@@ -53,14 +53,14 @@ final class ServiceTest extends TestCase
         self::assertSame(Handle::class, $app->getAlias(ThinkHandle::class));
     }
 
-    public function testCustomExceptionHandlerIsPreserved(): void
+    public function testCustomExceptionHandlerIsReplaced(): void
     {
         $app = $this->app();
         $app->bind(ThinkHandle::class, CustomHandle::class);
 
         (new Service($app))->register();
 
-        self::assertSame(CustomHandle::class, $app->getAlias(ThinkHandle::class));
+        self::assertSame(Handle::class, $app->getAlias(ThinkHandle::class));
     }
 
     public function testExceptionHandlerCanBeDisabled(): void
@@ -73,11 +73,10 @@ final class ServiceTest extends TestCase
         self::assertSame(ThinkHandle::class, $app->getAlias(ThinkHandle::class));
     }
 
-    public function testExceptionHandlerCanBeForcedToOverrideCustomHandler(): void
+    public function testExceptionHandlerOverridesCustomHandler(): void
     {
         $app = $this->app();
         $app->bind(ThinkHandle::class, CustomHandle::class);
-        $app->config->set(['think_response' => ['exception' => ['override' => true]]]);
 
         (new Service($app))->register();
 
@@ -99,11 +98,11 @@ final class ServiceTest extends TestCase
 
         (new Service($app))->register();
 
-        $formatter = $app->make(FormatterContract::class);
+        $make_formatter = $app->make(FormatterContract::class);
         $arrayFormatter = $app->make(ArrayFormatterContract::class);
 
-        self::assertInstanceOf(Formatter::class, $formatter);
-        self::assertSame($formatter, $arrayFormatter);
+        self::assertInstanceOf(Formatter::class, $make_formatter);
+        self::assertSame($make_formatter, $arrayFormatter);
         self::assertInstanceOf(EnumLabeler::class, $app->make(EnumLabeler::class));
     }
 }

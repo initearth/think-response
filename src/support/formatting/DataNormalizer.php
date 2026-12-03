@@ -6,6 +6,7 @@ namespace Initearth\ThinkResponse\support\formatting;
 
 use BackedEnum;
 use Initearth\ThinkResponse\contract\EnumLabeler;
+use Initearth\ThinkResponse\enums\EnumOutput;
 use Initearth\ThinkResponse\support\ResponseCode;
 use Initearth\ThinkResponse\value\ResponseConfig;
 use InvalidArgumentException;
@@ -20,14 +21,6 @@ final class DataNormalizer
         private readonly EnumLabeler $labels,
         private readonly ResponseConfig $config
     ) {
-    }
-
-    private string $enumOutput {
-        get => $this->config->enumOutput;
-    }
-
-    private string $locale {
-        get => $this->config->locale;
     }
 
     /**
@@ -85,14 +78,14 @@ final class DataNormalizer
     /** @return array<string, mixed>|int|string */
     private function normalizeEnum(BackedEnum $enum): array|int|string
     {
-        if ($this->enumOutput === 'value') {
+        if ($this->config->enumOutput === EnumOutput::VALUE) {
             return $enum->value;
         }
 
-        $label = ResponseCode::enumDescription($enum, $this->labels, $this->locale)
+        $label = ResponseCode::enumDescription($enum, $this->labels, $this->config->locale)
             ?? ResponseCode::fallback($enum);
 
-        if ($this->enumOutput === 'description') {
+        if ($this->config->enumOutput === EnumOutput::DESCRIPTION) {
             return $label;
         }
 

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkResponse;
 
-use Initearth\ThinkEnums\EnumI18n;
+use Initearth\ThinkEnums\i18n\EnumI18n;
 use Initearth\ThinkResponse\command\ConfigCommand;
 use Initearth\ThinkResponse\contract\ArrayFormatter as ArrayFormatterContract;
 use Initearth\ThinkResponse\contract\EnumLabeler;
@@ -50,19 +50,8 @@ final class Service extends BaseService
             return;
         }
 
-        if ($config->exception->override || $this->shouldReplaceDefaultHandler()) {
-            $this->app->bind(ThinkHandle::class, Handle::class);
-            $this->app->delete(ThinkHandle::class);
-        }
-    }
-
-    protected function shouldReplaceDefaultHandler(): bool
-    {
-        if (!$this->app->bound(ThinkHandle::class)) {
-            return true;
-        }
-
-        return $this->app->getAlias(ThinkHandle::class) === ThinkHandle::class;
+        $this->app->bind(ThinkHandle::class, Handle::class);
+        $this->app->delete(ThinkHandle::class);
     }
 
     /**

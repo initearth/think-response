@@ -57,9 +57,9 @@ final readonly class MessageResolver
         $defaults = $this->config->defaultMessages;
         $key      = $code->status->value;
         $fallback = match ($code->status) {
-            ResponseStatus::Success => '操作成功',
-            ResponseStatus::Error   => '请求处理失败',
-            ResponseStatus::Fail    => '操作失败',
+            ResponseStatus::SUCCESS => '操作成功',
+            ResponseStatus::ERROR   => '请求处理失败',
+            ResponseStatus::FAIL    => '操作失败',
         };
         $default  = is_string($defaults[$key] ?? null) && $defaults[$key] !== '' ? $defaults[$key] : $fallback;
 

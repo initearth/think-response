@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Initearth\ThinkResponse\value;
 
 use BackedEnum;
-use Initearth\ThinkEnums\HttpStatusCode;
+use Initearth\ThinkEnums\enums\HttpStatusCode;
 use Initearth\ThinkResponse\enums\CodePolicy;
+use Initearth\ThinkResponse\enums\ResponseIntent;
 use Initearth\ThinkResponse\enums\ResponseStatus;
-use Initearth\ThinkResponse\support\ResponseCode;
 use InvalidArgumentException;
 
 final readonly class Code
@@ -20,53 +20,130 @@ final readonly class Code
     ) {
     }
 
-    public static function from(BackedEnum|int $value, CodePolicy $policy = CodePolicy::Coerce): self
+    public static function value(BackedEnum|int $code): int
     {
-        $code = ResponseCode::value($value);
-
-        if (!ResponseCode::isValid($code)) {
-            if ($policy === CodePolicy::Strict) {
-                throw new InvalidArgumentException(sprintf('Invalid response code: %d', $code));
-            }
-
-            $code = HttpStatusCode::HTTP_INTERNAL_SERVER_ERROR->value;
-        }
-
-        return new self($code, ResponseCode::httpStatus($code), ResponseCode::status($code));
-    }
-
-    public static function forIntent(BackedEnum|int $value, ResponseStatus $intent, CodePolicy $policy = CodePolicy::Coerce): self
-    {
-        $code = self::from($value, $policy);
-
-        if ($code->status === $intent) {
+        if (!$code instanceof BackedEnum) {
             return $code;
         }
 
-        if ($policy === CodePolicy::Strict) {
+        if (!is_int($code->value)) {
             throw new InvalidArgumentException(sprintf(
-                '%s() requires a %s response code, got %d.',
-                $intent->value,
-                match ($intent) {
-                    ResponseStatus::Success => '1xx/2xx/3xx',
-                    ResponseStatus::Error   => '4xx',
-                    ResponseStatus::Fail    => '5xx',
-                },
-                ResponseCode::value($value)
+                'Enum %s::%s must have an integer-backed value.',
+                $code::class,
+                $code->name
             ));
         }
 
-        return self::from(match ($intent) {
-            ResponseStatus::Success => 200,
-            ResponseStatus::Error   => 400,
-            ResponseStatus::Fail    => 500,
+        return $code->value;
+    }
+
+    public static function isValid(int $code): bool
+    {
+        if ($code >= 100 && $code <= 599) {
+            return HttpStatusCode::hasValue($code);
+        }
+
+        if ($code >= 100000 && $code <= 599999) {
+            return HttpStatusCode::hasValue(intdiv($code, 1000));
+        }
+
+        return false;
+    }
+
+    public static function httpStatus(BackedEnum|int $code): int
+    {
+        $value = self::value($code);
+        $prefix = $value >= 100000 ? intdiv($value, 1000) : $value;
+
+        if (!HttpStatusCode::hasValue($prefix)) {
+            return HttpStatusCode::INTERNAL_SERVER_ERROR->value;
+        }
+
+        return HttpStatusCode::fromValue($prefix)->value;
+    }
+
+    public static function status(BackedEnum|int $code): ResponseStatus
+    {
+        return self::statusFromHttp(self::httpStatus($code));
+    }
+
+    public static function parse(BackedEnum|int $value, CodePolicy $policy = CodePolicy::STRICT): self
+    {
+        $code = self::value($value);
+
+        if (!self::isValid($code)) {
+            if ($policy === CodePolicy::STRICT) {
+                throw new InvalidArgumentException(sprintf('Invalid response code: %d', $code));
+            }
+
+            $code = HttpStatusCode::INTERNAL_SERVER_ERROR->value;
+        }
+
+        $httpStatus = self::httpStatus($code);
+
+        return new self($code, $httpStatus, self::statusFromHttp($httpStatus));
+    }
+
+    public static function forIntent(
+        BackedEnum|int $value,
+        ResponseIntent $intent,
+        CodePolicy $policy = CodePolicy::STRICT
+    ): self {
+        $code = self::parse($value, $policy);
+
+        if (self::matchesIntent($code->httpStatus, $intent)) {
+            return $code;
+        }
+
+        if ($policy === CodePolicy::STRICT) {
+            throw new InvalidArgumentException(sprintf(
+                '%s() requires a %s response code, got %d.',
+                strtolower($intent->name),
+                self::intentRange($intent),
+                self::value($value)
+            ));
+        }
+
+        return self::parse(match ($intent) {
+            ResponseIntent::SUCCESS  => 200,
+            ResponseIntent::REDIRECT => 302,
+            ResponseIntent::ERROR    => 400,
+            ResponseIntent::FAIL     => 500,
         }, $policy);
     }
 
     public function isSuccess(): bool
     {
-        return $this->status === ResponseStatus::Success;
+        return $this->status === ResponseStatus::SUCCESS;
     }
 
+    private static function statusFromHttp(int $httpStatus): ResponseStatus
+    {
+        return match (true) {
+            $httpStatus >= HttpStatusCode::BAD_REQUEST->value
+                && $httpStatus < HttpStatusCode::INTERNAL_SERVER_ERROR->value => ResponseStatus::ERROR,
+            $httpStatus >= HttpStatusCode::INTERNAL_SERVER_ERROR->value => ResponseStatus::FAIL,
+            default => ResponseStatus::SUCCESS,
+        };
+    }
 
+    private static function matchesIntent(int $httpStatus, ResponseIntent $intent): bool
+    {
+        return match ($intent) {
+            ResponseIntent::SUCCESS  => $httpStatus >= 100 && $httpStatus < 300,
+            ResponseIntent::REDIRECT => $httpStatus >= 300 && $httpStatus < 400,
+            ResponseIntent::ERROR    => $httpStatus >= 400 && $httpStatus < 500,
+            ResponseIntent::FAIL     => $httpStatus >= 500 && $httpStatus < 600,
+        };
+    }
+
+    private static function intentRange(ResponseIntent $intent): string
+    {
+        return match ($intent) {
+            ResponseIntent::SUCCESS  => '1xx/2xx',
+            ResponseIntent::REDIRECT => '3xx',
+            ResponseIntent::ERROR    => '4xx',
+            ResponseIntent::FAIL     => '5xx',
+        };
+    }
 }

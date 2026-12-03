@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace tests\support;
 
-use Initearth\ThinkEnums\EnhancedEnum;
-use Initearth\ThinkEnums\EnumEnhance;
+use Initearth\ThinkEnums\contract\EnhancedEnum;
+use Initearth\ThinkEnums\support\EnumEnhance;
 use Initearth\ThinkResponse\contract\DescribedEnum;
 use Initearth\ThinkResponse\contract\EnumLabeler;
-use Initearth\ThinkResponse\support\Formatter;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use think\Paginator;
@@ -35,9 +34,9 @@ final class FormatterTest extends TestCase
 
     public function testFormatSuccess(): void
     {
-        $formatter = formatter($this->defaultConfig());
+        $make_formatter = make_formatter($this->defaultConfig());
 
-        $result = $formatter->format(['id' => 1], '', 200101);
+        $result = $make_formatter->format(format_code(200101), '', ['id' => 1]);
 
         self::assertSame('success', $result['status']);
         self::assertSame(200101, $result['code']);
@@ -48,9 +47,9 @@ final class FormatterTest extends TestCase
 
     public function testFormatFail(): void
     {
-        $formatter = formatter($this->defaultConfig());
+        $make_formatter = make_formatter($this->defaultConfig());
 
-        $result = $formatter->format(null, '参数错误', 404001, ['email' => ['邮箱不能为空']]);
+        $result = $make_formatter->format(format_code(404001), '参数错误', null, ['email' => ['邮箱不能为空']]);
 
         self::assertSame('error', $result['status']);
         self::assertSame(404001, $result['code']);
@@ -61,76 +60,76 @@ final class FormatterTest extends TestCase
 
     public function testSchemaIsFixed(): void
     {
-        $result = formatter()->format(['id' => 1], 'ok', 200, ['detail' => 'x']);
+        $result = make_formatter()->format(format_code(200), 'ok', ['id' => 1], ['detail' => 'x']);
 
         self::assertSame(['status', 'code', 'message', 'data', 'error'], array_keys($result));
     }
 
     public function testExplicitMessageTakesPriority(): void
     {
-        $formatter = formatter([
+        $make_formatter = make_formatter([
             'messages'        => [200101 => '配置消息'],
             'default_message' => ['success' => '默认消息'],
         ]);
 
-        $result = $formatter->format(null, '显式消息', 200101);
+        $result = $make_formatter->format(format_code(200101), '显式消息', null);
 
         self::assertSame('显式消息', $result['message']);
     }
 
     public function testLangMessageTakesPriorityOverConfig(): void
     {
-        $formatter = formatter([
+        $make_formatter = make_formatter([
             'enum'            => FormatterTestCode::class,
             'messages'        => [200101 => '配置消息'],
             'default_message' => ['success' => '默认消息'],
-        ], labelerFor([FormatterTestCode::class => ['LoginSuccess' => '语言包消息']]));
+        ], labeler_for([FormatterTestCode::class => ['LoginSuccess' => '语言包消息']]));
 
-        $result = $formatter->format(null, '', 200101);
+        $result = $make_formatter->format(format_code(200101), '', null);
 
         self::assertSame('语言包消息', $result['message']);
     }
 
     public function testLabelerMessageIsUsed(): void
     {
-        $formatter = formatter(
+        $make_formatter = make_formatter(
             ['enum' => FormatterTestCode::class],
-            labelerFor([FormatterTestCode::class => ['LoginSuccess' => '按需加载消息']])
+            labeler_for([FormatterTestCode::class => ['LoginSuccess' => '按需加载消息']])
         );
-        $result = $formatter->format(null, '', 200101);
+        $result = $make_formatter->format(format_code(200101), '', null);
 
         self::assertSame('按需加载消息', $result['message']);
     }
 
     public function testConfigMessageTakesPriorityOverStatus(): void
     {
-        $formatter = formatter([
+        $make_formatter = make_formatter([
             'messages'        => [200101 => '配置消息'],
             'default_message' => ['success' => '默认消息'],
         ]);
 
-        $result = $formatter->format(null, '', 200101);
+        $result = $make_formatter->format(format_code(200101), '', null);
 
         self::assertSame('配置消息', $result['message']);
     }
 
     public function testDefaultMessageFallback(): void
     {
-        $formatter = formatter([
+        $make_formatter = make_formatter([
             'messages'        => [],
             'default_message' => ['success' => '成功兜底', 'error' => '异常兜底', 'fail' => '失败兜底'],
         ]);
 
-        self::assertSame('成功兜底', $formatter->format(null, '', 206001)['message']);
-        self::assertSame('异常兜底', $formatter->format(null, '', 406001)['message']);
+        self::assertSame('成功兜底', $make_formatter->format(format_code(206001), '', null)['message']);
+        self::assertSame('异常兜底', $make_formatter->format(format_code(406001), '', null)['message']);
     }
 
     public function testEmptyDataBecomesObject(): void
     {
-        $formatter = formatter();
+        $make_formatter = make_formatter();
 
-        self::assertEquals((object) [], $formatter->format([], '', 200)['data']);
-        self::assertEquals((object) [], $formatter->format(null, '', 200)['data']);
+        self::assertEquals((object) [], $make_formatter->format(format_code(200), '', [])['data']);
+        self::assertEquals((object) [], $make_formatter->format(format_code(200), '', null)['data']);
     }
 
     public function testPaginate(): void
@@ -144,8 +143,8 @@ final class FormatterTest extends TestCase
         $paginator->method('total')->willReturn(21);
         $paginator->method('hasMore')->willReturn(true);
 
-        $formatter = formatter($this->defaultConfig());
-        $result = $formatter->format($paginator, '', 200);
+        $make_formatter = make_formatter($this->defaultConfig());
+        $result = $make_formatter->format(format_code(200), '', $paginator);
 
         /** @var array<string, mixed> $data */
         $data = $result['data'];
@@ -167,22 +166,50 @@ final class FormatterTest extends TestCase
 
     public function testNoContentHasEmptyBody(): void
     {
-        $response = (formatter())->success([], '', 204);
+        $response = (api_response())->success([], '', 204);
 
         self::assertSame(204, $response->getCode());
         self::assertSame('', $response->getContent());
     }
 
+    public function testRedirectReturns302WithSuccessStatus(): void
+    {
+        $response = (api_response())->redirect(['url' => '/users/1']);
+
+        /** @var array<string, mixed> $payload */
+        $payload = json_decode($response->getContent(), true);
+
+        self::assertSame(302, $response->getCode());
+        self::assertSame('success', $payload['status']);
+        self::assertSame(302, $payload['code']);
+    }
+
+    public function testRedirectRejectsSuccessCodeByDefault(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('redirect() requires a 3xx response code, got 200.');
+
+        (api_response())->redirect([], '', 200);
+    }
+
     public function testStringErrorIsNormalized(): void
     {
-        $result = (formatter())->format(null, '', 500, 'boom');
+        $result = (make_formatter())->format(format_code(500), '', null, 'boom');
 
         self::assertSame(['message' => 'boom'], $result['error']);
     }
 
-    public function testInvalidCodeFallsBackTo500(): void
+    public function testInvalidCodeThrowsByDefault(): void
     {
-        $result = (formatter())->format(null, '', 999999);
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Invalid response code: 999999');
+
+        (make_formatter())->format(format_code(999999), '', null);
+    }
+
+    public function testCoercePolicyFallsBackInvalidCode(): void
+    {
+        $result = (make_formatter(['code_policy' => 'coerce']))->format(format_code(999999, 'coerce'), '', null);
 
         self::assertSame(500, $result['code']);
         self::assertSame('fail', $result['status']);
@@ -192,16 +219,16 @@ final class FormatterTest extends TestCase
     {
         $this->expectException(InvalidArgumentException::class);
 
-        (formatter(['strict_code' => true]))->format(null, '', 999999);
+        (make_formatter(['code_policy' => 'strict']))->format(format_code(999999), '', null);
     }
 
     public function testEnumBasedMessage(): void
     {
-        $formatter = formatter(
+        $make_formatter = make_formatter(
             ['enum' => FormatterTestCode::class],
-            labelerFor([FormatterTestCode::class => ['LoginSuccess' => '枚举消息']])
+            labeler_for([FormatterTestCode::class => ['LoginSuccess' => '枚举消息']])
         );
-        $result = $formatter->format(null, '', FormatterTestCode::LoginSuccess);
+        $result = $make_formatter->format(format_code(FormatterTestCode::LoginSuccess), '', null);
 
         self::assertSame('枚举消息', $result['message']);
         self::assertSame(200101, $result['code']);
@@ -209,88 +236,101 @@ final class FormatterTest extends TestCase
 
     public function testFindsMessageFromSecondEnum(): void
     {
-        $formatter = formatter(
+        $make_formatter = make_formatter(
             ['enum' => [FormatterTestCode::class, SecondaryFormatterTestCode::class]],
-            labelerFor([SecondaryFormatterTestCode::class => ['TokenNeedsRefresh' => '令牌需要刷新']])
+            labeler_for([SecondaryFormatterTestCode::class => ['TokenNeedsRefresh' => '令牌需要刷新']])
         );
 
-        self::assertSame('令牌需要刷新', $formatter->format(null, '', 401006)['message']);
+        self::assertSame('令牌需要刷新', $make_formatter->format(format_code(401006), '', null)['message']);
     }
 
     public function testFirstEnumWinsWhenCodeDuplicated(): void
     {
-        $formatter = formatter(
+        $make_formatter = make_formatter(
             ['enum' => [FormatterTestCode::class, SecondaryFormatterTestCode::class]],
-            labelerFor([
+            labeler_for([
                 FormatterTestCode::class         => ['LoginSuccess' => '主枚举'],
                 SecondaryFormatterTestCode::class => ['LoginSuccess' => '次枚举'],
             ])
         );
 
-        self::assertSame('主枚举', $formatter->format(null, '', 200101)['message']);
+        self::assertSame('主枚举', $make_formatter->format(format_code(200101), '', null)['message']);
     }
 
     public function testInvalidEnumConfigThrows(): void
     {
         $this->expectException(InvalidArgumentException::class);
 
-        formatter(['enum' => [\stdClass::class]]);
+        make_formatter(['enum' => [\stdClass::class]]);
     }
 
     public function testModernEnumLangKey(): void
     {
-        $formatter = formatter(
+        $make_formatter = make_formatter(
             ['enum' => FormatterTestCode::class],
-            labelerFor([FormatterTestCode::class => ['LoginSuccess' => '新式语言包消息']])
+            labeler_for([FormatterTestCode::class => ['LoginSuccess' => '新式语言包消息']])
         );
 
-        self::assertSame('新式语言包消息', $formatter->format(null, '', 200101)['message']);
+        self::assertSame('新式语言包消息', $make_formatter->format(format_code(200101), '', null)['message']);
     }
 
     public function testEnumSelfProvidedMessageFallback(): void
     {
-        $formatter = formatter(['enum' => SelfDescribingCode::class]);
-        self::assertSame('令牌已过期', $formatter->format(null, '', 401007)['message']);
+        $make_formatter = make_formatter(['enum' => SelfDescribingCode::class]);
+        self::assertSame('令牌已过期', $make_formatter->format(format_code(401007), '', null)['message']);
 
-        $configured = formatter([
+        $configured = make_formatter([
             'enum'     => SelfDescribingCode::class,
             'messages' => [401007 => '配置消息'],
         ]);
-        self::assertSame('配置消息', $configured->format(null, '', 401007)['message']);
+        self::assertSame('配置消息', $configured->format(format_code(401007), '', null)['message']);
 
-        $withLabeler = formatter(
+        $withLabeler = make_formatter(
             ['enum' => SelfDescribingCode::class],
-            labelerFor([SelfDescribingCode::class => ['Expired' => '语言包消息']])
+            labeler_for([SelfDescribingCode::class => ['Expired' => '语言包消息']])
         );
-        self::assertSame('语言包消息', $withLabeler->format(null, '', 401007)['message']);
+        self::assertSame('语言包消息', $withLabeler->format(format_code(401007), '', null)['message']);
     }
 
     public function testDifferentLabelerCanReplaceMessage(): void
     {
-        $formatter = formatter(['enum' => FormatterTestCode::class]);
-        self::assertSame('操作成功', $formatter->format(null, '', 200101)['message']);
+        $make_formatter = make_formatter(['enum' => FormatterTestCode::class]);
+        self::assertSame('操作成功', $make_formatter->format(format_code(200101), '', null)['message']);
 
-        $replaced = formatter(
+        $replaced = make_formatter(
             ['enum' => FormatterTestCode::class],
-            labelerFor([FormatterTestCode::class => ['LoginSuccess' => '替换消息']])
+            labeler_for([FormatterTestCode::class => ['LoginSuccess' => '替换消息']])
         );
-        self::assertSame('替换消息', $replaced->format(null, '', 200101)['message']);
+        self::assertSame('替换消息', $replaced->format(format_code(200101), '', null)['message']);
     }
 
-    public function testFailWithSuccessCodeNormalizes(): void
+    public function testFailRejectsSuccessCodeByDefault(): void
     {
-        $response = (formatter())->fail('失败消息', 200);
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('fail() requires a 5xx response code, got 200.');
 
-        /** @var array<string, mixed> $payload */
-        $payload = json_decode($response->getContent(), true);
-
-        self::assertSame(500, $payload['code']);
-        self::assertSame('fail', $payload['status']);
+        (api_response())->fail(null, '失败消息', 200);
     }
 
-    public function testErrorWithSuccessCodeNormalizes(): void
+    public function testErrorRejectsSuccessCodeByDefault(): void
     {
-        $response = (formatter())->error('请求失败', 200);
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('error() requires a 4xx response code, got 200.');
+
+        (api_response())->error(null, '请求失败', 200);
+    }
+
+    public function testSuccessRejectsFailureCodeByDefault(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('success() requires a 1xx/2xx response code, got 500.');
+
+        (api_response())->success(['id' => 1], '', 500);
+    }
+
+    public function testCoercePolicyNormalizesIntentMismatch(): void
+    {
+        $response = (api_response(['code_policy' => 'coerce']))->error(null, '请求失败', 200);
 
         /** @var array<string, mixed> $payload */
         $payload = json_decode($response->getContent(), true);
@@ -299,23 +339,12 @@ final class FormatterTest extends TestCase
         self::assertSame('error', $payload['status']);
     }
 
-    public function testSuccessWithFailureCodeNormalizes(): void
-    {
-        $response = (formatter())->success(['id' => 1], '', 500);
-
-        /** @var array<string, mixed> $payload */
-        $payload = json_decode($response->getContent(), true);
-
-        self::assertSame(200, $payload['code']);
-        self::assertSame('success', $payload['status']);
-    }
-
     public function testStrictCodeRejectsIntentMismatch(): void
     {
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('fail() requires a 5xx response code, got 200.');
 
-        (formatter(['strict_code' => true]))->fail('失败消息', 200);
+        (api_response(['code_policy' => 'strict']))->fail(null, '失败消息', 200);
     }
 
     public function testStrictCodeRejectsWrongFailureSegment(): void
@@ -323,7 +352,15 @@ final class FormatterTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('error() requires a 4xx response code, got 500.');
 
-        (formatter(['strict_code' => true]))->error('请求失败', 500);
+        (api_response(['code_policy' => 'strict']))->error(null, '请求失败', 500);
+    }
+
+    public function testStrictCodeRejectsNonRedirectCode(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('redirect() requires a 3xx response code, got 200.');
+
+        (api_response(['code_policy' => 'strict']))->redirect([], '', 200);
     }
 }
 
@@ -331,7 +368,7 @@ enum SelfDescribingCode: int implements DescribedEnum
 {
     case Expired = 401007;
 
-    public function responseDescription(EnumLabeler $labels, string $locale = 'enums'): ?string
+    public function responseDescription(EnumLabeler $make_labels, string $locale = 'enums'): ?string
     {
         return self::messages()[$this->value] ?? null;
     }

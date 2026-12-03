@@ -11,25 +11,25 @@ final class StatusTest extends TestCase
 {
     public function testBuiltInMessages(): void
     {
-        self::assertSame('操作成功', Status::message(200, labels()));
-        self::assertSame('验证失败', Status::message(422, labels()));
-        self::assertSame('服务器内部错误', Status::message(500, labels()));
+        self::assertSame('操作成功', Status::message(200, make_labels()));
+        self::assertSame('验证失败', Status::message(422, make_labels()));
+        self::assertSame('服务器内部错误', Status::message(500, make_labels()));
     }
 
     public function testMessageFromInjectedLabeler(): void
     {
-        self::assertSame('需要付款', Status::message(402, stubLabeler('需要付款'), 'fallback'));
+        self::assertSame('需要付款', Status::message(402, stub_labeler('需要付款'), 'fallback'));
     }
 
     public function testMessageReadsFromLanguagePack(): void
     {
-        self::assertSame('需要付款', Status::message(402, labels(), 'fallback'));
+        self::assertSame('需要付款', Status::message(402, make_labels(), 'fallback'));
     }
 
     public function testMessageFallsBackToDefault(): void
     {
-        self::assertSame('fallback', Status::message(418, labels(), 'fallback'));
-        self::assertSame('请求处理失败', Status::message(418, labels()));
+        self::assertSame('fallback', Status::message(418, make_labels(), 'fallback'));
+        self::assertSame('请求处理失败', Status::message(418, make_labels()));
     }
 
     public function testHttpPrefix(): void

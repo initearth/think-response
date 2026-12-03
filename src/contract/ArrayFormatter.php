@@ -4,26 +4,9 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkResponse\contract;
 
-use BackedEnum;
-use think\Paginator;
-
-interface ArrayFormatter
+/**
+ * 数组格式化契约，与 Formatter 共享同一套 format()/paginate() 签名。
+ */
+interface ArrayFormatter extends Formatter
 {
-    /**
-     * @param array<array-key, mixed>|object|bool|int|float|string|null $data
-     * @param array<array-key, mixed>|object|bool|int|float|string|null $errors
-     * @return array<string, mixed>
-     */
-    public function format(
-        array|object|bool|int|float|string|null $data = null,
-        string $message = '',
-        BackedEnum|int $code = 200,
-        array|object|bool|int|float|string|null $errors = null
-    ): array;
-
-    /**
-     * @param Paginator<array<array-key, mixed>|object|bool|int|float|string|null> $paginator
-     * @return array<string, mixed>
-     */
-    public function paginate(Paginator $paginator): array;
 }

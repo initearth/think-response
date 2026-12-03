@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 return [
     'HttpStatusCode' => [
-        'HTTP_PAYMENT_REQUIRED' => '需要付款',
+        'PAYMENT_REQUIRED' => '需要付款',
     ],
     'LocalizedResponseCode' => [
         'LoginSuccess' => '登录成功',

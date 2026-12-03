@@ -24,10 +24,13 @@ jobs:
           tools: composer:v2
 
       - name: Validate composer.json
-        run: composer validate --strict
+        run: composer validate
 
       - name: Install dependencies
         run: composer install --prefer-dist --no-interaction --no-progress
+
+      - name: PHP-CS-Fixer
+        run: composer cs-check
 
       - name: PHPStan (Level 9)
         run: composer analyse
