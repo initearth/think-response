@@ -12,6 +12,7 @@ use Initearth\ThinkResponse\http\JsonResponse;
 use Initearth\ThinkResponse\support\formatting\ResponseFactory;
 use Initearth\ThinkResponse\value\Code;
 use Initearth\ThinkResponse\value\ResponseConfig;
+use think\response\View as ViewResponse;
 
 final class Response
 {
@@ -104,6 +105,23 @@ final class Response
             $headers,
             $options
         );
+    }
+
+    /**
+     * @param array<string, mixed> $vars
+     * @param array<string, mixed> $headers
+     * @param array<string, mixed> $options
+     */
+    public function html(
+        string $template = '',
+        array $vars = [],
+        BackedEnum|int $code = HttpStatusCode::OK->value,
+        array $headers = [],
+        array $options = []
+    ): ViewResponse {
+        $status = Code::parse($code, $this->config->codePolicy)->httpStatus;
+
+        return $this->responses->createHtml($template, $vars, $status, $headers, $options);
     }
 
     /**

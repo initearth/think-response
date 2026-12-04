@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace tests\response;
 
 use PHPUnit\Framework\TestCase;
+use think\response\View as ViewResponse;
 
 final class ResponseTest extends TestCase
 {
@@ -42,6 +43,49 @@ final class ResponseTest extends TestCase
         $response = api_response()->success(null, '', TestResponseCode::LoginSuccess);
 
         self::assertSame(200, $response->getCode());
+    }
+
+    public function testHtmlRendersTemplateFromConfiguredPath(): void
+    {
+        $directory = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'think_response_' . bin2hex(random_bytes(6));
+        mkdir($directory, 0777, true);
+        $template = $directory . DIRECTORY_SEPARATOR . 'maintenance.html';
+        file_put_contents($template, '<h1>{$message}</h1>');
+
+        try {
+            $response = api_response(['template_path' => $directory])->html(
+                'maintenance',
+                ['message' => '维护中'],
+                503,
+                ['X-Page' => '1']
+            );
+
+            self::assertInstanceOf(ViewResponse::class, $response);
+            self::assertSame(503, $response->getCode());
+            self::assertSame('<h1>维护中</h1>', trim($response->getContent()));
+            self::assertSame('text/html; charset=utf-8', $response->getHeader('Content-Type'));
+            self::assertSame('1', $response->getHeader('X-Page'));
+        } finally {
+            @unlink($template);
+            @rmdir($directory);
+        }
+    }
+
+    public function testHtmlUsesBuiltInDefaultTemplate(): void
+    {
+        $response = api_response()->html('', ['title' => '通知', 'message' => '升级中']);
+
+        self::assertSame(200, $response->getCode());
+        self::assertStringContainsString('<title>通知</title>', $response->getContent());
+        self::assertStringContainsString('<h1>升级中</h1>', $response->getContent());
+    }
+
+    public function testHtmlAcceptsBackedEnumCode(): void
+    {
+        $response = api_response()->html('', [], TestResponseCode::LoginSuccess);
+
+        self::assertSame(200, $response->getCode());
+        self::assertStringContainsString('维护中', $response->getContent());
     }
 }
 

@@ -49,7 +49,7 @@ final class HandleBehaviorTest extends TestCase
 
         $app = create_test_app();
         $app->instance(\think\Cookie::class, new \think\Cookie(new Request(), []));
-        $response = new Response($spy, new ResponseFactory($app), $config);
+        $response = new Response($spy, new ResponseFactory($app, $config), $config);
         $errors = ['email' => ['邮箱不能为空']];
 
         (new Handle($app, $config, $response))->render(

@@ -17,11 +17,13 @@ return [
     |              value：输出 backing value
     |              description：输出描述文案
     |              label_value：输出 ['label' => 描述, 'value' => backing value]
+    | template_path：html() 模板根目录，留空使用包内置模板目录
     */
-    'enum'        => null,
-    'locale'      => 'enums',
-    'code_policy' => 'strict',
-    'enum_output' => 'value',
+    'enum'          => null,
+    'locale'        => 'enums',
+    'code_policy'   => 'strict',
+    'enum_output'   => 'value',
+    'template_path' => '',
 
     /*
     |--------------------------------------------------------------------------

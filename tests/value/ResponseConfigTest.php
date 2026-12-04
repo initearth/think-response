@@ -152,6 +152,20 @@ final class ResponseConfigTest extends TestCase
         ResponseConfig::fromArray(['enum_output' => 'label']);
     }
 
+    public function testTemplatePathDefaultsToEmptyStringAndCanBeOverridden(): void
+    {
+        self::assertSame('', ResponseConfig::fromArray()->templatePath);
+        self::assertSame('/tmp/views', ResponseConfig::fromArray(['template_path' => '/tmp/views'])->templatePath);
+    }
+
+    public function testTemplatePathMustBeString(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('response.template_path must be a string.');
+
+        ResponseConfig::fromArray(['template_path' => []]);
+    }
+
     public function testExceptionRejectsUnknownKey(): void
     {
         $this->expectException(InvalidArgumentException::class);

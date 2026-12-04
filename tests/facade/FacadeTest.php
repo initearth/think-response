@@ -10,6 +10,7 @@ use Initearth\ThinkResponse\http\JsonResponse;
 use Initearth\ThinkResponse\Response;
 use PHPUnit\Framework\TestCase;
 use think\Container;
+use think\response\View as ViewResponse;
 
 final class FacadeTest extends TestCase
 {
@@ -35,11 +36,13 @@ final class FacadeTest extends TestCase
         ResponseFacade::redirect(['id' => 1], 'moved', 302, ['Location' => '/users/1']);
         ResponseFacade::error(['email' => ['required']], 'invalid', 422);
         ResponseFacade::fail(null, 'failed', 500);
+        ResponseFacade::html('maintenance', ['message' => 'facade'], 201, ['X-Page' => '1']);
 
         self::assertSame(['success', [], 'via facade', 200, [], []], $this->spy->calls[0]);
         self::assertSame(['redirect', ['id' => 1], 'moved', 302, ['Location' => '/users/1'], []], $this->spy->calls[1]);
         self::assertSame(['error', ['email' => ['required']], 'invalid', 422, [], []], $this->spy->calls[2]);
         self::assertSame(['fail', null, 'failed', 500, [], []], $this->spy->calls[3]);
+        self::assertSame(['html', 'maintenance', ['message' => 'facade'], 201, ['X-Page' => '1'], []], $this->spy->calls[4]);
     }
 }
 
@@ -110,5 +113,22 @@ final class ResponseSpy
         $this->calls[] = ['fail', $errors, $message, $code, $headers, $options];
 
         return create_json_response();
+    }
+
+    /**
+     * @param array<string, mixed> $vars
+     * @param array<string, mixed> $headers
+     * @param array<string, mixed> $options
+     */
+    public function html(
+        string $template = '',
+        array $vars = [],
+        BackedEnum|int $code = 200,
+        array $headers = [],
+        array $options = []
+    ): ViewResponse {
+        $this->calls[] = ['html', $template, $vars, $code, $headers, $options];
+
+        return create_html_response();
     }
 }

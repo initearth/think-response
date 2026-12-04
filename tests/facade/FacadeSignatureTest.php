@@ -16,7 +16,7 @@ final class FacadeSignatureTest extends TestCase
     public function testFacadeDocblockMatchesResponseMethods(): void
     {
         $docblock = (string) (new ReflectionClass(ResponseFacade::class))->getDocComment();
-        self::assertSame(4, preg_match_all(
+        self::assertSame(5, preg_match_all(
             '/@method static \w+ (\w+)\(([^)]*)\)/',
             $docblock,
             $matches,
@@ -33,7 +33,7 @@ final class FacadeSignatureTest extends TestCase
             $documented[$match[1]] = $types;
         }
 
-        foreach (['success', 'redirect', 'error', 'fail'] as $methodName) {
+        foreach (['success', 'redirect', 'error', 'fail', 'html'] as $methodName) {
             $method = new ReflectionMethod(Response::class, $methodName);
             $actual = array_map(
                 static fn (ReflectionParameter $parameter): string => (string) $parameter->getType(),

@@ -336,7 +336,7 @@ final class HandleTest extends TestCase
 
         $spy = new FormatterSpy();
         $app->instance(FormatterContract::class, $spy);
-        $app->instance(Response::class, new Response($spy, new ResponseFactory($app), $config));
+        $app->instance(Response::class, new Response($spy, new ResponseFactory($app, $config), $config));
 
         return [$app, $spy, $config];
     }

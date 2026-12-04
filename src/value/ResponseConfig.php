@@ -13,7 +13,7 @@ use InvalidArgumentException;
 final readonly class ResponseConfig
 {
     private const array ALLOWED_KEYS = [
-        'enum', 'locale', 'code_policy', 'enum_output',
+        'enum', 'locale', 'code_policy', 'enum_output', 'template_path',
         'messages', 'default_message', 'exception',
     ];
 
@@ -27,6 +27,7 @@ final readonly class ResponseConfig
         public array $enums,
         public string $locale,
         public EnumOutput $enumOutput,
+        public string $templatePath,
         public array $messages,
         public array $defaultMessages,
         public ExceptionConfig $exception,
@@ -83,6 +84,12 @@ final readonly class ResponseConfig
             throw new InvalidArgumentException('response.enum_output must be value, description or label_value.');
         }
 
+        $templatePathValue = $source['template_path'] ?? '';
+        if (!is_string($templatePathValue)) {
+            throw new InvalidArgumentException('response.template_path must be a string.');
+        }
+        $templatePath = trim($templatePathValue);
+
         $messages = $source['messages'] ?? [];
         if (!is_array($messages)) {
             $messages = [];
@@ -96,6 +103,7 @@ final readonly class ResponseConfig
             $enums,
             $locale,
             $enumOutput,
+            $templatePath,
             $messages,
             $defaultMessages,
             ExceptionConfig::fromArray(

@@ -41,7 +41,8 @@ final class ResponseDelegationTest extends TestCase
             }
         };
 
-        $response = new Response($spy, new ResponseFactory(new App(sys_get_temp_dir())), ResponseConfig::fromArray());
+        $config = ResponseConfig::fromArray();
+        $response = new Response($spy, new ResponseFactory(new App(sys_get_temp_dir()), $config), $config);
         $result = $response->success(['id' => 1], 'ok', 201);
 
         self::assertSame(201, $result->getCode());

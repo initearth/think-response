@@ -25,7 +25,7 @@ final class ArchitectureTest extends TestCase
         self::assertSame(['format', 'paginate'], $methods);
     }
 
-    public function testResponseExposesFourIntentMethods(): void
+    public function testResponseExposesFiveEntryMethods(): void
     {
         $methods = array_map(
             static fn (ReflectionMethod $method): string => $method->getName(),
@@ -33,7 +33,7 @@ final class ArchitectureTest extends TestCase
         );
         sort($methods);
 
-        self::assertSame(['__construct', 'error', 'fail', 'redirect', 'success'], $methods);
+        self::assertSame(['__construct', 'error', 'fail', 'html', 'redirect', 'success'], $methods);
     }
 
     public function testExceptionHandlerDelegatesToResponse(): void

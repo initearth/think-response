@@ -10,6 +10,7 @@ use Initearth\ThinkResponse\exception\Handle;
 use Initearth\ThinkResponse\Response;
 use Initearth\ThinkResponse\Service;
 use Initearth\ThinkResponse\support\Formatter as FormatterImplementation;
+use Initearth\ThinkResponse\support\formatting\ResponseFactory;
 use Initearth\ThinkResponse\value\ResponseConfig;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
@@ -33,6 +34,7 @@ final class ServiceBindingsTest extends TestCase
         self::assertSame(FormatterImplementation::class, $app->getAlias(Formatter::class));
         self::assertSame(FormatterImplementation::class, $app->getAlias(ArrayFormatter::class));
         self::assertSame(Response::class, $app->getAlias(Response::class));
+        self::assertInstanceOf(ResponseFactory::class, $app->make(ResponseFactory::class));
     }
 
     public function testServiceReplacesCustomExceptionHandlerWhenEnabled(): void

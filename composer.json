@@ -27,7 +27,8 @@
     "php": "^8.4",
     "ext-json": "*",
     "initearth/think-enums": "dev-main#d0b5a00588476fad0ad59e87714f9313e9843799",
-    "topthink/framework": "^8.1"
+    "topthink/framework": "^8.1",
+    "topthink/think-view": "^2.0"
   },
   "require-dev": {
     "friendsofphp/php-cs-fixer": "^3.0",

@@ -13,6 +13,7 @@ use Initearth\ThinkResponse\support\formatting\DataNormalizer;
 use Initearth\ThinkResponse\support\formatting\MessageResolver;
 use Initearth\ThinkResponse\support\formatting\PaginationFormatter;
 use Initearth\ThinkResponse\support\formatting\ResponseFactory;
+use Initearth\ThinkResponse\support\TemplateView;
 use Initearth\ThinkResponse\value\Code;
 use Initearth\ThinkResponse\value\ResponseConfig;
 use think\App;
@@ -21,6 +22,7 @@ use think\Container;
 use think\Cookie;
 use think\Lang;
 use think\Request;
+use think\response\View as ViewResponse;
 
 if (!function_exists('make_labels')) {
     function make_labels(?EnumLabeler $labeler = null): EnumLabeler
@@ -58,6 +60,16 @@ if (!function_exists('create_json_response')) {
     }
 }
 
+if (!function_exists('create_html_response')) {
+    function create_html_response(string $template = '', int $code = 200): ViewResponse
+    {
+        $app  = new App(sys_get_temp_dir());
+        $view = new TemplateView($app, ['view_path' => dirname(__DIR__) . '/src/template' . DIRECTORY_SEPARATOR]);
+
+        return new ViewResponse(new Cookie(new Request()), $view, $template, $code);
+    }
+}
+
 if (!function_exists('make_formatter')) {
     /** @param array<string, mixed> $config */
     function make_formatter(array $config = [], ?EnumLabeler $labeler = null): Formatter
@@ -84,7 +96,7 @@ if (!function_exists('api_response')) {
 
         return new Response(
             new Formatter($messages, $normalizer, $pagination),
-            new ResponseFactory(new App(sys_get_temp_dir())),
+            new ResponseFactory(new App(sys_get_temp_dir()), $responseConfig),
             $responseConfig
         );
     }
