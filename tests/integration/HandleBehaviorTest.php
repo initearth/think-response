@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace tests\exception;
+namespace tests\integration;
 
 use Initearth\ThinkResponse\contract\Formatter;
 use Initearth\ThinkResponse\exception\Handle;
@@ -10,7 +10,7 @@ use Initearth\ThinkResponse\Response;
 use Initearth\ThinkResponse\support\formatting\ResponseFactory;
 use Initearth\ThinkResponse\value\Code;
 use Initearth\ThinkResponse\value\ResponseConfig;
-use PHPUnit\Framework\TestCase;
+use tests\TestCase;
 use think\exception\ValidateException;
 use think\Paginator;
 use think\Request;

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Initearth\ThinkResponse\support;
 
 use Initearth\ThinkResponse\contract\Formatter as FormatterContract;
+use Initearth\ThinkResponse\exception\ResponseException;
 use Initearth\ThinkResponse\support\formatting\DataNormalizer;
 use Initearth\ThinkResponse\support\formatting\MessageResolver;
 use Initearth\ThinkResponse\support\formatting\PaginationFormatter;
@@ -53,7 +54,7 @@ final readonly class Formatter implements FormatterContract
         }
 
         if (!is_array($data) && !is_object($data) && !is_scalar($data) && $data !== null) {
-            throw new \InvalidArgumentException('Unsupported data payload.');
+            throw new ResponseException('Unsupported data payload.');
         }
 
         $data = $this->normalizer->normalize($data);
@@ -79,7 +80,7 @@ final readonly class Formatter implements FormatterContract
         }
 
         if (!is_array($errors) && !is_object($errors) && !is_scalar($errors)) {
-            throw new \InvalidArgumentException('Unsupported error payload.');
+            throw new ResponseException('Unsupported error payload.');
         }
 
         return $this->normalizer->normalize($errors);

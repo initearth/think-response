@@ -6,8 +6,8 @@ namespace Initearth\ThinkResponse\value;
 
 use BackedEnum;
 use Initearth\ThinkResponse\enums\CodePolicy;
+use Initearth\ThinkResponse\exception\ResponseException;
 use Initearth\ThinkResponse\support\ConfigArray;
-use InvalidArgumentException;
 
 final readonly class ExceptionMapping
 {
@@ -36,14 +36,14 @@ final readonly class ExceptionMapping
     {
         foreach ($config as $key => $_) {
             if (!in_array($key, self::ALLOWED_KEYS, true)) {
-                throw new InvalidArgumentException(sprintf('Unknown response.exception.map key: %s', $key));
+                throw new ResponseException(sprintf('Unknown response.exception.map key: %s', $key));
             }
         }
 
         $code = $config['code'] ?? 500;
         if (!$code instanceof BackedEnum && !is_int($code)) {
             if ($codePolicy === CodePolicy::STRICT) {
-                throw new InvalidArgumentException('response.exception.map code must be a backed enum or an integer.');
+                throw new ResponseException('response.exception.map code must be a backed enum or an integer.');
             }
 
             $code = 500;
@@ -51,17 +51,17 @@ final readonly class ExceptionMapping
 
         $message = $config['message'] ?? '';
         if (!is_string($message)) {
-            throw new InvalidArgumentException('response.exception.map message must be a string.');
+            throw new ResponseException('response.exception.map message must be a string.');
         }
 
         $expose = $config['expose'] ?? false;
         if (!is_bool($expose)) {
-            throw new InvalidArgumentException('response.exception.map expose must be a boolean.');
+            throw new ResponseException('response.exception.map expose must be a boolean.');
         }
 
         $error = $config['error'] ?? null;
         if (!is_array($error) && !is_object($error) && !is_scalar($error) && $error !== null) {
-            throw new InvalidArgumentException('response.exception.map error must be an array, object, scalar or null.');
+            throw new ResponseException('response.exception.map error must be an array, object, scalar or null.');
         }
 
         return new self(

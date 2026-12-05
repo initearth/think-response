@@ -10,7 +10,7 @@ use Initearth\ThinkResponse\contract\ResponsiveException;
 use Initearth\ThinkResponse\exception\Handle;
 use Initearth\ThinkResponse\Response;
 use Initearth\ThinkResponse\value\ResponseConfig;
-use PHPUnit\Framework\TestCase;
+use tests\TestCase;
 use think\App;
 use think\Container;
 use think\Request;

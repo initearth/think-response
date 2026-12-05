@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace tests\exception;
+namespace tests\integration;
 
 use Initearth\ThinkResponse\contract\Formatter as FormatterContract;
 use Initearth\ThinkResponse\contract\ResponsiveException;
@@ -12,7 +12,7 @@ use Initearth\ThinkResponse\support\formatting\ResponseFactory;
 use Initearth\ThinkResponse\value\Code;
 use Initearth\ThinkResponse\value\ResponseConfig;
 use InvalidArgumentException;
-use PHPUnit\Framework\TestCase;
+use tests\TestCase;
 use think\App;
 use think\Container;
 use think\exception\HttpResponseException;

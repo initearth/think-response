@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace tests;
+namespace tests\core;
 
 use FilesystemIterator;
 use Initearth\ThinkResponse\enums\CodePolicy;
@@ -15,11 +15,11 @@ use Initearth\ThinkResponse\value\ExceptionConfig;
 use Initearth\ThinkResponse\value\ExceptionContext;
 use Initearth\ThinkResponse\value\ExceptionMapping;
 use Initearth\ThinkResponse\value\ResponseConfig;
-use PHPUnit\Framework\TestCase;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use ReflectionClass;
 use SplFileInfo;
+use tests\TestCase;
 
 final class ConventionTest extends TestCase
 {
@@ -42,7 +42,7 @@ final class ConventionTest extends TestCase
             $content = (string) file_get_contents($path);
             $relative = str_replace('\\', '/', substr($path, strlen($this->root() . '/src/'), -4));
 
-            if ($relative === 'config/think_response') {
+            if ($relative === 'config') {
                 self::assertDoesNotMatchRegularExpression('/^namespace\s+/m', $content, $path);
                 continue;
             }
@@ -110,7 +110,7 @@ final class ConventionTest extends TestCase
     public function testConfigKeysUseSnakeCase(): void
     {
         /** @var array<string, mixed> $config */
-        $config = require $this->root() . '/src/config/think_response.php';
+        $config = require $this->root() . '/src/config.php';
 
         foreach (array_keys($config) as $key) {
             self::assertMatchesRegularExpression('/\A[a-z][a-z0-9_]*\z/', $key);
@@ -120,11 +120,6 @@ final class ConventionTest extends TestCase
         foreach (array_keys($config['exception']) as $key) {
             self::assertMatchesRegularExpression('/\A[a-z][a-z0-9_]*\z/', $key);
         }
-    }
-
-    private function root(): string
-    {
-        return dirname(__DIR__);
     }
 
     /** @return list<string> */

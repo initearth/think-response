@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace tests\value;
+namespace tests\core;
 
 use Initearth\ThinkResponse\enums\CodePolicy;
 use Initearth\ThinkResponse\enums\ExceptionJsonMode;
@@ -10,7 +10,7 @@ use Initearth\ThinkResponse\value\ExceptionConfig;
 use Initearth\ThinkResponse\value\ExceptionMapping;
 use Initearth\ThinkResponse\value\ResponseConfig;
 use InvalidArgumentException;
-use PHPUnit\Framework\TestCase;
+use tests\TestCase;
 use think\exception\ValidateException;
 
 final class ResponseConfigTest extends TestCase
@@ -43,7 +43,7 @@ final class ResponseConfigTest extends TestCase
         $default = ResponseConfig::fromArray();
 
         self::assertInstanceOf(ExceptionConfig::class, $default->exception);
-        self::assertTrue($default->exception->enable);
+        self::assertFalse($default->exception->enable);
         self::assertSame(ExceptionJsonMode::NEGOTIATE, $default->exception->jsonMode);
         self::assertNull($default->exception->debug);
         self::assertArrayHasKey(ValidateException::class, $default->exception->map);

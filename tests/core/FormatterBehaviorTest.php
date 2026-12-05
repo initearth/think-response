@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace tests\support;
+namespace tests\core;
 
-use PHPUnit\Framework\TestCase;
+use tests\TestCase;
 
 final class FormatterBehaviorTest extends TestCase
 {

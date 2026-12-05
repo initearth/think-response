@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace tests\facade;
+namespace tests\integration;
 
 use BackedEnum;
 use Initearth\ThinkResponse\facade\Response as ResponseFacade;
 use Initearth\ThinkResponse\http\JsonResponse;
 use Initearth\ThinkResponse\Response;
-use PHPUnit\Framework\TestCase;
+use tests\TestCase;
 use think\Container;
 use think\response\View as ViewResponse;
 

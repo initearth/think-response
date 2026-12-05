@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace tests\response;
+namespace tests\integration;
 
 use Initearth\ThinkResponse\contract\Formatter;
 use Initearth\ThinkResponse\Response;
 use Initearth\ThinkResponse\support\formatting\ResponseFactory;
 use Initearth\ThinkResponse\value\Code;
 use Initearth\ThinkResponse\value\ResponseConfig;
-use PHPUnit\Framework\TestCase;
+use tests\TestCase;
 use think\App;
 use think\Paginator;
 

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// 由 `php think vendor:publish` 发布到宿主项目的 config/think_response.php。
+// 由 `php think vendor:publish` 发布到宿主项目的 config/think_response.php；未发布时由包内兜底加载。
 return [
 
     /*
@@ -57,7 +57,8 @@ return [
     |--------------------------------------------------------------------------
     | 异常响应
     |--------------------------------------------------------------------------
-    | enable   ：是否启用内置异常处理器，启用时始终接管默认处理器
+    | enable   ：是否启用内置异常处理器，默认 false（安装不改变宿主行为）；
+    |           显式开启后接管默认处理器，见 README「启用指引」
     | json_mode：negotiate（默认）按 Accept/AJAX/JSON 请求体协商，always 全部返回 JSON，never 交还框架
     | debug    ：是否允许异常原始消息进入响应，null 表示跟随 app.debug
     | map      ：异常类 => [code, message, expose, error, headers, options]
@@ -70,7 +71,7 @@ return [
     | 映射按继承距离匹配；本节点为唯一来源，配置中给出 map 时完整替换默认规则。
     */
     'exception' => [
-        'enable'   => true,
+        'enable'   => false,
         'json_mode' => 'negotiate',
         'debug'    => null,
         'map'      => [

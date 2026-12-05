@@ -9,7 +9,7 @@ use Initearth\ThinkEnums\enums\HttpStatusCode;
 use Initearth\ThinkResponse\enums\CodePolicy;
 use Initearth\ThinkResponse\enums\ResponseIntent;
 use Initearth\ThinkResponse\enums\ResponseStatus;
-use InvalidArgumentException;
+use Initearth\ThinkResponse\exception\ResponseException;
 
 final readonly class Code
 {
@@ -27,7 +27,7 @@ final readonly class Code
         }
 
         if (!is_int($code->value)) {
-            throw new InvalidArgumentException(sprintf(
+            throw new ResponseException(sprintf(
                 'Enum %s::%s must have an integer-backed value.',
                 $code::class,
                 $code->name
@@ -73,7 +73,7 @@ final readonly class Code
 
         if (!self::isValid($code)) {
             if ($policy === CodePolicy::STRICT) {
-                throw new InvalidArgumentException(sprintf('Invalid response code: %d', $code));
+                throw new ResponseException(sprintf('Invalid response code: %d', $code));
             }
 
             $code = HttpStatusCode::INTERNAL_SERVER_ERROR->value;
@@ -96,7 +96,7 @@ final readonly class Code
         }
 
         if ($policy === CodePolicy::STRICT) {
-            throw new InvalidArgumentException(sprintf(
+            throw new ResponseException(sprintf(
                 '%s() requires a %s response code, got %d.',
                 strtolower($intent->name),
                 self::intentRange($intent),

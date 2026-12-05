@@ -1,6 +1,31 @@
 # think-response
 
-为 ThinkPHP 8.1 API 提供统一响应结构、业务码语义与异常响应。遵循 ThinkPHP 8 开发规范（PSR-2 / PSR-4、目录小写下划线、类文件与类名一致、方法小驼峰、配置小写下划线）。
+安装不等于启用：本包安装后不会自动改变宿主项目的中间件、路由、事件或异常处理。为 ThinkPHP 8.1 API 提供统一响应结构、业务码语义与可选异常响应，遵循 PSR-1 / PSR-4 / PSR-12。
+
+## 目录
+
+- [特性](#特性)
+- [环境](#环境)
+- [安装](#安装)
+- [启用指引](#启用指引)
+- [快速开始](#快速开始)
+  - [构造函数注入](#构造函数注入)
+  - [Facade](#facade)
+- [响应结构](#响应结构)
+- [API](#api)
+- [业务码](#业务码)
+  - [think-enums 内置业务码](#think-enums-内置业务码)
+  - [自定义业务码](#自定义业务码)
+  - [本地化业务码描述](#本地化业务码描述)
+- [数据格式化](#数据格式化)
+- [异常处理](#异常处理)
+- [配置参考](#配置参考)
+- [自定义格式化](#自定义格式化)
+- [常见问题](#常见问题)
+- [开发](#开发)
+- [变更记录](#变更记录)
+- [贡献指引](#贡献指引)
+- [许可](#许可)
 
 ## 特性
 
@@ -19,21 +44,26 @@
 
 | 依赖 | 版本 |
 | --- | --- |
-| PHP | `^8.4` |
+| PHP | `>=8.4` |
 | ThinkPHP | `^8.1` |
 | `ext-json` | 必需 |
 | `topthink/think-view` | `^2.0` |
-| `initearth/think-enums` | GitHub main 固定提交（VCS 仓库 + `composer.json` 指定 `#d0b5a00`） |
+| `initearth/think-enums` | `^1.2` |
 
-上游 `initearth/think-enums` 未发布 tag/Packagist 版本，本项目通过 VCS 仓库依赖，并在 `composer.json` 中固定提交；不提交 `composer.lock`，CI 使用 `composer install` 解析该提交。
+`initearth/think-enums` 使用稳定 tag 约束（通过 VCS 仓库提供），不锁定提交哈希；不提交 `composer.lock`，CI 使用 `composer install` 解析满足约束的最新稳定版本。
 
-`html()` 使用 `topthink/think-view` 的 `think` 模板驱动；未配置 `template_path` 时，相对模板与内置默认模板都从本包的 `src/template` 目录解析。
+`html()` 使用 `topthink/think-view` 的 `think` 模板驱动；未配置 `template_path` 时，相对模板与内置默认模板都从本包的 `resources` 目录解析。
 
 ## 安装
 
 ```bash
 composer require initearth/think-response
 php think service:discover
+```
+
+配置发布是可选操作；不发布时使用包内 `src/config.php` 默认配置即可正常运行：
+
+```bash
 php think vendor:publish
 ```
 
@@ -42,6 +72,21 @@ php think vendor:publish
 ```bash
 php think response:config
 ```
+
+## 启用指引
+
+安装不等于启用。本包默认只注册容器绑定与 `response:config` 命令，以下能力按需手动开启：
+
+| 能力 | 默认状态 | 开启方式 |
+| --- | --- | --- |
+| 统一响应结构与业务码 | 可用 | 注入 `Response` 或使用 Facade，无需额外配置 |
+| 自定义异常响应 | 关闭 | 发布配置后设置 `exception.enable => true` |
+| 全局中间件 | 不注册 | 本包不提供全局中间件；如需拦截请在宿主 `middleware.php` 中手动挂载 |
+| 事件监听 | 不注册 | 只注册服务，不监听宿主业务事件 |
+| 注解扫描 | 不注册 | 本包不使用注解 |
+| HTML 模板 | 可用 | `html()` 使用内置 `resources/response.html`，可通过 `template_path` 覆盖 |
+
+异常响应开启前，宿主项目原有的 `think\exception\Handle` 不会被替换；开启后请确认 `json_mode` 与 `map` 规则符合预期。
 
 ## 快速开始
 
@@ -116,7 +161,7 @@ $this->response->html('maintenance', ['message' => '维护中'], 503, ['Retry-Af
 $this->response->html('', ['title' => '通知', 'message' => '升级中']);
 ```
 
-`$template` 为相对模板名（可省略 `.html` 后缀）时从 `template_path` 解析，为绝对路径时直接使用。`html()` 的 `code` 同样支持 `BackedEnum` 与业务码（取 HTTP 状态部分），默认 `strict` 策略下非法码会抛出 `InvalidArgumentException`；需要旧的归一化行为时显式配置 `'code_policy' => 'coerce'`。
+`$template` 为相对模板名（可省略 `.html` 后缀）时从 `template_path` 解析，为绝对路径时直接使用。`html()` 的 `code` 同样支持 `BackedEnum` 与业务码（取 HTTP 状态部分），默认 `strict` 策略下非法码会抛出包异常 `ResponseException`（兼容 `InvalidArgumentException` 捕获）；需要旧的归一化行为时显式配置 `'code_policy' => 'coerce'`。
 
 ## 业务码
 
@@ -180,7 +225,7 @@ enum ResponseCode: int implements EnhancedEnum
 
 - 枚举必须是 `int` backed enum；字符串 backed enum 与普通 enum 会被配置校验拒绝。
 - 码值只能是 `100–599` 的 HTTP 状态码，或 `100000–599999` 的 6 位业务码；6 位码前三位必须是受支持的 HTTP 状态码。
-- 码值前三位决定 HTTP 状态：1xx/2xx 用于 `success()`，3xx 用于 `redirect()`，4xx 用于 `error()`，5xx 用于 `fail()`。默认 `strict` 策略下意图不匹配会抛 `InvalidArgumentException`。
+- 码值前三位决定 HTTP 状态：1xx/2xx 用于 `success()`，3xx 用于 `redirect()`，4xx 用于 `error()`，5xx 用于 `fail()`。默认 `strict` 策略下意图不匹配会抛 `ResponseException`。
 - `EnhancedEnum` / `EnumEnhance` 不是强制要求；普通 `int` backed enum 也能按值匹配，但内置文案与标签能力需要自行实现。需要自定义描述逻辑时可实现 `Initearth\ThinkResponse\contract\DescribedEnum`。
 
 注册到 `config/think_response.php`：
@@ -241,7 +286,7 @@ return [
 
 ## 异常处理
 
-启用内置处理器时，服务始终接管 `think\exception\Handle`。通过 `json_mode` 决定哪些请求返回 JSON：
+内置处理器默认关闭（`exception.enable => false`），安装不会接管 `think\exception\Handle`。显式开启后服务接管默认处理器，并通过 `json_mode` 决定哪些请求返回 JSON：
 
 - `negotiate`（默认）：`Accept` 含 JSON 媒体类型、AJAX 或 JSON 请求体
 - `always`：所有请求
@@ -292,21 +337,21 @@ final class BusinessException extends \RuntimeException implements ResponsiveExc
 
 ## 配置参考
 
-| 配置 | 默认值 | 说明 |
-| --- | --- | --- |
-| `enum` | `null` | 业务码枚举类名或类名数组 |
-| `locale` | `enums` | 语言包分组名 |
-| `code_policy` | `strict` | `strict` / `coerce` |
-| `enum_output` | `value` | `value` / `description` / `label_value` |
-| `template_path` | `''` | `html()` 模板根目录，留空使用包内置 `src/template` |
-| `messages` | `200` / `500` 中文消息 | 完整业务码对应消息 |
-| `default_message` | 成功/错误/失败中文 | 兜底消息 |
-| `exception.enable` | `true` | 是否接管默认异常处理器 |
-| `exception.json_mode` | `negotiate` | `negotiate` / `always` / `never` |
-| `exception.debug` | `null` | 是否暴露异常原始消息，`null` 跟随 `app.debug` |
-| `exception.map` | 见配置文件 | 异常类到响应规则的映射，完整替换默认规则 |
+| 配置 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `enum` | `string` 或 `array` | `null` | 业务码枚举类名或类名数组 |
+| `locale` | `string` | `enums` | 语言包分组名 |
+| `code_policy` | `string` | `strict` | `strict` / `coerce` |
+| `enum_output` | `string` | `value` | `value` / `description` / `label_value` |
+| `template_path` | `string` | `''` | `html()` 模板根目录，留空使用包内置 `resources` |
+| `messages` | `array` | `200` / `500` 中文消息 | 完整业务码对应消息 |
+| `default_message` | `array` | 成功/错误/失败中文 | 兜底消息 |
+| `exception.enable` | `bool` | `false` | 是否接管默认异常处理器，需显式开启 |
+| `exception.json_mode` | `string` | `negotiate` | `negotiate` / `always` / `never` |
+| `exception.debug` | `bool` 或 `null` | `null` | 是否暴露异常原始消息，`null` 跟随 `app.debug` |
+| `exception.map` | `array` | 见配置文件 | 异常类到响应规则的映射，完整替换默认规则 |
 
-完整默认值见 `src/config/think_response.php`。
+完整默认值见 `src/config.php`。
 
 ## 自定义格式化
 
@@ -320,6 +365,23 @@ $this->app->bind(Formatter::class, \App\Support\ApiFormatter::class);
 
 契约只有两个方法：`format(Code $code, string $message, mixed $data = null, mixed $errors = null): array` 与 `paginate(Paginator $paginator): array`。`ArrayFormatter` 继承该契约，便于其他包复用。
 
+## 常见问题
+
+**安装后异常没有变成统一 JSON？**
+异常响应默认关闭。发布配置并设置 `exception.enable => true`；`negotiate` 模式仅对 JSON/AJAX 请求生效，可改用 `always` 验证。
+
+**不发布配置能用吗？**
+可以。包内 `src/config.php` 提供完整默认配置，`extra.think.config` 只负责可选发布。
+
+**`html()` 提示模板不存在？**
+相对模板从 `template_path` 解析，留空时从包内 `resources` 解析；传绝对路径可绕过该规则。模板文件需保持 `.html` 后缀。
+
+**如何替换默认格式化或响应实现？**
+绑定 `Formatter` / `ArrayFormatter` 契约即可；`Response` 与 `ResponseFactory` 也可在容器中重绑。不要直接修改包内文件。
+
+**ThinkPHP 8.1 的对象参数为什么没有自动实例化？**
+TP8.1 中对象参数默认为 `null` 且不会自动实例化，需在调用方判空或通过容器 `make()` 获取。
+
 ## 开发
 
 ```bash
@@ -328,7 +390,15 @@ composer analyse
 composer cs-check
 ```
 
-CI 在 PHP 8.4 下执行 `composer validate`、PHP-CS-Fixer（PSR-12）、PHPStan Level 9 + strict-rules 与 PHPUnit。
+CI 在 PHP 8.4 / 8.5 矩阵下执行 `composer validate`、PHP-CS-Fixer（PSR-12）、PHPStan Level 9 + strict-rules 与 PHPUnit（core / integration 两组）。
+
+## 变更记录
+
+见 [CHANGELOG.md](CHANGELOG.md)。
+
+## 贡献指引
+
+提交前执行 `composer test`、`composer analyse`、`composer cs-check`。新增公开方法、配置键与事件名视为稳定契约，变更需保持向后兼容并同步更新 CHANGELOG。
 
 ## 许可
 

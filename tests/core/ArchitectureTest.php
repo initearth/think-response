@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace tests;
+namespace tests\core;
 
 use Initearth\ThinkResponse\contract\Formatter;
 use Initearth\ThinkResponse\exception\Handle;
 use Initearth\ThinkResponse\Response;
-use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use ReflectionMethod;
 use ReflectionParameter;
+use tests\TestCase;
 
 final class ArchitectureTest extends TestCase
 {

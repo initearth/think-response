@@ -9,8 +9,12 @@ permissions:
 
 jobs:
   quality:
-    name: PHP 8.4 Quality Gate
+    name: PHP ${{ matrix.php-version }} Quality Gate
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php-version: ['8.4', '8.5']
 
     steps:
       - name: Checkout
@@ -19,7 +23,7 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.4'
+          php-version: ${{ matrix.php-version }}
           coverage: none
           tools: composer:v2
 

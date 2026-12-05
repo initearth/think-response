@@ -6,7 +6,7 @@ namespace Initearth\ThinkResponse\value;
 
 use Initearth\ThinkResponse\enums\CodePolicy;
 use Initearth\ThinkResponse\enums\ExceptionJsonMode;
-use InvalidArgumentException;
+use Initearth\ThinkResponse\exception\ResponseException;
 use Throwable;
 
 final readonly class ExceptionConfig
@@ -32,24 +32,24 @@ final readonly class ExceptionConfig
     {
         foreach ($config as $key => $_) {
             if (!in_array($key, self::ALLOWED_KEYS, true)) {
-                throw new InvalidArgumentException(sprintf('Unknown response.exception config key: %s', $key));
+                throw new ResponseException(sprintf('Unknown response.exception config key: %s', $key));
             }
         }
 
         $modeValue = array_key_exists('json_mode', $config) ? $config['json_mode'] : ($defaults['json_mode'] ?? 'negotiate');
         $jsonMode = ExceptionJsonMode::tryFrom(is_string($modeValue) ? $modeValue : '');
         if ($jsonMode === null) {
-            throw new InvalidArgumentException('response.exception.json_mode must be negotiate, always or never.');
+            throw new ResponseException('response.exception.json_mode must be negotiate, always or never.');
         }
 
         $debug = array_key_exists('debug', $config) ? $config['debug'] : ($defaults['debug'] ?? null);
         if ($debug !== null && !is_bool($debug)) {
-            throw new InvalidArgumentException('response.exception.debug must be a boolean or null.');
+            throw new ResponseException('response.exception.debug must be a boolean or null.');
         }
 
         $rawMap = array_key_exists('map', $config) ? $config['map'] : ($defaults['map'] ?? []);
         if (!is_array($rawMap)) {
-            throw new InvalidArgumentException('response.exception.map must be an array.');
+            throw new ResponseException('response.exception.map must be an array.');
         }
 
         return new self(
@@ -68,7 +68,7 @@ final readonly class ExceptionConfig
     {
         $value = array_key_exists($key, $config) ? $config[$key] : ($defaults[$key] ?? $default);
         if (!is_bool($value)) {
-            throw new InvalidArgumentException(sprintf('response.exception.%s must be a boolean.', $key));
+            throw new ResponseException(sprintf('response.exception.%s must be a boolean.', $key));
         }
 
         return $value;

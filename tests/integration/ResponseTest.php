@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace tests\response;
+namespace tests\integration;
 
-use PHPUnit\Framework\TestCase;
+use tests\TestCase;
 use think\response\View as ViewResponse;
 
 final class ResponseTest extends TestCase

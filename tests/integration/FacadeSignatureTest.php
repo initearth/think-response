@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace tests\facade;
+namespace tests\integration;
 
 use Initearth\ThinkResponse\facade\Response as ResponseFacade;
 use Initearth\ThinkResponse\Response;
-use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use ReflectionMethod;
 use ReflectionParameter;
+use tests\TestCase;
 
 final class FacadeSignatureTest extends TestCase
 {

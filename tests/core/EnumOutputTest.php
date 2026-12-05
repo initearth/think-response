@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace tests\support;
+namespace tests\core;
 
 use Initearth\ThinkEnums\contract\EnhancedEnum;
 use Initearth\ThinkEnums\support\EnumEnhance;
-use PHPUnit\Framework\TestCase;
+use tests\TestCase;
 
 enum OutputCode: string implements EnhancedEnum
 {

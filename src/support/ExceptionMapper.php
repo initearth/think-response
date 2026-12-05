@@ -8,10 +8,10 @@ use Initearth\ThinkEnums\enums\HttpStatusCode;
 use Initearth\ThinkResponse\contract\ResponsiveException;
 use Initearth\ThinkResponse\enums\CodePolicy;
 use Initearth\ThinkResponse\enums\ResponseStatus;
+use Initearth\ThinkResponse\exception\ResponseException;
 use Initearth\ThinkResponse\value\Code;
 use Initearth\ThinkResponse\value\ExceptionContext;
 use Initearth\ThinkResponse\value\ExceptionMapping;
-use InvalidArgumentException;
 use think\exception\HttpException;
 use think\exception\ValidateException;
 use Throwable;
@@ -173,7 +173,7 @@ final class ExceptionMapper
         }
 
         if ($this->codePolicy === CodePolicy::STRICT) {
-            throw new InvalidArgumentException(sprintf(
+            throw new ResponseException(sprintf(
                 'Exception response code must not be a success code, got %d.',
                 $resolved->value
             ));

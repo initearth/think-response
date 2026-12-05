@@ -64,7 +64,7 @@ if (!function_exists('create_html_response')) {
     function create_html_response(string $template = '', int $code = 200): ViewResponse
     {
         $app  = new App(sys_get_temp_dir());
-        $view = new TemplateView($app, ['view_path' => dirname(__DIR__) . '/src/template' . DIRECTORY_SEPARATOR]);
+        $view = new TemplateView($app, ['view_path' => dirname(__DIR__) . '/resources' . DIRECTORY_SEPARATOR]);
 
         return new ViewResponse(new Cookie(new Request()), $view, $template, $code);
     }

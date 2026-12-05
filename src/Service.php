@@ -10,6 +10,7 @@ use Initearth\ThinkResponse\contract\ArrayFormatter as ArrayFormatterContract;
 use Initearth\ThinkResponse\contract\EnumLabeler;
 use Initearth\ThinkResponse\contract\Formatter as FormatterContract;
 use Initearth\ThinkResponse\exception\Handle;
+use Initearth\ThinkResponse\exception\ResponseException;
 use Initearth\ThinkResponse\support\EnumLabelerAdapter;
 use Initearth\ThinkResponse\support\Formatter;
 use Initearth\ThinkResponse\value\ResponseConfig;
@@ -27,7 +28,7 @@ final class Service extends BaseService
         $this->app->bind(EnumLabeler::class, static function (App $app): EnumLabeler {
             $i18n = $app->make(EnumI18n::class);
             if (!$i18n instanceof EnumI18n) {
-                throw new \LogicException(EnumI18n::class . ' binding is missing or invalid.');
+                throw new ResponseException(EnumI18n::class . ' binding is missing or invalid.');
             }
 
             return new EnumLabelerAdapter($i18n);

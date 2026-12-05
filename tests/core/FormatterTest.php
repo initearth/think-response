@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace tests\support;
+namespace tests\core;
 
 use Initearth\ThinkEnums\contract\EnhancedEnum;
 use Initearth\ThinkEnums\support\EnumEnhance;
 use Initearth\ThinkResponse\contract\DescribedEnum;
 use Initearth\ThinkResponse\contract\EnumLabeler;
 use InvalidArgumentException;
-use PHPUnit\Framework\TestCase;
+use tests\TestCase;
 use think\Paginator;
 
 final class FormatterTest extends TestCase
@@ -17,7 +17,7 @@ final class FormatterTest extends TestCase
     /** @return array<string, mixed> */
     private function defaultConfig(): array
     {
-        $config = require __DIR__ . '/../../src/config/think_response.php';
+        $config = require __DIR__ . '/../../src/config.php';
         if (!is_array($config)) {
             return [];
         }

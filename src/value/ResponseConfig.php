@@ -7,8 +7,8 @@ namespace Initearth\ThinkResponse\value;
 use BackedEnum;
 use Initearth\ThinkResponse\enums\CodePolicy;
 use Initearth\ThinkResponse\enums\EnumOutput;
+use Initearth\ThinkResponse\exception\ResponseException;
 use Initearth\ThinkResponse\support\ConfigArray;
-use InvalidArgumentException;
 
 final readonly class ResponseConfig
 {
@@ -41,16 +41,16 @@ final readonly class ResponseConfig
     {
         foreach ($config as $key => $_) {
             if (!in_array($key, self::ALLOWED_KEYS, true)) {
-                throw new InvalidArgumentException(sprintf('Unknown response config key: %s', $key));
+                throw new ResponseException(sprintf('Unknown response config key: %s', $key));
             }
         }
 
-        $defaults = require dirname(__DIR__) . '/config/think_response.php';
+        $defaults = require dirname(__DIR__) . '/config.php';
         $defaults = is_array($defaults) ? ConfigArray::stringKeys($defaults) : [];
 
         $rawException = $config['exception'] ?? null;
         if ($rawException !== null && !is_array($rawException)) {
-            throw new InvalidArgumentException('response.exception must be an array.');
+            throw new ResponseException('response.exception must be an array.');
         }
 
         $exceptionConfig = is_array($rawException) ? ConfigArray::stringKeys($rawException) : [];
@@ -62,31 +62,31 @@ final readonly class ResponseConfig
 
         $policyValue = $source['code_policy'] ?? 'strict';
         if (!is_string($policyValue) || CodePolicy::tryFrom($policyValue) === null) {
-            throw new InvalidArgumentException('response.code_policy must be strict or coerce.');
+            throw new ResponseException('response.code_policy must be strict or coerce.');
         }
         $codePolicy = CodePolicy::from($policyValue);
 
         $enumConfig = $source['enum'] ?? null;
         if (!is_array($enumConfig) && !is_string($enumConfig) && $enumConfig !== null) {
-            throw new InvalidArgumentException('response.enum must be a backed enum class or a list of them.');
+            throw new ResponseException('response.enum must be a backed enum class or a list of them.');
         }
         $enums = self::enums($enumConfig);
 
         $configuredLocale = $source['locale'] ?? '';
         if (!is_string($configuredLocale) || trim($configuredLocale) === '') {
-            throw new InvalidArgumentException('response.locale must be a non-empty string.');
+            throw new ResponseException('response.locale must be a non-empty string.');
         }
         $locale = trim($configuredLocale);
 
         $outputValue = $source['enum_output'] ?? 'value';
         $enumOutput = EnumOutput::tryFrom(is_string($outputValue) ? $outputValue : '');
         if ($enumOutput === null) {
-            throw new InvalidArgumentException('response.enum_output must be value, description or label_value.');
+            throw new ResponseException('response.enum_output must be value, description or label_value.');
         }
 
         $templatePathValue = $source['template_path'] ?? '';
         if (!is_string($templatePathValue)) {
-            throw new InvalidArgumentException('response.template_path must be a string.');
+            throw new ResponseException('response.template_path must be a string.');
         }
         $templatePath = trim($templatePathValue);
 
@@ -129,12 +129,12 @@ final readonly class ResponseConfig
             : (is_array($configured) ? [] : [$configured]);
 
         if (is_array($configured) && !array_is_list($configured)) {
-            throw new InvalidArgumentException('response.enum must be a list of backed enum classes.');
+            throw new ResponseException('response.enum must be a list of backed enum classes.');
         }
 
         foreach ($classes as $class) {
             if (!is_string($class) || !enum_exists($class) || !is_subclass_of($class, BackedEnum::class)) {
-                throw new InvalidArgumentException('response.enum must be a backed enum class or a list of them.');
+                throw new ResponseException('response.enum must be a backed enum class or a list of them.');
             }
         }
 

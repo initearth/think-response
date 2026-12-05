@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkResponse\support\formatting;
 
+use Initearth\ThinkResponse\exception\ResponseException;
 use Initearth\ThinkResponse\http\JsonResponse;
 use Initearth\ThinkResponse\support\TemplateView;
 use Initearth\ThinkResponse\value\Code;
 use Initearth\ThinkResponse\value\ResponseConfig;
-use LogicException;
 use think\App;
 use think\response\View as ViewResponse;
 
@@ -33,7 +33,7 @@ final readonly class ResponseFactory
         ]);
 
         if (!$response instanceof JsonResponse) {
-            throw new LogicException('Unable to create think-response JSON response.');
+            throw new ResponseException('Unable to create think-response JSON response.');
         }
 
         return $response->header($headers)->options($options);
@@ -60,7 +60,7 @@ final readonly class ResponseFactory
         ]);
 
         if (!$response instanceof ViewResponse) {
-            throw new LogicException('Unable to create think-response HTML template response.');
+            throw new ResponseException('Unable to create think-response HTML template response.');
         }
 
         return $response->assign($vars)->header($headers)->options($options);
@@ -68,7 +68,7 @@ final readonly class ResponseFactory
 
     private function templatePath(): string
     {
-        $builtIn = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'template' . DIRECTORY_SEPARATOR;
+        $builtIn = dirname(__DIR__, 3) . DIRECTORY_SEPARATOR . 'resources' . DIRECTORY_SEPARATOR;
 
         return $this->config->templatePath === ''
             ? $builtIn
@@ -77,6 +77,6 @@ final readonly class ResponseFactory
 
     private function defaultTemplate(): string
     {
-        return dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'template' . DIRECTORY_SEPARATOR . 'response.html';
+        return dirname(__DIR__, 3) . DIRECTORY_SEPARATOR . 'resources' . DIRECTORY_SEPARATOR . 'response.html';
     }
 }

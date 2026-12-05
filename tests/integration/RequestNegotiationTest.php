@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace tests\support;
+namespace tests\integration;
 
 use Initearth\ThinkResponse\support\RequestNegotiation;
-use PHPUnit\Framework\TestCase;
+use tests\TestCase;
 use think\Request;
 
 final class RequestNegotiationTest extends TestCase

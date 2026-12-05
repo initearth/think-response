@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace tests\support;
+namespace tests\core;
 
 use Initearth\ThinkEnums\contract\EnhancedEnum;
 use Initearth\ThinkEnums\support\EnumEnhance;
@@ -10,7 +10,7 @@ use Initearth\ThinkResponse\enums\ResponseStatus;
 use Initearth\ThinkResponse\support\ResponseCode;
 use Initearth\ThinkResponse\value\Code;
 use InvalidArgumentException;
-use PHPUnit\Framework\TestCase;
+use tests\TestCase;
 
 final class ResponseCodeTest extends TestCase
 {

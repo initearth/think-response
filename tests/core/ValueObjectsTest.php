@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace tests\value;
+namespace tests\core;
 
 use Initearth\ThinkResponse\value\Code;
 use Initearth\ThinkResponse\value\ResponseConfig;
-use PHPUnit\Framework\TestCase;
+use tests\TestCase;
 
 final class ValueObjectsTest extends TestCase
 {

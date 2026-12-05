@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace tests\value;
+namespace tests\core;
 
 use Initearth\ThinkResponse\enums\CodePolicy;
 use Initearth\ThinkResponse\enums\ResponseIntent;
 use Initearth\ThinkResponse\value\Code;
 use InvalidArgumentException;
-use PHPUnit\Framework\TestCase;
+use tests\TestCase;
 
 final class CodeTest extends TestCase
 {

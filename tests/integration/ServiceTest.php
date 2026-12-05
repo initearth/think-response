@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace tests\service;
+namespace tests\integration;
 
 use Initearth\ThinkEnums\i18n\EnumI18n;
 use Initearth\ThinkResponse\contract\ArrayFormatter as ArrayFormatterContract;
@@ -11,7 +11,7 @@ use Initearth\ThinkResponse\contract\Formatter as FormatterContract;
 use Initearth\ThinkResponse\exception\Handle;
 use Initearth\ThinkResponse\Service;
 use Initearth\ThinkResponse\support\Formatter;
-use PHPUnit\Framework\TestCase;
+use tests\TestCase;
 use think\App;
 use think\Container;
 use think\exception\Handle as ThinkHandle;
@@ -33,9 +33,10 @@ final class ServiceTest extends TestCase
         Container::setInstance(new Container());
     }
 
-    private function app(): App
+    private function app(bool $exceptionEnabled = false): App
     {
         $app = new App(sys_get_temp_dir());
+        $app->config->set(['think_response' => ['exception' => ['enable' => $exceptionEnabled]]]);
         $lang = new Lang($app);
         $lang->setLangSet('zh-cn');
         $app->instance('lang', $lang);
@@ -44,18 +45,18 @@ final class ServiceTest extends TestCase
         return $app;
     }
 
-    public function testDefaultExceptionHandlerIsReplaced(): void
+    public function testDefaultDoesNotReplaceExceptionHandler(): void
     {
         $app = $this->app();
 
         (new Service($app))->register();
 
-        self::assertSame(Handle::class, $app->getAlias(ThinkHandle::class));
+        self::assertSame(ThinkHandle::class, $app->getAlias(ThinkHandle::class));
     }
 
     public function testCustomExceptionHandlerIsReplaced(): void
     {
-        $app = $this->app();
+        $app = $this->app(true);
         $app->bind(ThinkHandle::class, CustomHandle::class);
 
         (new Service($app))->register();
@@ -63,19 +64,19 @@ final class ServiceTest extends TestCase
         self::assertSame(Handle::class, $app->getAlias(ThinkHandle::class));
     }
 
-    public function testExceptionHandlerCanBeDisabled(): void
+    public function testExceptionHandlerIsNotTouchedWhenDisabled(): void
     {
         $app = $this->app();
-        $app->config->set(['think_response' => ['exception' => ['enable' => false]]]);
+        $app->bind(ThinkHandle::class, CustomHandle::class);
 
         (new Service($app))->register();
 
-        self::assertSame(ThinkHandle::class, $app->getAlias(ThinkHandle::class));
+        self::assertSame(CustomHandle::class, $app->getAlias(ThinkHandle::class));
     }
 
     public function testExceptionHandlerOverridesCustomHandler(): void
     {
-        $app = $this->app();
+        $app = $this->app(true);
         $app->bind(ThinkHandle::class, CustomHandle::class);
 
         (new Service($app))->register();
@@ -85,7 +86,7 @@ final class ServiceTest extends TestCase
 
     public function testExceptionHandlerResolvesWithInjectedResponseConfig(): void
     {
-        $app = $this->app();
+        $app = $this->app(true);
 
         (new Service($app))->register();
 

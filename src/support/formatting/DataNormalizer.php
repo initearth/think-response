@@ -7,9 +7,9 @@ namespace Initearth\ThinkResponse\support\formatting;
 use BackedEnum;
 use Initearth\ThinkResponse\contract\EnumLabeler;
 use Initearth\ThinkResponse\enums\EnumOutput;
+use Initearth\ThinkResponse\exception\ResponseException;
 use Initearth\ThinkResponse\support\ResponseCode;
 use Initearth\ThinkResponse\value\ResponseConfig;
-use InvalidArgumentException;
 use JsonSerializable;
 use think\contract\Arrayable;
 
@@ -32,7 +32,7 @@ final class DataNormalizer
         int $depth = 0
     ): array|object|bool|int|float|string|null {
         if ($depth > self::MAX_DEPTH) {
-            throw new InvalidArgumentException('Maximum normalization depth exceeded.');
+            throw new ResponseException('Maximum normalization depth exceeded.');
         }
 
         if ($value instanceof BackedEnum) {
@@ -50,13 +50,13 @@ final class DataNormalizer
                 return $this->normalize($serialized, $depth + 1);
             }
 
-            throw new InvalidArgumentException('Unsupported JSON serialization result.');
+            throw new ResponseException('Unsupported JSON serialization result.');
         }
 
         if (is_object($value) && method_exists($value, 'toArray')) {
             $array = $value->toArray();
             if (!is_array($array)) {
-                throw new InvalidArgumentException('toArray() must return an array.');
+                throw new ResponseException('toArray() must return an array.');
             }
 
             return $this->normalize($array, $depth + 1);
@@ -65,7 +65,7 @@ final class DataNormalizer
         if (is_array($value)) {
             foreach ($value as $key => $item) {
                 if (!is_array($item) && !is_object($item) && !is_scalar($item) && $item !== null) {
-                    throw new InvalidArgumentException('Unsupported value in payload.');
+                    throw new ResponseException('Unsupported value in payload.');
                 }
 
                 $value[$key] = $this->normalize($item, $depth + 1);

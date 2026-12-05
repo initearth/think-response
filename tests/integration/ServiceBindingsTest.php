@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace tests\service;
+namespace tests\integration;
 
 use Initearth\ThinkResponse\contract\ArrayFormatter;
 use Initearth\ThinkResponse\contract\Formatter;
@@ -12,9 +12,9 @@ use Initearth\ThinkResponse\Service;
 use Initearth\ThinkResponse\support\Formatter as FormatterImplementation;
 use Initearth\ThinkResponse\support\formatting\ResponseFactory;
 use Initearth\ThinkResponse\value\ResponseConfig;
-use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use stdClass;
+use tests\TestCase;
 use think\exception\Handle as ThinkHandle;
 
 final class ServiceBindingsTest extends TestCase
@@ -39,7 +39,7 @@ final class ServiceBindingsTest extends TestCase
 
     public function testServiceReplacesCustomExceptionHandlerWhenEnabled(): void
     {
-        $app = create_test_app();
+        $app = create_test_app(['exception' => ['enable' => true]]);
         $app->bind(ThinkHandle::class, stdClass::class);
 
         (new Service($app))->register();
