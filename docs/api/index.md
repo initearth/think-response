@@ -12,7 +12,7 @@ description: think-response 公开类型与 API 文档导航。
 | [Service](./service.md) | `Initearth\ThinkResponse\Service` | ThinkPHP 服务 |
 | `Initearth\ThinkResponse\facade\Response` | Facade | `Response` 的静态门面 |
 | [契约与类型](./types.md) | `Initearth\ThinkResponse\contract\*` | Formatter / ArrayFormatter / EnumLabeler 等 |
-| [枚举](./types.md#枚举) | `Initearth\ThinkResponse\enums\*` | CodePolicy / EnumOutput / ExceptionJsonMode 等 |
+| [枚举](./types.md#枚举) | `Initearth\ThinkResponse\enums\*` | CodePolicy / EnumOutput / ExceptionJsonMode / ResponseCode 等 |
 | [异常](./exception.md) | `Initearth\ThinkResponse\exception\*` | ResponseException / Handle |
 
 ## 快速浏览

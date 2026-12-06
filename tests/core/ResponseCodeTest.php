@@ -4,117 +4,130 @@ declare(strict_types=1);
 
 namespace tests\core;
 
-use Initearth\ThinkEnums\contract\EnhancedEnum;
-use Initearth\ThinkEnums\support\EnumEnhance;
+use Initearth\ThinkResponse\enums\ResponseCode;
+use Initearth\ThinkResponse\enums\ResponseIntent;
 use Initearth\ThinkResponse\enums\ResponseStatus;
-use Initearth\ThinkResponse\support\ResponseCode;
+use Initearth\ThinkResponse\exception\ResponseException;
+use Initearth\ThinkResponse\support\EnumLookup;
 use Initearth\ThinkResponse\value\Code;
-use InvalidArgumentException;
 use tests\TestCase;
 
 final class ResponseCodeTest extends TestCase
 {
-    public function testValueFromBackedEnum(): void
+    public function testEveryCodeIsAValidBusinessCode(): void
     {
-        self::assertSame(200101, Code::value(LocalizedResponseCode::LoginSuccess));
+        foreach (ResponseCode::cases() as $case) {
+            self::assertTrue(Code::isValid($case->value), $case->name);
+        }
     }
 
-    public function testHttpStatus(): void
+    public function testCodesAreUnique(): void
     {
-        self::assertSame(200, Code::httpStatus(200101));
-        self::assertSame(404, Code::httpStatus(404001));
-        self::assertSame(500, Code::httpStatus(999999));
+        $values = array_map(static fn (ResponseCode $case): int => $case->value, ResponseCode::cases());
+
+        self::assertSame($values, array_values(array_unique($values)));
     }
 
-    public function testStatus(): void
+    public function testHttpPrefixDeterminesStatusFamily(): void
     {
-        self::assertSame(ResponseStatus::SUCCESS, Code::status(200101));
-        self::assertSame(ResponseStatus::ERROR, Code::status(422001));
-        self::assertSame(ResponseStatus::FAIL, Code::status(500102));
+        foreach (ResponseCode::cases() as $case) {
+            self::assertSame($this->expectedStatus($case), Code::status($case->value), $case->name);
+        }
     }
 
-    public function testIsValid(): void
+    public function testEachCodeAcceptsItsOwnIntent(): void
     {
-        self::assertTrue(Code::isValid(200));
-        self::assertTrue(Code::isValid(200101));
-        self::assertFalse(Code::isValid(0));
-        self::assertFalse(Code::isValid(299999));
+        foreach (ResponseCode::cases() as $case) {
+            $parsed = Code::forIntent($case, $this->intentFor($case));
+
+            self::assertSame($case->value, $parsed->value, $case->name);
+            self::assertSame($this->expectedStatus($case), $parsed->status, $case->name);
+        }
     }
 
-    public function testValueRejectsNumericStringEnum(): void
+    public function testMismatchedIntentIsRejectedInStrictMode(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(ResponseException::class);
+        $this->expectExceptionMessage('success() requires a 1xx/2xx response code, got 500000.');
 
-        Code::value(NumericStringCodeFixture::Success);
+        Code::forIntent(ResponseCode::SERVER_ERROR, ResponseIntent::SUCCESS);
     }
 
-    public function testValueRejectsNonNumericStringEnum(): void
+    public function testEveryCaseHasBuiltInMessage(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $messages = ResponseCode::defaultMessages();
+        $names    = array_map(static fn (ResponseCode $case): string => $case->name, ResponseCode::cases());
 
-        Code::value(StringCodeFixture::Invalid);
+        self::assertSame($names, array_keys($messages));
     }
 
-    public function testCaseUsesEnumEnhanceFromValue(): void
+    public function testDefaultMessagesAreEmptyForOtherGroups(): void
     {
-        self::assertSame(
-            LocalizedResponseCode::LoginSuccess,
-            ResponseCode::case(LocalizedResponseCode::class, 200101)
-        );
+        self::assertSame([], ResponseCode::defaultMessages('custom'));
     }
 
-    public function testCaseKeepsStrictValueType(): void
+    public function testBuiltInMessageResolvesThroughLabeler(): void
     {
-        self::assertNull(ResponseCode::case(NumericStringCodeFixture::class, 200101));
-        self::assertSame(
-            NumericStringCodeFixture::Success,
-            ResponseCode::case(NumericStringCodeFixture::class, '200101')
-        );
+        self::assertSame('操作成功', EnumLookup::description(ResponseCode::SUCCESS, make_labels(), 'enums'));
+        self::assertSame('登录凭证已过期', EnumLookup::description(ResponseCode::TOKEN_EXPIRED, make_labels(), 'enums'));
     }
 
-    public function testDescriptionUsesEnumEnhance(): void
+    public function testRegisteredEnumProvidesResponseMessage(): void
     {
-        self::assertSame('登录成功', ResponseCode::description(LocalizedResponseCode::LoginSuccess, make_labels(), 'enums'));
+        $result = make_formatter(['enum' => [ResponseCode::class]])->format(Code::parse(ResponseCode::SUCCESS), '');
+
+        self::assertSame('success', $result['status']);
+        self::assertSame(200000, $result['code']);
+        self::assertSame('操作成功', $result['message']);
     }
 
-    public function testResponseStatusDescription(): void
+    public function testUnregisteredEnumFallsBackToDefaultMessage(): void
     {
-        self::assertSame('成功', ResponseCode::description(ResponseStatus::SUCCESS, make_labels(), 'enums'));
+        $result = make_formatter()->format(Code::parse(ResponseCode::SUCCESS), '');
+
+        self::assertSame(200000, $result['code']);
+        self::assertSame('操作成功', $result['message']);
     }
 
-    public function testDescriptionUsesScopedLabeler(): void
+    public function testBuiltInCodesFlowThroughResponseEntryPoints(): void
     {
-        self::assertSame(
-            '作用域消息',
-            ResponseCode::description(LocalizedResponseCode::LoginSuccess, stub_labeler('作用域消息'), 'enums')
-        );
+        $response = api_response(['enum' => [ResponseCode::class]]);
+
+        $success = $response->success(null, '', ResponseCode::SUCCESS);
+        $error   = $response->error(null, '', ResponseCode::TOKEN_EXPIRED);
+        $fail    = $response->fail(null, '', ResponseCode::SERVER_ERROR);
+
+        self::assertSame(200, $success->getCode());
+        self::assertSame(401, $error->getCode());
+        self::assertSame(500, $fail->getCode());
+
+        /** @var array<string, mixed> $payload */
+        $payload = json_decode($success->getContent(), true);
+
+        self::assertSame('success', $payload['status']);
+        self::assertSame(200000, $payload['code']);
+        self::assertSame('操作成功', $payload['message']);
     }
 
-    public function testDescriptionFollowsLabelerReplacement(): void
+    private function intentFor(ResponseCode $case): ResponseIntent
     {
-        self::assertSame('第一', ResponseCode::description(LocalizedResponseCode::LoginSuccess, stub_labeler('第一'), 'enums'));
-        self::assertSame('第二', ResponseCode::description(LocalizedResponseCode::LoginSuccess, stub_labeler('第二'), 'enums'));
+        $httpStatus = Code::httpStatus($case->value);
+
+        return match (true) {
+            $httpStatus >= 400 && $httpStatus < 500 => ResponseIntent::ERROR,
+            $httpStatus >= 500 => ResponseIntent::FAIL,
+            default => ResponseIntent::SUCCESS,
+        };
     }
 
-    public function testFallbackUsesCaseName(): void
+    private function expectedStatus(ResponseCode $case): ResponseStatus
     {
-        self::assertSame('Loginsuccess', ResponseCode::fallback(LocalizedResponseCode::LoginSuccess));
+        $httpStatus = Code::httpStatus($case->value);
+
+        return match (true) {
+            $httpStatus >= 400 && $httpStatus < 500 => ResponseStatus::ERROR,
+            $httpStatus >= 500 => ResponseStatus::FAIL,
+            default => ResponseStatus::SUCCESS,
+        };
     }
-}
-
-enum LocalizedResponseCode: int implements EnhancedEnum
-{
-    use EnumEnhance;
-
-    case LoginSuccess = 200101;
-}
-
-enum StringCodeFixture: string
-{
-    case Invalid = 'abc';
-}
-
-enum NumericStringCodeFixture: string
-{
-    case Success = '200101';
 }

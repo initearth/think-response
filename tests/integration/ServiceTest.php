@@ -33,10 +33,12 @@ final class ServiceTest extends TestCase
         Container::setInstance(new Container());
     }
 
-    private function app(bool $exceptionEnabled = false): App
+    private function app(bool $exceptionEnabled = false, string $handler = 'auto'): App
     {
         $app = new App(sys_get_temp_dir());
-        $app->config->set(['think_response' => ['exception' => ['enable' => $exceptionEnabled]]]);
+        $app->config->set([
+            'think_response' => ['exception' => ['enable' => $exceptionEnabled, 'handler' => $handler]],
+        ]);
         $lang = new Lang($app);
         $lang->setLangSet('zh-cn');
         $app->instance('lang', $lang);
@@ -54,14 +56,14 @@ final class ServiceTest extends TestCase
         self::assertSame(ThinkHandle::class, $app->getAlias(ThinkHandle::class));
     }
 
-    public function testCustomExceptionHandlerIsReplaced(): void
+    public function testCustomExceptionHandlerIsKeptUnderAutoPolicy(): void
     {
         $app = $this->app(true);
         $app->bind(ThinkHandle::class, CustomHandle::class);
 
         (new Service($app))->register();
 
-        self::assertSame(Handle::class, $app->getAlias(ThinkHandle::class));
+        self::assertSame(CustomHandle::class, $app->getAlias(ThinkHandle::class));
     }
 
     public function testExceptionHandlerIsNotTouchedWhenDisabled(): void
@@ -74,14 +76,24 @@ final class ServiceTest extends TestCase
         self::assertSame(CustomHandle::class, $app->getAlias(ThinkHandle::class));
     }
 
-    public function testExceptionHandlerOverridesCustomHandler(): void
+    public function testReplacePolicyOverridesCustomHandler(): void
     {
-        $app = $this->app(true);
+        $app = $this->app(true, 'replace');
         $app->bind(ThinkHandle::class, CustomHandle::class);
 
         (new Service($app))->register();
 
         self::assertSame(Handle::class, $app->getAlias(ThinkHandle::class));
+    }
+
+    public function testSkipPolicyKeepsCustomHandler(): void
+    {
+        $app = $this->app(true, 'skip');
+        $app->bind(ThinkHandle::class, CustomHandle::class);
+
+        (new Service($app))->register();
+
+        self::assertSame(CustomHandle::class, $app->getAlias(ThinkHandle::class));
     }
 
     public function testExceptionHandlerResolvesWithInjectedResponseConfig(): void

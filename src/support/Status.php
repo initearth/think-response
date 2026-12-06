@@ -43,7 +43,7 @@ final class Status
     {
         $status = HttpStatusCode::tryFrom($code);
         if ($status !== null) {
-            $translated = $labels->label($status, $locale);
+            $translated = EnumLookup::label($status, $labels, $locale);
             if ($translated !== null && trim($translated) !== '') {
                 return $translated;
             }

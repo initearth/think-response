@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace tests\core;
 
 use Initearth\ThinkResponse\enums\CodePolicy;
+use Initearth\ThinkResponse\enums\ExceptionHandlerPolicy;
+use Initearth\ThinkResponse\exception\ResponseException;
 use Initearth\ThinkResponse\value\Code;
 use Initearth\ThinkResponse\value\ExceptionConfig;
 use Initearth\ThinkResponse\value\ResponseConfig;
@@ -24,6 +26,54 @@ final class ValueObjectsTest extends TestCase
     {
         self::assertFalse(ExceptionConfig::fromArray([], CodePolicy::STRICT)->enable);
         self::assertFalse(ResponseConfig::fromArray()->exception->enable);
+    }
+
+    public function testExceptionConfigDefaultsToAutoHandlerPolicy(): void
+    {
+        self::assertSame(
+            ExceptionHandlerPolicy::AUTO,
+            ExceptionConfig::fromArray([], CodePolicy::STRICT)->handler
+        );
+        self::assertSame(
+            ExceptionHandlerPolicy::AUTO,
+            ResponseConfig::fromArray()->exception->handler
+        );
+    }
+
+    public function testExceptionConfigAcceptsExplicitHandlerPolicy(): void
+    {
+        self::assertSame(
+            ExceptionHandlerPolicy::REPLACE,
+            ExceptionConfig::fromArray(['handler' => 'replace'], CodePolicy::STRICT)->handler
+        );
+        self::assertSame(
+            ExceptionHandlerPolicy::SKIP,
+            ResponseConfig::fromArray(['exception' => ['handler' => 'skip']])->exception->handler
+        );
+    }
+
+    public function testExceptionConfigRejectsUnknownHandlerPolicy(): void
+    {
+        $this->expectException(ResponseException::class);
+        $this->expectExceptionMessage('response.exception.handler must be auto, replace or skip.');
+
+        ExceptionConfig::fromArray(['handler' => 'override'], CodePolicy::STRICT);
+    }
+
+    public function testResponseConfigRejectsUnknownHandlerPolicy(): void
+    {
+        $this->expectException(ResponseException::class);
+        $this->expectExceptionMessage('response.exception.handler must be auto, replace or skip.');
+
+        ResponseConfig::fromArray(['exception' => ['handler' => 'override']]);
+    }
+
+    public function testExceptionConfigRejectsNonStringHandlerPolicy(): void
+    {
+        $this->expectException(ResponseException::class);
+        $this->expectExceptionMessage('response.exception.handler must be auto, replace or skip.');
+
+        ExceptionConfig::fromArray(['handler' => 1], CodePolicy::STRICT);
     }
 
     public function testResponseConfigExposesMessagesAndDefaultsThroughPropertyHooks(): void

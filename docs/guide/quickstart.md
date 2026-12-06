@@ -4,11 +4,29 @@ description: 用 ThinkPHP 8.1 项目演示业务码、语言包、控制器与�
 
 # 快速开始
 
-下面用 ThinkPHP 8.1 项目结构演示：定义业务码、配置语言包、注入响应服务。
+下面用 ThinkPHP 8.1 项目结构演示：选择业务码、配置语言包、注入响应服务。
 
-## 1. 定义业务码
+## 1. 选择业务码
 
-`app/enum/ResponseCode.php`：
+### 直接使用内置业务码
+
+`Initearth\ThinkResponse\enums\ResponseCode` 已内置常用基础业务码与中文文案，无需建文件即可使用：
+
+```php
+use Initearth\ThinkResponse\enums\ResponseCode;
+
+$this->response->success($data, '', ResponseCode::SUCCESS);
+$this->response->error($errors, '', ResponseCode::TOKEN_EXPIRED);
+$this->response->fail(null, '', ResponseCode::SERVER_ERROR);
+```
+
+完整码值见 [业务码 · 内置业务码](./codes.md#内置业务码)。
+
+### 自定义业务码
+
+需要项目专属码值时，自建 `int` backed enum。建议与内置枚举区分命名（如 `BizCode`），避免与 `Initearth\ThinkResponse\enums\ResponseCode` 同名混淆。
+
+`app/enum/BizCode.php`：
 
 ```php
 <?php
@@ -20,7 +38,7 @@ namespace app\enum;
 use Initearth\ThinkEnums\contract\EnhancedEnum;
 use Initearth\ThinkEnums\support\EnumEnhance;
 
-enum ResponseCode: int implements EnhancedEnum
+enum BizCode: int implements EnhancedEnum
 {
     use EnumEnhance;
 
@@ -41,6 +59,8 @@ enum ResponseCode: int implements EnhancedEnum
 }
 ```
 
+下面以 `BizCode` 为例继续。
+
 ## 2. 配置语言包
 
 `lang/zh-cn/enums.php`：
@@ -50,17 +70,17 @@ enum ResponseCode: int implements EnhancedEnum
 
 declare(strict_types=1);
 
-use app\enum\ResponseCode;
+use app\enum\BizCode;
 
 return [
-    ResponseCode::class => [
+    BizCode::class => [
         'LOGIN_SUCCESS' => '登录成功',
         'INVALID_TOKEN' => '登录已过期',
     ],
 ];
 ```
 
-完整类名优先，短类名 `ResponseCode` 也可作为兜底键。
+完整类名优先，短类名 `BizCode` 也可作为兜底键。
 
 ## 3. 注册业务码
 
@@ -68,7 +88,7 @@ return [
 
 ```php
 'enum' => [
-    \app\enum\ResponseCode::class,
+    \app\enum\BizCode::class,
 ],
 ```
 
@@ -83,7 +103,7 @@ declare(strict_types=1);
 
 namespace app\controller;
 
-use app\enum\ResponseCode;
+use app\enum\BizCode;
 use Initearth\ThinkResponse\Response;
 
 final class UserController
@@ -97,7 +117,7 @@ final class UserController
         return $this->response->success(
             ['id' => 1],
             '',
-            ResponseCode::LOGIN_SUCCESS
+            BizCode::LOGIN_SUCCESS
         );
     }
 
@@ -106,7 +126,7 @@ final class UserController
         return $this->response->error(
             ['token' => ['已过期']],
             '',
-            ResponseCode::INVALID_TOKEN
+            BizCode::INVALID_TOKEN
         );
     }
 }

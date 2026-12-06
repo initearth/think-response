@@ -10,7 +10,7 @@ description: think-response 全部配置项、类型、默认值与含义。
 
 | 配置 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `enum` | `string` 或 `array` | `null` | 业务码枚举类名或类名数组 |
+| `enum` | `string` 或 `array` | `null` | 业务码枚举类名或类名数组；可登记内置 `Initearth\ThinkResponse\enums\ResponseCode` |
 | `locale` | `string` | `enums` | 语言包分组名 |
 | `code_policy` | `string` | `strict` | `strict` / `coerce` |
 | `enum_output` | `string` | `value` | `value` / `description` / `label_value` |
@@ -18,6 +18,7 @@ description: think-response 全部配置项、类型、默认值与含义。
 | `messages` | `array` | `200` / `500` 中文消息 | 完整业务码对应消息 |
 | `default_message` | `array` | 成功/错误/失败中文 | 兜底消息 |
 | `exception.enable` | `bool` | `false` | 是否接管默认异常处理器，需显式开启 |
+| `exception.handler` | `string` | `auto` | `auto` / `replace` / `skip`，异常处理器接管策略 |
 | `exception.json_mode` | `string` | `negotiate` | `negotiate` / `always` / `never` |
 | `exception.debug` | `bool` 或 `null` | `null` | 是否暴露异常原始消息，`null` 跟随 `app.debug` |
 | `exception.map` | `array` | 见配置文件 | 异常类到响应规则的映射，完整替换默认规则 |
@@ -28,7 +29,7 @@ description: think-response 全部配置项、类型、默认值与含义。
 php think response:config
 ```
 
-命令会打印 `code_policy`、`locale`、`enum_output`、`enums` 数量与异常处理状态。
+命令会打印 `code_policy`、`locale`、`enum_output`、`enums` 数量、异常处理开关、接管策略与映射条数。
 
 ## 校验规则
 
@@ -38,6 +39,7 @@ php think response:config
 - `code_policy` 必须是 `strict` 或 `coerce`
 - `enum_output` 必须是 `value`、`description` 或 `label_value`
 - `exception.enable` / `debug` 必须是布尔值（`debug` 可为 `null`）
+- `exception.handler` 必须是 `auto`、`replace` 或 `skip`
 - `exception.map` 中的键必须是 `Throwable` 子类
 - 未知配置键会被拒绝
 

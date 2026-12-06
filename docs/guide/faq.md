@@ -10,6 +10,10 @@ description: 安装、配置、异常、模板与常驻进程相关的常见问�
 
 异常响应默认关闭。发布配置并设置 `exception.enable => true`；`negotiate` 模式仅对 JSON/AJAX 请求生效，可改用 `always` 验证。
 
+**Q：开启了 `exception.enable` 但自定义异常处理器仍生效？**
+
+默认的 `exception.handler => auto` 不会覆盖宿主已绑定的 `think\exception\Handle`，只会记录告警。需要统一接管时改为 `replace`，需要完全交还宿主时改为 `skip`。
+
 **Q：不发布配置能用吗？**
 
 可以。包内 `src/config.php` 提供完整默认配置，`extra.think.config` 只负责可选发布。

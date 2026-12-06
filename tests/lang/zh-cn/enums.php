@@ -3,6 +3,9 @@
 declare(strict_types=1);
 
 return [
+    'AdapterTestCode' => [
+        'LoginSuccess' => '登录成功',
+    ],
     'HttpStatusCode' => [
         'PAYMENT_REQUIRED' => '需要付款',
     ],

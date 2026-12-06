@@ -17,6 +17,32 @@ description: 可选异常处理器的开启方式、请求协商、异常映射�
 
 开启后，服务会在注册阶段接管默认异常处理器。
 
+## 接管策略
+
+宿主项目可能已经在 `app/provider.php` 中自定义了 `think\exception\Handle`。是否接管由 `exception.handler` 决定：
+
+| 值 | 行为 |
+| --- | --- |
+| `auto`（默认） | 宿主未绑定 `think\exception\Handle` 时接管；宿主已绑定则跳过接管并记录告警 |
+| `replace` | 始终接管，覆盖宿主已有绑定并记录告警 |
+| `skip` | 完全不接管，保留宿主原有处理器 |
+
+```php
+'exception' => [
+    'enable'    => true,
+    'handler'   => 'replace',
+    'json_mode' => 'negotiate',
+],
+```
+
+框架自身从不绑定 `think\exception\Handle`，因此判定为「宿主已绑定」即表示宿主在 `app/provider.php` 中自定义过异常处理器。默认的 `auto` 策略不会静默覆盖宿主实现：需要统一接管时显式改为 `replace`，需要完全交还宿主时使用 `skip`。
+
+接管与跳过都会通过 `think\facade\Log::warning()` 记录告警，日志不可用时静默跳过，不影响应用启动。
+
+::: warning 接管后
+`replace` 会覆盖宿主异常处理器，宿主原有的异常响应格式与自定义映射将不再生效。覆盖前请确认 `json_mode` 与 `map` 规则符合预期。
+:::
+
 ## 请求协商
 
 `json_mode` 决定哪些请求返回 JSON：

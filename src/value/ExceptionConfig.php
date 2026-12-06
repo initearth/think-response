@@ -5,19 +5,21 @@ declare(strict_types=1);
 namespace Initearth\ThinkResponse\value;
 
 use Initearth\ThinkResponse\enums\CodePolicy;
+use Initearth\ThinkResponse\enums\ExceptionHandlerPolicy;
 use Initearth\ThinkResponse\enums\ExceptionJsonMode;
 use Initearth\ThinkResponse\exception\ResponseException;
 use Throwable;
 
 final readonly class ExceptionConfig
 {
-    private const array ALLOWED_KEYS = ['enable', 'json_mode', 'debug', 'map'];
+    private const array ALLOWED_KEYS = ['enable', 'handler', 'json_mode', 'debug', 'map'];
 
     /**
      * @param array<class-string<Throwable>, ExceptionMapping> $map
      */
     private function __construct(
         public bool $enable,
+        public ExceptionHandlerPolicy $handler,
         public ExceptionJsonMode $jsonMode,
         public ?bool $debug,
         public array $map,
@@ -34,6 +36,12 @@ final readonly class ExceptionConfig
             if (!in_array($key, self::ALLOWED_KEYS, true)) {
                 throw new ResponseException(sprintf('Unknown response.exception config key: %s', $key));
             }
+        }
+
+        $handlerValue = array_key_exists('handler', $config) ? $config['handler'] : ($defaults['handler'] ?? 'auto');
+        $handler      = ExceptionHandlerPolicy::tryFrom(is_string($handlerValue) ? $handlerValue : '');
+        if ($handler === null) {
+            throw new ResponseException('response.exception.handler must be auto, replace or skip.');
         }
 
         $modeValue = array_key_exists('json_mode', $config) ? $config['json_mode'] : ($defaults['json_mode'] ?? 'negotiate');
@@ -54,6 +62,7 @@ final readonly class ExceptionConfig
 
         return new self(
             self::boolean($config, $defaults, 'enable', false),
+            $handler,
             $jsonMode,
             $debug,
             self::map($rawMap, $codePolicy)

@@ -59,6 +59,8 @@ return [
     |--------------------------------------------------------------------------
     | enable   ：是否启用内置异常处理器，默认 false（安装不改变宿主行为）；
     |           显式开启后接管默认处理器，见 README「启用指引」
+    | handler  ：接管策略，auto（默认）仅在宿主未自定义处理器时接管并告警，
+    |           replace 始终接管并覆盖宿主绑定，skip 完全不接管
     | json_mode：negotiate（默认）按 Accept/AJAX/JSON 请求体协商，always 全部返回 JSON，never 交还框架
     | debug    ：是否允许异常原始消息进入响应，null 表示跟随 app.debug
     | map      ：异常类 => [code, message, expose, error, headers, options]
@@ -72,6 +74,7 @@ return [
     */
     'exception' => [
         'enable'   => false,
+        'handler'  => 'auto',
         'json_mode' => 'negotiate',
         'debug'    => null,
         'map'      => [

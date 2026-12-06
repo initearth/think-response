@@ -25,7 +25,7 @@ throw new ResponseException('Invalid response config.');
 
 ## Handle
 
-`Initearth\ThinkResponse\exception\Handle` 继承 `think\exception\Handle`，仅在 `exception.enable => true` 时接管默认处理器。
+`Initearth\ThinkResponse\exception\Handle` 继承 `think\exception\Handle`，仅在 `exception.enable => true` 且接管策略允许时接管默认处理器；策略语义见 [Service · 异常处理](./service.md#异常处理)。
 
 ```php
 public function render($request, Throwable $e): ThinkResponse;

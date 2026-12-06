@@ -37,13 +37,33 @@ final class ServiceBindingsTest extends TestCase
         self::assertInstanceOf(ResponseFactory::class, $app->make(ResponseFactory::class));
     }
 
-    public function testServiceReplacesCustomExceptionHandlerWhenEnabled(): void
+    public function testServiceReplacesCustomExceptionHandlerOnReplacePolicy(): void
+    {
+        $app = create_test_app(['exception' => ['enable' => true, 'handler' => 'replace']]);
+        $app->bind(ThinkHandle::class, stdClass::class);
+
+        (new Service($app))->register();
+
+        self::assertSame(Handle::class, $app->getAlias(ThinkHandle::class));
+    }
+
+    public function testServiceKeepsCustomExceptionHandlerOnAutoPolicy(): void
     {
         $app = create_test_app(['exception' => ['enable' => true]]);
         $app->bind(ThinkHandle::class, stdClass::class);
 
         (new Service($app))->register();
 
-        self::assertSame(Handle::class, $app->getAlias(ThinkHandle::class));
+        self::assertSame(stdClass::class, $app->getAlias(ThinkHandle::class));
+    }
+
+    public function testServiceSkipsCustomExceptionHandlerOnSkipPolicy(): void
+    {
+        $app = create_test_app(['exception' => ['enable' => true, 'handler' => 'skip']]);
+        $app->bind(ThinkHandle::class, stdClass::class);
+
+        (new Service($app))->register();
+
+        self::assertSame(stdClass::class, $app->getAlias(ThinkHandle::class));
     }
 }

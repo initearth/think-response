@@ -168,3 +168,18 @@ if (!function_exists('labeler_for')) {
         };
     }
 }
+
+if (!function_exists('throwing_labeler')) {
+    /**
+     * 模拟严格缺文案模式：读取文案时直接抛出异常。
+     */
+    function throwing_labeler(): EnumLabeler
+    {
+        return new class () implements EnumLabeler {
+            public function label(BackedEnum $case, string $locale = 'enums'): ?string
+            {
+                throw new RuntimeException('Missing label for ' . $case::class . '::' . $case->name);
+            }
+        };
+    }
+}

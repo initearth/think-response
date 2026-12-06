@@ -34,12 +34,42 @@ $this->response->fail(null, '', HttpStatusCode::SERVICE_UNAVAILABLE);
 
 `HttpStatusCode` 是 `int` backed enum，枚举值就是 3 位 HTTP 状态码；它不是 6 位业务码。可通过 `EnumEnhance` 使用 `fromValue()`、`tryFromValue()` 以及 `isClientError()` 等分类方法。
 
-## 自定义业务码
+自 think-enums 1.3 起，`HttpStatusCode` 内置常用状态码的中文文案（`HttpStatusCode::MESSAGES`）。业务码落在 2xx–5xx 且未配置任何文案时，提示语直接取该内置文案，例如 `404001` 得到「请求的资源不存在」；需要其它语言时在语言包中按 case 名覆盖即可。
 
-自定义业务码用 `int` backed enum 表示：
+## 内置业务码
+
+`Initearth\ThinkResponse\enums\ResponseCode` 提供开箱即用的基础业务码，无需先建枚举文件即可直接使用：
 
 ```php
-enum ResponseCode: int implements EnhancedEnum
+use Initearth\ThinkResponse\enums\ResponseCode;
+
+$this->response->success($data, '', ResponseCode::SUCCESS);
+$this->response->error($errors, '', ResponseCode::TOKEN_EXPIRED);
+$this->response->fail(null, '', ResponseCode::SERVER_ERROR);
+```
+
+码值分布：
+
+| 分组 | 成员 |
+| --- | --- |
+| 2xx 成功 | `SUCCESS`(200000) / `CREATED`(201000) / `ACCEPTED`(202000) |
+| 4xx 客户端错误 | `BAD_REQUEST`(400000) / `PARAM_ERROR`(400001) / `UNAUTHORIZED`(401000) / `TOKEN_INVALID`(401001) / `TOKEN_EXPIRED`(401002) / `FORBIDDEN`(403000) / `NOT_FOUND`(404000) / `METHOD_NOT_ALLOWED`(405000) / `CONFLICT`(409000) / `UNSUPPORTED_MEDIA_TYPE`(415000) / `VALIDATION_FAILED`(422000) / `TOO_MANY_REQUESTS`(429000) |
+| 5xx 服务端错误 | `SERVER_ERROR`(500000) / `BAD_GATEWAY`(502000) / `SERVICE_UNAVAILABLE`(503000) / `GATEWAY_TIMEOUT`(504000) |
+
+内置枚举自带中文文案。把本枚举登记到配置的 `enum` 列表后，`message` 留空即可得到对应提示语；未登记时提示语回落到 `default_message`。
+
+```php
+'enum' => [
+    \Initearth\ThinkResponse\enums\ResponseCode::class,
+],
+```
+
+## 自定义业务码
+
+自定义业务码用 `int` backed enum 表示。建议与内置枚举区分命名（如 `App\Enums\BizCode`），避免与 `Initearth\ThinkResponse\enums\ResponseCode` 同名混淆：
+
+```php
+enum BizCode: int implements EnhancedEnum
 {
     use EnumEnhance;
 
@@ -67,7 +97,7 @@ enum ResponseCode: int implements EnhancedEnum
 
 ```php
 'enum' => [
-    \App\Enums\ResponseCode::class,
+    \App\Enums\BizCode::class,
     \App\Enums\JwtErrorCode::class,
 ],
 ```
@@ -75,8 +105,8 @@ enum ResponseCode: int implements EnhancedEnum
 调用时直接传枚举：
 
 ```php
-$this->response->success(null, '', ResponseCode::LOGIN_SUCCESS);
-$this->response->error(null, '', ResponseCode::INVALID_TOKEN);
+$this->response->success(null, '', BizCode::LOGIN_SUCCESS);
+$this->response->error(null, '', BizCode::INVALID_TOKEN);
 ```
 
 ## 本地化描述
@@ -89,12 +119,12 @@ $this->response->error(null, '', ResponseCode::INVALID_TOKEN);
 <?php
 
 return [
-    'App\Enums\ResponseCode' => [
+    'App\Enums\BizCode' => [
         'LOGIN_SUCCESS' => '登录成功',
         'LOGIN_ERROR'   => '登录失败',
     ],
     // 短类名可作为兜底，完整类名优先
-    'ResponseCode' => [
+    'BizCode' => [
         'LOGIN_SUCCESS' => '登录成功',
     ],
 ];
@@ -112,6 +142,12 @@ return [
 6. `default_message`
 
 该机制只决定 `message` 字段；`data`、`error` 中枚举实例的输出方式由 `enum_output` 控制。
+
+读取枚举文案时，语言包缺失、枚举未提供文案或文案读取抛出异常，都按「未命中」处理并继续回退，不会中断响应渲染。
+
+::: tip 1xx 业务码
+1xx 是协议级状态码（如 `100 Continue`），不承载业务语义，因此不作为提示语来源。1xx 业务码的 `message` 直接回落到 `default_message`，不会出现「继续」这类协议层描述。
+:::
 
 ## 下一步
 

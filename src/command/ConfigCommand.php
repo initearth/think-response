@@ -30,6 +30,7 @@ final class ConfigCommand extends Command
             $this->config->enums === [] ? '-' : implode(', ', $this->config->enums)
         ));
         $this->output->writeln(sprintf('exception     : %s', $this->config->exception->enable ? 'enabled' : 'disabled'));
+        $this->output->writeln(sprintf('exception_handler: %s', $this->config->exception->handler->value));
         $this->output->writeln(sprintf('exception_map : %d', count($this->config->exception->map)));
     }
 }

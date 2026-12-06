@@ -8,9 +8,12 @@ use Initearth\ThinkEnums\contract\EnhancedEnum;
 use Initearth\ThinkEnums\support\EnumEnhance;
 
 /**
- * 业务码示例：6 位码前三位为 HTTP 状态码。
+ * 项目自定义业务码示例：6 位码前三位为 HTTP 状态码。
+ *
+ * 内置的 Initearth\ThinkResponse\enums\ResponseCode 已覆盖常用基础码，
+ * 这里只演示如何扩展项目专属的码值与文案。
  */
-enum ResponseCode: int implements EnhancedEnum
+enum BizCode: int implements EnhancedEnum
 {
     use EnumEnhance;
 

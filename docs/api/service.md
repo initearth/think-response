@@ -34,7 +34,15 @@ public function boot(): void;
 protected function registerExceptionHandler(ResponseConfig $config): void;
 ```
 
-默认关闭，安装不会替换 `think\exception\Handle`。开启后会把 `Handle` 绑定到容器并清除已有实例。
+默认关闭，安装不会替换 `think\exception\Handle`。开启后按 `exception.handler` 策略决定是否绑定 `Handle`：
+
+| 策略 | 宿主未绑定 `think\exception\Handle` | 宿主已绑定 `think\exception\Handle` |
+| --- | --- | --- |
+| `auto`（默认） | 接管 | 跳过接管并记录告警，不静默覆盖宿主绑定 |
+| `replace` | 接管 | 覆盖宿主绑定并记录告警 |
+| `skip` | 不接管 | 不接管 |
+
+框架自身从不绑定 `think\exception\Handle`，因此判定为「宿主已绑定」即表示宿主在 `app/provider.php` 中自定义过异常处理器。告警通过 `think\facade\Log::warning()` 记录，日志不可用时静默跳过，不影响应用启动。
 
 ## 配置读取
 
@@ -50,7 +58,7 @@ private function configArray(string $key): array;
 php think response:config
 ```
 
-打印解析后的配置摘要，用于排查配置未生效问题。
+打印解析后的配置摘要，用于排查配置未生效问题，包含异常处理开关、接管策略与映射条数。
 
 ::: tip 非侵入原则
 Service 不会自动挂载全局中间件、监听业务事件或改写用户配置。

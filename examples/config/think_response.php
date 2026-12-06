@@ -6,7 +6,7 @@ declare(strict_types=1);
 // 不发布配置时，包内 src/config.php 提供相同默认值。
 return [
     'enum'          => [
-        \app\enum\ResponseCode::class,
+        \app\enum\BizCode::class,
     ],
     'locale'        => 'enums',
     'code_policy'   => 'strict',
@@ -27,6 +27,8 @@ return [
     'exception' => [
         // 默认 false，安装不接管宿主异常处理器；按需开启。
         'enable'    => false,
+        // 接管策略：auto 仅在宿主未自定义处理器时接管；replace 始终接管；skip 完全不接管。
+        'handler'   => 'auto',
         'json_mode' => 'negotiate',
         'debug'     => null,
         'map'       => [

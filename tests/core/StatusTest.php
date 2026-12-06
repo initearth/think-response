@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace tests\core;
 
+use Initearth\ThinkEnums\enums\HttpStatusCode;
 use Initearth\ThinkResponse\support\Status;
 use tests\TestCase;
 
@@ -59,5 +60,22 @@ final class StatusTest extends TestCase
         self::assertSame('success', Status::status(200101)->value);
         self::assertSame('error', Status::status(404001)->value);
         self::assertSame('fail', Status::status(500102)->value);
+    }
+
+    public function testBuiltInMessagesMatchUpstreamHttpStatusCodeDefaults(): void
+    {
+        $expected = [];
+        foreach (HttpStatusCode::defaultMessages() as $name => $text) {
+            $expected[HttpStatusCode::fromName($name)->value] = $text;
+        }
+
+        self::assertSame($expected, Status::MESSAGES);
+    }
+
+    public function testUpstreamHttpStatusCodeMessagesAreCovered(): void
+    {
+        self::assertNotSame([], HttpStatusCode::defaultMessages());
+        self::assertArrayHasKey(200, Status::MESSAGES);
+        self::assertArrayHasKey(504, Status::MESSAGES);
     }
 }

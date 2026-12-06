@@ -32,6 +32,7 @@
 - `html()` 模板入口：使用 `think-view` 渲染模板，留空使用内置默认模板，不套用 JSON 响应结构
 - 固定五字段响应：`status`、`code`、`message`、`data`、`error`
 - 3 位 HTTP 状态码与 6 位业务码，业务码前三位决定 HTTP 状态
+- 内置基础业务码 `ResponseCode`：20 个常用码值与中文文案，开箱即用
 - 业务码解析只有一条路径，默认 `strict`，非法码与意图不匹配直接抛异常
 - 枚举消息、语言包与 `BackedEnum` 业务码
 - 统一格式化 `Arrayable`、`JsonSerializable`、`toArray()` 对象与分页数据
@@ -48,7 +49,7 @@
 | `ext-json` | 必需 |
 | `ext-mbstring` | 必需 |
 | `topthink/think-view` | `^2.0` |
-| `initearth/think-enums` | `^1.2` |
+| `initearth/think-enums` | `^1.3` |
 
 `initearth/think-enums` 使用稳定 tag 约束，不锁定提交哈希；不提交 `composer.lock`，CI 使用 `composer install` 解析满足约束的最新稳定版本。
 
@@ -87,6 +88,14 @@ php think response:config
 | HTML 模板 | 可用 | `html()` 使用内置 `resources/response.html`，可通过 `template_path` 覆盖 |
 
 异常响应开启前，宿主项目原有的 `think\exception\Handle` 不会被替换；开启后请确认 `json_mode` 与 `map` 规则符合预期。
+
+接管策略由 `exception.handler` 决定：
+
+| 值 | 行为 |
+| --- | --- |
+| `auto`（默认） | 宿主未绑定 `think\exception\Handle` 时接管；宿主已绑定则跳过并记录告警，不静默覆盖 |
+| `replace` | 始终接管，覆盖宿主已有绑定并记录告警 |
+| `skip` | 完全不接管，保留宿主原有处理器 |
 
 ## 快速开始
 
@@ -170,7 +179,19 @@ $this->response->html('', ['title' => '通知', 'message' => '升级中']);
 
 业务码解析默认 `strict`，意图不匹配直接抛 `ResponseException`。可用的状态码由 `HttpStatusCode` 定义（100–511 的常用子集），6 位码前三位必须是其中的状态码。
 
-内置 `HttpStatusCode` 枚举、自定义枚举、本地化描述与消息回退顺序见 [文档站 · 业务码](https://initearth.github.io/think-response/guide/codes)。
+内置 `Initearth\ThinkResponse\enums\ResponseCode` 提供 20 个常用基础业务码与中文文案，无需建枚举文件即可直接使用：
+
+```php
+use Initearth\ThinkResponse\enums\ResponseCode;
+
+$this->response->success($data, '', ResponseCode::SUCCESS);
+$this->response->error($errors, '', ResponseCode::TOKEN_EXPIRED);
+$this->response->fail(null, '', ResponseCode::SERVER_ERROR);
+```
+
+内置 `HttpStatusCode` 枚举、内置业务码、自定义枚举、本地化描述与消息回退顺序见 [文档站 · 业务码](https://initearth.github.io/think-response/guide/codes)。
+
+自 `initearth/think-enums` 1.3 起，`HttpStatusCode` 内置常用状态码的中文文案：业务码落在 2xx–5xx 且未配置任何文案时，提示语直接取该内置文案（如 `404001` → 「请求的资源不存在」），需要其它语言时在语言包中按 case 名覆盖即可。
 
 ## 数据格式化
 
@@ -180,7 +201,7 @@ $this->response->html('', ['title' => '通知', 'message' => '升级中']);
 
 ## 异常处理
 
-内置处理器默认关闭（`exception.enable => false`），安装不会接管 `think\exception\Handle`。显式开启后按 `json_mode`（`negotiate` / `always` / `never`）决定哪些请求返回 JSON，`map` 按继承距离匹配异常。
+内置处理器默认关闭（`exception.enable => false`），安装不会接管 `think\exception\Handle`。显式开启后按 `json_mode`（`negotiate` / `always` / `never`）决定哪些请求返回 JSON，`map` 按继承距离匹配异常，`handler`（`auto` / `replace` / `skip`）决定是否接管宿主已绑定的异常处理器。
 
 配置示例、`ResponsiveException` 实现方式见 [文档站 · 异常处理](https://initearth.github.io/think-response/guide/exception)。
 
@@ -196,6 +217,7 @@ $this->response->html('', ['title' => '通知', 'message' => '升级中']);
 | `messages` | `array` | `200` / `500` 中文消息 | 完整业务码对应消息 |
 | `default_message` | `array` | 成功/错误/失败中文 | 兜底消息 |
 | `exception.enable` | `bool` | `false` | 是否接管默认异常处理器，需显式开启 |
+| `exception.handler` | `string` | `auto` | `auto` / `replace` / `skip`，异常处理器接管策略 |
 | `exception.json_mode` | `string` | `negotiate` | `negotiate` / `always` / `never` |
 | `exception.debug` | `bool` 或 `null` | `null` | 是否暴露异常原始消息，`null` 跟随 `app.debug` |
 | `exception.map` | `array` | 见配置文件 | 异常类到响应规则的映射，完整替换默认规则 |

@@ -7,7 +7,9 @@ namespace tests\core;
 use FilesystemIterator;
 use Initearth\ThinkResponse\enums\CodePolicy;
 use Initearth\ThinkResponse\enums\EnumOutput;
+use Initearth\ThinkResponse\enums\ExceptionHandlerPolicy;
 use Initearth\ThinkResponse\enums\ExceptionJsonMode;
+use Initearth\ThinkResponse\enums\ResponseCode;
 use Initearth\ThinkResponse\enums\ResponseIntent;
 use Initearth\ThinkResponse\enums\ResponseStatus;
 use Initearth\ThinkResponse\value\Code;
@@ -85,7 +87,7 @@ final class ConventionTest extends TestCase
 
     public function testProductionEnumCasesUseUpperSnakeCase(): void
     {
-        foreach ([ResponseStatus::class, CodePolicy::class, ResponseIntent::class, EnumOutput::class, ExceptionJsonMode::class] as $enum) {
+        foreach ([ResponseStatus::class, CodePolicy::class, ResponseIntent::class, EnumOutput::class, ExceptionJsonMode::class, ExceptionHandlerPolicy::class, ResponseCode::class] as $enum) {
             foreach ((new ReflectionClass($enum))->getConstants() as $name => $_) {
                 self::assertMatchesRegularExpression('/\A[A-Z][A-Z0-9_]*\z/', $name, $enum);
             }

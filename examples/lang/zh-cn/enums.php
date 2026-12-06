@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use app\enum\ResponseCode;
+use app\enum\BizCode;
 
 return [
-    ResponseCode::class => [
+    BizCode::class => [
         'LOGIN_SUCCESS' => '登录成功',
         'INVALID_TOKEN' => '登录已过期',
         'ORDER_MISSING' => '订单不存在',

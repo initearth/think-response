@@ -6,7 +6,7 @@
 
 | 示例文件 | 复制到项目中的位置 | 作用 |
 | --- | --- | --- |
-| `ResponseCode.php` | `app/enum/ResponseCode.php` | 定义 6 位业务码并实现 `EnhancedEnum` |
+| `BizCode.php` | `app/enum/BizCode.php` | 定义 6 位业务码并实现 `EnhancedEnum` |
 | `lang/zh-cn/enums.php` | `lang/zh-cn/enums.php` | 中文业务码描述语言包 |
 | `lang/en/enums.php` | `lang/en/enums.php` | 英文业务码描述语言包 |
 | `controller/UserController.php` | `app/controller/UserController.php` | 注入 `Response`，演示四种意图与 `html()` |

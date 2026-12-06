@@ -8,7 +8,7 @@ use BackedEnum;
 use Initearth\ThinkResponse\contract\EnumLabeler;
 use Initearth\ThinkResponse\enums\EnumOutput;
 use Initearth\ThinkResponse\exception\ResponseException;
-use Initearth\ThinkResponse\support\ResponseCode;
+use Initearth\ThinkResponse\support\EnumLookup;
 use Initearth\ThinkResponse\value\ResponseConfig;
 use JsonSerializable;
 use think\contract\Arrayable;
@@ -82,8 +82,8 @@ final class DataNormalizer
             return $enum->value;
         }
 
-        $label = ResponseCode::enumDescription($enum, $this->labels, $this->config->locale)
-            ?? ResponseCode::fallback($enum);
+        $label = EnumLookup::enumDescription($enum, $this->labels, $this->config->locale)
+            ?? EnumLookup::fallback($enum);
 
         if ($this->config->enumOutput === EnumOutput::DESCRIPTION) {
             return $label;

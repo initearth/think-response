@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace app\controller;
 
-use app\enum\ResponseCode;
+use app\enum\BizCode;
 use Initearth\ThinkResponse\Response;
 
 final class UserController
@@ -18,7 +18,7 @@ final class UserController
         return $this->response->success(
             ['id' => 1, 'name' => 'Alice'],
             '',
-            ResponseCode::LOGIN_SUCCESS
+            BizCode::LOGIN_SUCCESS
         );
     }
 
@@ -27,7 +27,7 @@ final class UserController
         return $this->response->error(
             ['token' => ['登录状态已失效']],
             '',
-            ResponseCode::INVALID_TOKEN
+            BizCode::INVALID_TOKEN
         );
     }
 

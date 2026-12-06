@@ -124,6 +124,31 @@ final class FormatterTest extends TestCase
         self::assertSame('异常兜底', $make_formatter->format(format_code(406001), '', null)['message']);
     }
 
+    public function testInformationalBusinessCodeDoesNotReturnContinueMessage(): void
+    {
+        $make_formatter = make_formatter([
+            'default_message' => ['success' => '兜底成功'],
+        ]);
+
+        // 2xx 仍然优先使用内置 HTTP 状态描述。
+        self::assertSame('操作成功', $make_formatter->format(format_code(200101), '', null)['message']);
+
+        // 1xx 不承载业务语义，不再返回协议层的「继续」。
+        $informational = $make_formatter->format(format_code(100001), '', null)['message'];
+        self::assertSame('兜底成功', $informational);
+        self::assertNotSame('继续', $informational);
+    }
+
+    public function testStrictLabelerFailureFallsBackToDefaultMessage(): void
+    {
+        $make_formatter = make_formatter(
+            ['default_message' => ['success' => '兜底成功']],
+            throwing_labeler()
+        );
+
+        self::assertSame('兜底成功', $make_formatter->format(format_code(206001), '', null)['message']);
+    }
+
     public function testEmptyDataBecomesObject(): void
     {
         $make_formatter = make_formatter();
