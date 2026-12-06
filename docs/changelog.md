@@ -11,6 +11,8 @@ description: think-response 各版本的变更记录与升级提示。
 
 ## [Unreleased]
 
+## [7.1.0] - 2026-12-07
+
 ### Fixed
 
 - `ExceptionConfig::fromArray()` 的兜底默认值由 `true` 改为 `false`，与 `src/config.php` 的非侵入默认保持一致。
@@ -65,3 +67,6 @@ description: think-response 各版本的变更记录与升级提示。
 - `Code::parse()` 的业务码前缀只计算一次。
 - 包内默认配置进程内只解析一次，不再每次构造 `ResponseConfig` 都重新载入配置文件。
 - `EnumLookup::case()` 按枚举类建立值索引，索引键区分 int 与 string backing。
+
+[Unreleased]: https://github.com/initearth/think-response/compare/v7.1.0...HEAD
+[7.1.0]: https://github.com/initearth/think-response/releases/tag/v7.1.0
