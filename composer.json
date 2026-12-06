@@ -64,9 +64,19 @@
     "sort-packages": true
   },
   "scripts": {
+    "check": [
+      "@composer validate --strict",
+      "@changelog:check",
+      "@test",
+      "@analyse",
+      "@cs-check"
+    ],
     "test": "phpunit",
     "analyse": "phpstan analyse",
     "cs-check": "php-cs-fixer fix --dry-run --diff",
-    "cs-fix": "php-cs-fixer fix"
+    "cs-fix": "php-cs-fixer fix",
+    "changelog:sync": "php tools/sync-changelog.php",
+    "changelog:check": "php tools/sync-changelog.php --check",
+    "changelog:release": "php tools/release-changelog.php"
   }
 }

@@ -32,7 +32,7 @@
 - `html()` 模板入口：使用 `think-view` 渲染模板，合并宿主视图配置，留空使用内置默认模板，不套用 JSON 响应结构
 - 固定五字段响应：`status`、`code`、`message`、`data`、`error`
 - 3 位 HTTP 状态码与 6 位业务码，业务码前三位决定 HTTP 状态
-- 内置基础业务码 `ResponseCode`：20 个常用码值与中文文案，开箱即用
+- 内置基础业务码 `ResponseCode`：19 个常用码值与中文文案，开箱即用
 - 业务码解析只有一条路径，默认 `strict`，非法码与意图不匹配直接抛异常
 - 枚举消息、语言包与 `BackedEnum` 业务码
 - 统一格式化 `Arrayable`、`JsonSerializable`、`toArray()` 对象与分页数据
@@ -179,7 +179,7 @@ $this->response->html('', ['title' => '通知', 'message' => '升级中']);
 
 业务码解析默认 `strict`，意图不匹配直接抛 `ResponseException`。可用的状态码由 `HttpStatusCode` 定义（100–511 的常用子集），6 位码前三位必须是其中的状态码。
 
-内置 `Initearth\ThinkResponse\enums\ResponseCode` 提供 20 个常用基础业务码与中文文案，无需建枚举文件即可直接使用：
+内置 `Initearth\ThinkResponse\enums\ResponseCode` 提供 19 个常用基础业务码与中文文案，无需建枚举文件即可直接使用：
 
 ```php
 use Initearth\ThinkResponse\enums\ResponseCode;

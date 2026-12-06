@@ -7,7 +7,7 @@ description: think-response 各版本的变更记录与升级提示。
 
 > 内容来自仓库根目录 [CHANGELOG.md](https://github.com/initearth/think-response/blob/main/CHANGELOG.md)，请勿直接编辑本页。
 
-本项目所有重要变更都会记录在此文件。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
+本项目所有显著变更均记录于此。格式参考 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/spec/v2.0.0.html)。
 
 ## [Unreleased]
 
@@ -33,7 +33,7 @@ description: think-response 各版本的变更记录与升级提示。
 
 ### Added
 
-- 新增公开枚举 `Initearth\ThinkResponse\enums\ResponseCode`：20 个 6 位基础业务码（2xx 成功 / 4xx 客户端错误 / 5xx 服务端错误）与内置中文文案，无需建枚举文件即可直接使用。
+- 新增公开枚举 `Initearth\ThinkResponse\enums\ResponseCode`：19 个 6 位基础业务码（2xx 成功 / 4xx 客户端错误 / 5xx 服务端错误）与内置中文文案，无需建枚举文件即可直接使用。
 - 新增公开枚举 `Initearth\ThinkResponse\enums\ExceptionHandlerPolicy`：`AUTO` / `REPLACE` / `SKIP`，控制内置异常处理器是否接管宿主已绑定的 `think\exception\Handle`。
 - 新增 `exception.handler` 配置键（`auto` / `replace` / `skip`），默认 `auto`。
 - 新增 `EnumLookup::label()`：受控读取枚举文案，读取异常时返回 `null` 而不中断渲染。
@@ -89,7 +89,7 @@ description: think-response 各版本的变更记录与升级提示。
 
 ### Performance
 
-- `MessageResolver::resolve()` 缓存枚举 case 匹配结果，避免对同一业务码重复扫描枚举列表。
+- `MessageResolver::resolve()` 单遍收集枚举 case 并复用，同一次解析不再重复扫描枚举列表。
 - `ExceptionMapper` 在构造时预计算映射类的接口标记，避免每次匹配调用 `interface_exists()`。
 
 ## [6.0.0] - 2026-12-03

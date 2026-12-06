@@ -62,7 +62,7 @@ interface ResponsiveException
 | `ExceptionJsonMode` | `NEGOTIATE` / `ALWAYS` / `NEVER` | 异常响应协商方式 |
 | `ResponseIntent` | `SUCCESS` / `REDIRECT` / `ERROR` / `FAIL` | 响应意图 |
 | `ResponseStatus` | `SUCCESS` / `ERROR` / `FAIL` | 响应状态 |
-| [`ResponseCode`](#responsecode) | 20 个基础业务码 | 开箱即用的 6 位业务码 |
+| [`ResponseCode`](#responsecode) | 19 个基础业务码 | 开箱即用的 6 位业务码 |
 
 `CodePolicy::fromStrict(bool $strict)` 可将布尔值转换为策略枚举。
 
@@ -100,7 +100,7 @@ $this->response->fail(null, '', ResponseCode::SERVER_ERROR);
 
 ## 值对象
 
-`Initearth\ThinkResponse\value` 下的类型均为 `final readonly`：
+除 `DefaultConfig`（含进程内静态缓存）外，`Initearth\ThinkResponse\value` 下的类型均为 `final readonly`：
 
 | 类型 | 说明 |
 | --- | --- |
