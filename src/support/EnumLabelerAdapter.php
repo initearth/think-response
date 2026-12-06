@@ -24,7 +24,9 @@ final readonly class EnumLabelerAdapter implements EnumLabeler
     {
         $label = $this->i18n->label($case, $locale);
 
-        if ($label === ucwords(strtolower(str_replace('_', ' ', $case->name)))) {
+        // 使用与上游 EnumI18n::label() 缺失标签回退完全一致的算法，
+        // 避免大小写规则差异把真实翻译误判为「未翻译」。
+        if ($label === mb_convert_case(str_replace('_', ' ', $case->name), MB_CASE_TITLE, 'UTF-8')) {
             return null;
         }
 

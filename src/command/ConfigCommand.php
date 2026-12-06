@@ -22,14 +22,14 @@ final class ConfigCommand extends Command
 
     public function handle(): void
     {
-        $this->output->writeln(sprintf('code_policy : %s', $this->config->codePolicy->value));
-        $this->output->writeln(sprintf('locale      : %s', $this->config->locale));
-        $this->output->writeln(sprintf('enum_output : %s', $this->config->enumOutput->value));
+        $this->output->writeln(sprintf('code_policy   : %s', $this->config->codePolicy->value));
+        $this->output->writeln(sprintf('locale        : %s', $this->config->locale));
+        $this->output->writeln(sprintf('enum_output   : %s', $this->config->enumOutput->value));
         $this->output->writeln(sprintf(
-            'enums       : %s',
+            'enums         : %s',
             $this->config->enums === [] ? '-' : implode(', ', $this->config->enums)
         ));
-        $this->output->writeln(sprintf('exception   : %s', $this->config->exception->enable ? 'enabled' : 'disabled'));
+        $this->output->writeln(sprintf('exception     : %s', $this->config->exception->enable ? 'enabled' : 'disabled'));
         $this->output->writeln(sprintf('exception_map : %d', count($this->config->exception->map)));
     }
 }

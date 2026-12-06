@@ -42,7 +42,11 @@ final readonly class PaginationFormatter
         ];
     }
 
-    /** @param Paginator<mixed> $paginator */
+    /**
+     * 自定义分页器可能未实现 total()，此时以 null 降级，避免整个响应失败。
+     *
+     * @param Paginator<mixed> $paginator
+     */
     private function total(Paginator $paginator): ?int
     {
         try {
@@ -73,6 +77,7 @@ final readonly class PaginationFormatter
                 $next = $urls[$current + 1] ?? null;
             }
         } catch (Throwable) {
+            // getUrlRange() 依赖分页器实现；不可用时降级为不提供链接，不影响主体数据。
         }
 
         return [

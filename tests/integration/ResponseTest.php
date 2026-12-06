@@ -45,6 +45,16 @@ final class ResponseTest extends TestCase
         self::assertSame(200, $response->getCode());
     }
 
+    public function testNoContentResponseHasEmptyBodyEvenWhenCodeChanges(): void
+    {
+        $response = create_json_response(['id' => 1], 200);
+        self::assertSame('{"id":1}', $response->getContent());
+
+        $response->code(204);
+        self::assertSame('', $response->getContent());
+        self::assertSame(204, $response->getCode());
+    }
+
     public function testHtmlRendersTemplateFromConfiguredPath(): void
     {
         $directory = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'think_response_' . bin2hex(random_bytes(6));

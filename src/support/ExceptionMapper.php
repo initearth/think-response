@@ -27,6 +27,9 @@ final class ExceptionMapper
     /** @var array<string, array<string, int>> */
     private array $distanceCache = [];
 
+    /** @var array<class-string<Throwable>, bool> */
+    private readonly array $interfaceFlags;
+
     /**
      * @param array<class-string<Throwable>, ExceptionMapping> $map
      */
@@ -35,6 +38,11 @@ final class ExceptionMapper
         private readonly CodePolicy $codePolicy
     ) {
         $this->map = $map;
+        $flags = [];
+        foreach (array_keys($map) as $class) {
+            $flags[$class] = interface_exists($class);
+        }
+        $this->interfaceFlags = $flags;
     }
 
     public function map(Throwable $e, bool $debug): ExceptionContext
@@ -100,7 +108,7 @@ final class ExceptionMapper
             $matches[] = [
                 'mapping' => $mapping,
                 'distance' => $distance,
-                'interface' => interface_exists($class) ? 1 : 0,
+                'interface' => ($this->interfaceFlags[$class] ?? false) ? 1 : 0,
                 'order' => count($matches),
             ];
         }

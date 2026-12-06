@@ -38,6 +38,20 @@ final class RequestNegotiationTest extends TestCase
         self::assertFalse(RequestNegotiation::wantsJson($request));
     }
 
+    public function testMalformedQualityIsIgnored(): void
+    {
+        $request = (new Request())->withHeader(['Accept' => 'application/json;q=1.2.3, text/html;q=1']);
+
+        self::assertFalse(RequestNegotiation::wantsJson($request));
+    }
+
+    public function testQualityAboveOneIsIgnored(): void
+    {
+        $request = (new Request())->withHeader(['Accept' => 'application/json;q=2']);
+
+        self::assertFalse(RequestNegotiation::wantsJson($request));
+    }
+
     public function testWildcardDoesNotSelectJson(): void
     {
         $request = (new Request())->withHeader(['Accept' => '*/*']);

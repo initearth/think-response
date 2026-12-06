@@ -25,9 +25,15 @@ final class RequestNegotiation
             $quality = 1.0;
 
             foreach (array_slice($parts, 1) as $parameter) {
-                if (preg_match('/^\s*q\s*=\s*([0-9.]+)\s*$/i', $parameter, $matches) === 1) {
-                    $quality = (float) $matches[1];
+                if (preg_match('/^\s*q\s*=\s*(.*?)\s*$/i', $parameter, $matches) !== 1) {
+                    continue;
                 }
+
+                // 非法 q 值按 0 处理，避免畸形参数被当作 q=1 接受。
+                $raw = $matches[1];
+                $quality = preg_match('/\A(?:0(?:\.\d+)?|1(?:\.0+)?)\z/', $raw) === 1
+                    ? (float) $raw
+                    : 0.0;
             }
 
             if ($quality <= 0.0) {

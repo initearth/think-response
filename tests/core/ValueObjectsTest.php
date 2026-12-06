@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace tests\core;
 
+use Initearth\ThinkResponse\enums\CodePolicy;
 use Initearth\ThinkResponse\value\Code;
+use Initearth\ThinkResponse\value\ExceptionConfig;
 use Initearth\ThinkResponse\value\ResponseConfig;
 use tests\TestCase;
 
@@ -17,6 +19,12 @@ final class ValueObjectsTest extends TestCase
         self::assertSame(500, Code::parse(500102)->httpStatus);
     }
 
+
+    public function testExceptionConfigIsOptInByDefault(): void
+    {
+        self::assertFalse(ExceptionConfig::fromArray([], CodePolicy::STRICT)->enable);
+        self::assertFalse(ResponseConfig::fromArray()->exception->enable);
+    }
 
     public function testResponseConfigExposesMessagesAndDefaultsThroughPropertyHooks(): void
     {

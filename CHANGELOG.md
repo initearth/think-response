@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- `ExceptionConfig::fromArray()` 的兜底默认值由 `true` 改为 `false`，与 `src/config.php` 的非侵入默认保持一致。
+- `EnumLabelerAdapter` 采用与上游 `EnumI18n` 一致的 `MB_CASE_TITLE` 回退算法，避免真实翻译被误判为未翻译。
+- `JsonResponse::getContent()` 在状态码变更为 204/205 时返回空响应体，即使内容已被缓存。
+- `RequestNegotiation` 收紧 `q` 值格式校验，畸形值（如 `q=1.2.3`）与越界值（如 `q=2`）按 0 处理。
+
 ### Changed
 
 - 对齐 ThinkPHP 8.1 第三方扩展包开发标准：默认配置由 `src/config/think_response.php` 移至 `src/config.php`，`extra.think.config` 映射同步更新。
@@ -18,3 +25,10 @@
 ### Added
 
 - 新增 `CHANGELOG.md`。
+- 新增 `docs/guide.md`，收纳业务码、本地化、异常处理、自定义格式化与常见问题等详细内容；README 保留精简入口。
+- 声明 `ext-mbstring` 运行依赖。
+
+### Performance
+
+- `MessageResolver::resolve()` 缓存枚举 case 匹配结果，避免对同一业务码重复扫描枚举列表。
+- `ExceptionMapper` 在构造时预计算映射类的接口标记，避免每次匹配调用 `interface_exists()`。

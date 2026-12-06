@@ -53,7 +53,7 @@ final readonly class ExceptionConfig
         }
 
         return new self(
-            self::boolean($config, $defaults, 'enable', true),
+            self::boolean($config, $defaults, 'enable', false),
             $jsonMode,
             $debug,
             self::map($rawMap, $codePolicy)

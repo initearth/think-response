@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkResponse\support\formatting;
 
+use BackedEnum;
 use Initearth\ThinkResponse\contract\EnumLabeler;
 use Initearth\ThinkResponse\enums\ResponseStatus;
 use Initearth\ThinkResponse\support\ResponseCode;
@@ -25,15 +26,17 @@ final readonly class MessageResolver
             return $message;
         }
 
+        /** @var list<BackedEnum> $cases */
+        $cases = [];
         foreach ($this->config->enums as $enum) {
             $case = ResponseCode::case($enum, $code->value);
-            if ($case === null) {
-                continue;
-            }
+            if ($case !== null) {
+                $cases[] = $case;
 
-            $translated = $this->labels->label($case, $this->config->locale);
-            if ($translated !== null && trim($translated) !== '') {
-                return $translated;
+                $translated = $this->labels->label($case, $this->config->locale);
+                if ($translated !== null && trim($translated) !== '') {
+                    return $translated;
+                }
             }
         }
 
@@ -42,12 +45,7 @@ final readonly class MessageResolver
             return $messages[$code->value];
         }
 
-        foreach ($this->config->enums as $enum) {
-            $case = ResponseCode::case($enum, $code->value);
-            if ($case === null) {
-                continue;
-            }
-
+        foreach ($cases as $case) {
             $enumMessage = ResponseCode::enumDescription($case, $this->labels, $this->config->locale);
             if ($enumMessage !== null && $enumMessage !== '') {
                 return $enumMessage;
