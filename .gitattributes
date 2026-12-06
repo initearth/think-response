@@ -3,6 +3,8 @@
 
 /.codeartsdoer export-ignore
 /.github export-ignore
+/node_modules export-ignore
+/docs/.vitepress export-ignore
 /.php-cs-fixer.cache export-ignore
 /.php-cs-fixer.dist.php export-ignore
 /.phpstan export-ignore

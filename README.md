@@ -2,7 +2,7 @@
 
 安装不等于启用：本包安装后不会自动改变宿主项目的中间件、路由、事件或异常处理。为 ThinkPHP 8.1 API 提供统一响应结构、业务码语义与可选异常响应，遵循 PSR-1 / PSR-4 / PSR-12。
 
-详细使用说明见 [使用指南](docs/guide.md)。
+完整文档见 [think-response 文档站](https://initearth.github.io/think-response/)；可复制的接入示例见 [examples/](examples/)。
 
 ## 目录
 
@@ -170,19 +170,19 @@ $this->response->html('', ['title' => '通知', 'message' => '升级中']);
 
 业务码解析默认 `strict`，意图不匹配直接抛 `ResponseException`。可用的状态码由 `HttpStatusCode` 定义（100–511 的常用子集），6 位码前三位必须是其中的状态码。
 
-内置 `HttpStatusCode` 枚举、自定义枚举、本地化描述与消息回退顺序见 [使用指南 · 业务码](docs/guide.md#业务码)。
+内置 `HttpStatusCode` 枚举、自定义枚举、本地化描述与消息回退顺序见 [文档站 · 业务码](https://initearth.github.io/think-response/guide/codes)。
 
 ## 数据格式化
 
 `Formatter` 递归处理 `Arrayable`、`JsonSerializable`、带 `toArray()` 的对象及嵌套数组，最大深度 64。空数据输出 `{}`，分页数据固定输出为 `data.data` 与 `data.meta.pagination`。顶层结构始终只有五个字段。
 
-细节见 [使用指南 · 数据格式化](docs/guide.md#数据格式化)。
+细节见 [文档站 · 数据格式化](https://initearth.github.io/think-response/guide/formatting)。
 
 ## 异常处理
 
 内置处理器默认关闭（`exception.enable => false`），安装不会接管 `think\exception\Handle`。显式开启后按 `json_mode`（`negotiate` / `always` / `never`）决定哪些请求返回 JSON，`map` 按继承距离匹配异常。
 
-配置示例、`ResponsiveException` 实现方式见 [使用指南 · 异常处理](docs/guide.md#异常处理)。
+配置示例、`ResponsiveException` 实现方式见 [文档站 · 异常处理](https://initearth.github.io/think-response/guide/exception)。
 
 ## 配置参考
 
@@ -204,11 +204,11 @@ $this->response->html('', ['title' => '通知', 'message' => '升级中']);
 
 ## 自定义格式化
 
-容器绑定 `Formatter` / `ArrayFormatter` 契约即可替换默认实现；`Response` 与 `ResponseFactory` 也可在容器中重绑。契约细节见 [使用指南 · 自定义格式化](docs/guide.md#自定义格式化)。
+容器绑定 `Formatter` / `ArrayFormatter` 契约即可替换默认实现；`Response` 与 `ResponseFactory` 也可在容器中重绑。契约细节见 [文档站 · 数据格式化](https://initearth.github.io/think-response/guide/formatting)。
 
 ## 常见问题
 
-摘要与排查思路见 [使用指南 · 常见问题](docs/guide.md#常见问题)，涵盖异常响应未生效、配置发布、`html()` 模板路径、替换实现、TP8.1 对象参数等场景。
+摘要与排查思路见 [文档站 · 常见问题](https://initearth.github.io/think-response/guide/faq)，涵盖异常响应未生效、配置发布、`html()` 模板路径、替换实现、TP8.1 对象参数等场景。
 ## 开发
 
 ```bash

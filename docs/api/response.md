@@ -1,0 +1,89 @@
+---
+description: Response 服务的公开方法、参数与返回类型。
+---
+
+# Response
+
+`Initearth\ThinkResponse\Response` 是核心响应服务，可通过构造函数注入或 Facade 使用。
+
+## 构造函数
+
+```php
+public function __construct(
+    public private(set) FormatterContract $formatter,
+    private readonly ResponseFactory $responses,
+    private readonly ResponseConfig $config
+)
+```
+
+服务由容器自动解析。手动构造时建议通过 `ResponseFactory` 与 `ResponseConfig` 完成，避免直接 new。
+
+## 意图方法
+
+```php
+public function success(
+    mixed $data = null,
+    string $message = '',
+    BackedEnum|int $code = 200,
+    array $headers = [],
+    array $options = []
+): JsonResponse;
+
+public function redirect(
+    mixed $data = null,
+    string $message = '',
+    BackedEnum|int $code = 302,
+    array $headers = [],
+    array $options = []
+): JsonResponse;
+
+public function error(
+    mixed $errors = null,
+    string $message = '',
+    BackedEnum|int $code = 400,
+    array $headers = [],
+    array $options = []
+): JsonResponse;
+
+public function fail(
+    mixed $errors = null,
+    string $message = '',
+    BackedEnum|int $code = 500,
+    array $headers = [],
+    array $options = []
+): JsonResponse;
+```
+
+四个方法参数顺序一致，返回 `Initearth\ThinkResponse\http\JsonResponse`。`$code` 支持 `int` 与 `int` backed enum；默认 `strict` 策略下与意图不匹配会抛 `ResponseException`。
+
+## HTML 模板
+
+```php
+public function html(
+    string $template = '',
+    array $vars = [],
+    BackedEnum|int $code = 200,
+    array $headers = [],
+    array $options = []
+): ViewResponse;
+```
+
+返回 `think\response\View`，不套用五字段结构。`$template` 留空时渲染包内置模板。
+
+## 状态码与响应体
+
+HTTP 状态码为 204/205 时，`JsonResponse::getContent()` 返回空字符串，即使内容已被缓存或后续调用 `code(204)` 修改状态码。
+
+## 公开属性
+
+`formatter` 使用 PHP 8.4 的 `private(set)`，外部只读：
+
+```php
+$formatter = $response->formatter; // 允许
+$response->formatter = $other;    // 禁止
+```
+
+## 下一步
+
+- [契约与类型](./types.md)
+- [响应结构](../guide/response.md)

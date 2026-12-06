@@ -25,7 +25,9 @@
 ### Added
 
 - 新增 `CHANGELOG.md`。
-- 新增 `docs/guide.md`，收纳业务码、本地化、异常处理、自定义格式化与常见问题等详细内容；README 保留精简入口。
+- 新增 VitePress 文档站（`docs/`），按指南与 API 分目录收纳简介、环境、安装、快速开始、响应结构、业务码、格式化、异常处理、配置、FAQ 与 API 参考。
+- 新增 `.github/workflows/docs.yml`，在推送 `v*` 标签时构建并发布到 `gh-pages`。
+- 新增 `examples/` 可复制示例：业务码枚举、语言包、控制器、路由、自定义异常、自定义 Formatter 与配置示例。
 - 声明 `ext-mbstring` 运行依赖。
 
 ### Performance

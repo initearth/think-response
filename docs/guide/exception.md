@@ -1,0 +1,93 @@
+---
+description: 可选异常处理器的开启方式、请求协商、异常映射与自定义异常。
+---
+
+# 异常处理
+
+## 默认不接管
+
+内置处理器默认关闭（`exception.enable => false`），安装不会替换宿主项目的 `think\exception\Handle`。需要统一异常响应时，发布配置并显式开启：
+
+```php
+'exception' => [
+    'enable'    => true,
+    'json_mode' => 'negotiate',
+],
+```
+
+开启后，服务会在注册阶段接管默认异常处理器。
+
+## 请求协商
+
+`json_mode` 决定哪些请求返回 JSON：
+
+| 值 | 行为 |
+| --- | --- |
+| `negotiate`（默认） | `Accept` 含 JSON 媒体类型、AJAX 或 JSON 请求体 |
+| `always` | 所有请求 |
+| `never` | 交还框架默认处理器 |
+
+`negotiate` 模式下，非法或越界的 `q` 值按 0 处理，不会误判为接受 JSON。
+
+## 异常映射
+
+`map` 按异常类的继承距离匹配，距离按异常类缓存：
+
+```php
+'exception' => [
+    'enable'    => true,
+    'json_mode' => 'negotiate',
+    'debug'     => null,
+    'map'       => [
+        \think\exception\ValidateException::class => [
+            'code'    => 422,
+            'message' => '验证失败',
+            'expose'  => false,
+        ],
+    ],
+],
+```
+
+| 字段 | 说明 |
+| --- | --- |
+| `code` | 业务码（int 或 BackedEnum），前三位同时决定 HTTP 状态码 |
+| `message` | 对外显示的消息 |
+| `expose` | 是否用异常自身消息覆盖 `message`（默认 false） |
+| `error` | 覆盖 `error` 字段 |
+| `headers` | 附加响应头 |
+| `options` | 传递给响应对象的选项 |
+
+映射按继承距离匹配；配置中给出 `map` 时完整替换默认规则。`expose = true` 时用异常自身消息覆盖配置消息；未匹配异常只有在 `debug` 生效时才暴露原始消息。
+
+响应中不会附带调用栈或文件行号，详细异常信息交给框架日志。
+
+## 自定义异常
+
+实现 `ResponsiveException` 的异常可优先提供业务码与消息：
+
+```php
+use Initearth\ThinkResponse\contract\ResponsiveException;
+
+final class BusinessException extends \RuntimeException implements ResponsiveException
+{
+    public function __construct(private readonly int $businessCode, ?string $message = null)
+    {
+        parent::__construct($message ?? '业务处理失败');
+    }
+
+    public function responseCode(): int
+    {
+        return $this->businessCode;
+    }
+
+    public function responseMessage(): ?string
+    {
+        return $this->getMessage();
+    }
+}
+```
+
+## 下一步
+
+- [配置参考](./configuration.md)
+- [API · 异常](../api/exception.md)

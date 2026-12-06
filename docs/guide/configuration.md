@@ -1,0 +1,51 @@
+---
+description: think-response 全部配置项、类型、默认值与含义。
+---
+
+# 配置参考
+
+未发布配置时使用包内 `src/config.php` 的默认值。发布配置后文件位于 `config/think_response.php`。
+
+## 配置项
+
+| 配置 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `enum` | `string` 或 `array` | `null` | 业务码枚举类名或类名数组 |
+| `locale` | `string` | `enums` | 语言包分组名 |
+| `code_policy` | `string` | `strict` | `strict` / `coerce` |
+| `enum_output` | `string` | `value` | `value` / `description` / `label_value` |
+| `template_path` | `string` | `''` | `html()` 模板根目录，留空使用包内置 `resources` |
+| `messages` | `array` | `200` / `500` 中文消息 | 完整业务码对应消息 |
+| `default_message` | `array` | 成功/错误/失败中文 | 兜底消息 |
+| `exception.enable` | `bool` | `false` | 是否接管默认异常处理器，需显式开启 |
+| `exception.json_mode` | `string` | `negotiate` | `negotiate` / `always` / `never` |
+| `exception.debug` | `bool` 或 `null` | `null` | 是否暴露异常原始消息，`null` 跟随 `app.debug` |
+| `exception.map` | `array` | 见配置文件 | 异常类到响应规则的映射，完整替换默认规则 |
+
+## 读取解析结果
+
+```bash
+php think response:config
+```
+
+命令会打印 `code_policy`、`locale`、`enum_output`、`enums` 数量与异常处理状态。
+
+## 校验规则
+
+配置在 `Service::register()` 阶段解析为只读值对象，非法值会抛 `ResponseException`：
+
+- `enum` 必须是 `int` backed enum 类名或类名列表
+- `code_policy` 必须是 `strict` 或 `coerce`
+- `enum_output` 必须是 `value`、`description` 或 `label_value`
+- `exception.enable` / `debug` 必须是布尔值（`debug` 可为 `null`）
+- `exception.map` 中的键必须是 `Throwable` 子类
+- 未知配置键会被拒绝
+
+::: warning 完整替换
+`exception.map` 一旦在宿主配置中给出，会完整替换默认规则，而不是合并。需要保留默认规则时请在配置中一并声明。
+:::
+
+## 下一步
+
+- [业务码](./codes.md)
+- [异常处理](./exception.md)
