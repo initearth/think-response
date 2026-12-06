@@ -4,6 +4,21 @@
 
 ## [Unreleased]
 
+### Added
+
+- `composer check` 聚合门禁：一次跑完 `composer validate --strict`、`changelog:check`、`test`、`analyse` 与 `cs-check`。
+- `composer changelog:sync` / `composer changelog:check` / `composer changelog:release` 脚本：把根 `CHANGELOG.md` 同步到文档站版本说明，并提供发版提版能力。
+- `tools/sync-changelog.php`：根 `CHANGELOG.md` 到文档站 `docs/changelog.md` 的确定性投影，支持 `--check` 只校验不写入，原子写入避免留下半截文件。
+- `tools/release-changelog.php`：发版提版工具，把 `Unreleased` 段落提升为正式版本段、补齐版本链接并自动同步文档站。
+- `tools/validate-version.php`：版本号格式校验入口，供发版工具复用。
+- CI 门禁：PR 必须补充 `CHANGELOG.md` 的 `Unreleased` 条目（或打 `skip-changelog` 标签），并新增 `changelog:check` 校验步骤。
+
+### Fixed
+
+- `v7.1.0` 段落中的业务码计数由 20 更正为 19：`ResponseCode` 实际为 19 个 6 位码（2xx 成功 3 个、4xx 客户端错误 12 个、5xx 服务端错误 4 个）。
+- `v7.0.0` 的性能条目改写为「单遍收集枚举 case 并复用」：原文描述的缓存从未实现，当期实现是把每轮两遍枚举扫描收敛为单遍收集复用。
+- 文档站「契约与类型」页的值对象表述补充 `DefaultConfig` 例外：它含进程内静态缓存，并非 `final readonly`。
+
 ## [7.1.0] - 2026-12-07
 
 ### Fixed
