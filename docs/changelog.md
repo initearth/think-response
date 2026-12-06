@@ -17,24 +17,24 @@ description: think-response 各版本的变更记录与升级提示。
 
 - `EnumLookup::case()` 不再对 string-backed 枚举抛出异常：改为直接读取 backing value，不再经过要求整型 backing 的 `Code::value()`。
 - 1xx 业务码不再返回协议层描述（如「继续」）：1xx 不承载业务语义，`MessageResolver` 直接回落到 `default_message`。
-- 枚举文案读取统一做异常防护：语言包缺失或严格模式抛异常时按「未命中」处理，响应渲染不再中断。
-- `EnumLabelerAdapter` 改为透传上游 `EnumI18n::tryLabel()`：不再通过字符串比较反推文案来源，译文内容恰好等于 case 名格式化结果时不再被误判为「未配置文案」。
-- `TemplateView` 此前丢弃宿主 `config/view.php` 的视图配置：现合并宿主配置，只有 `view_path` 由本包决定。
+- 枚举文案读取统一做异常防护：语言包缺失或严格模式抛异常时按「未命中」处理，响应渲染不再中断（覆盖 `EnumLookup::label()`、`Status::message()` 与 `DescribedEnum::responseDescription()`）。
+- `EnumLabelerAdapter` 改为透传上游 `EnumI18n::tryLabel()`：不再通过字符串比较反推文案来源，译文内容恰好等于 case 名格式化结果时不再被误判为「未配置文案」，非 ASCII case 名也不再因大小写规则差异而漏判。
+- `TemplateView` 此前丢弃宿主 `config/view.php` 的视图配置：现合并宿主配置（视图目录名、模板后缀、编译缓存等），只有 `view_path` 由本包决定，宿主 `view_path` 不再遮蔽内置模板。
 
 ### Changed
 
-- 内部辅助类 `Initearth\ThinkResponse\support\ResponseCode` 重命名为 `support\EnumLookup`，把 `ResponseCode` 名称让给公开业务码枚举。
+- 内部辅助类 `Initearth\ThinkResponse\support\ResponseCode` 重命名为 `support\EnumLookup`，把 `ResponseCode` 名称让给公开业务码枚举；该类未出现在公开 API 文档中。
 - `MessageResolver` 的兜底文案改由 `ResponseStatus::MESSAGES` 提供，移除硬编码中文字面量。
 - `examples/` 与文档站中的自定义业务码枚举由 `ResponseCode` 更命名为 `BizCode`，避免与包内公开枚举同名混淆。
 - 异常处理器接管策略改为显式配置：新增 `exception.handler` 配置键与 `ExceptionHandlerPolicy` 枚举；默认 `auto` 在宿主已绑定 `think\exception\Handle` 时跳过接管并记录告警，不再静默覆盖宿主实现。
 - `initearth/think-enums` 依赖约束由 `^1.2` 提升为 `^1.3`：使用上游 `tryLabel()` 与内置 HTTP 状态码中文文案。
-- `EnumLookup::fallback()` 改用与上游一致的 `mb_convert_case(..., MB_CASE_TITLE, 'UTF-8')`。
+- `EnumLookup::fallback()` 改用与上游一致的 `mb_convert_case(..., MB_CASE_TITLE, 'UTF-8')`，非 ASCII case 名的可读回退与上游保持一致。
 - `ResponseFactory` 不再每次渲染新建模板视图：模板引擎实例在进程内复用，并在服务注册阶段作为容器单例发布。
 
 ### Added
 
-- 新增公开枚举 `Initearth\ThinkResponse\enums\ResponseCode`：20 个 6 位基础业务码与内置中文文案，无需建枚举文件即可直接使用。
-- 新增公开枚举 `Initearth\ThinkResponse\enums\ExceptionHandlerPolicy`：`AUTO` / `REPLACE` / `SKIP`。
+- 新增公开枚举 `Initearth\ThinkResponse\enums\ResponseCode`：20 个 6 位基础业务码（2xx 成功 / 4xx 客户端错误 / 5xx 服务端错误）与内置中文文案，无需建枚举文件即可直接使用。
+- 新增公开枚举 `Initearth\ThinkResponse\enums\ExceptionHandlerPolicy`：`AUTO` / `REPLACE` / `SKIP`，控制内置异常处理器是否接管宿主已绑定的 `think\exception\Handle`。
 - 新增 `exception.handler` 配置键（`auto` / `replace` / `skip`），默认 `auto`。
 - 新增 `EnumLookup::label()`：受控读取枚举文案，读取异常时返回 `null` 而不中断渲染。
 - `ResponseStatus` 新增 `MESSAGES` 常量与 `defaultMessages()`，作为 `default_message` 配置缺省时的兜底文案。
@@ -44,9 +44,9 @@ description: think-response 各版本的变更记录与升级提示。
 
 ### Performance
 
-- `Code::parse()` 的业务码前缀只计算一次。
-- 包内默认配置进程内只解析一次，不再每次构造 `ResponseConfig` 都重新载入配置文件。
-- `EnumLookup::case()` 按枚举类建立值索引，索引键区分 int 与 string backing。
+- `Code::parse()` 的业务码前缀只计算一次，不再在校验与取状态码时重复求值。
+- 包内默认配置进程内只解析一次，不再每次构造 `ResponseConfig` 都重新载入 `src/config.php`。
+- `EnumLookup::case()` 按枚举类建立值索引，避免每次查询遍历全部 case；索引键区分 int 与 string backing。
 
 ## [7.0.1] - 2026-12-06
 
@@ -76,7 +76,7 @@ description: think-response 各版本的变更记录与升级提示。
 - 对齐 ThinkPHP 8.1 第三方扩展包开发标准：默认配置由 `src/config/think_response.php` 移至 `src/config.php`，`extra.think.config` 映射同步更新。
 - 内置 HTML 模板由 `src/template/` 迁移至 `resources/`，资源路径统一使用 `__DIR__` 相对定位。
 - 异常响应改为显式开启：`exception.enable` 默认 `false`，安装不再接管宿主项目的 `think\exception\Handle`。
-- 包内自定义异常统一继承 `Initearth\ThinkResponse\exception\ResponseException`。
+- 包内自定义异常统一继承 `Initearth\ThinkResponse\exception\ResponseException`，兼容既有 `InvalidArgumentException` / `LogicException` 捕获。
 - 测试拆分为 `tests/core` 与 `tests/integration` 两组，新增 `tests/TestCase.php` 公共基类。
 - `phpunit.xml` 更名为 `phpunit.xml.dist`，覆盖率范围指向 `src`。
 - PHP 版本约束由 `^8.4` 调整为 `>=8.4`；`initearth/think-enums` 由固定提交改为稳定约束 `^1.2`；CI 增加 PHP 8.4 / 8.5 矩阵。
@@ -92,7 +92,125 @@ description: think-response 各版本的变更记录与升级提示。
 - `MessageResolver::resolve()` 缓存枚举 case 匹配结果，避免对同一业务码重复扫描枚举列表。
 - `ExceptionMapper` 在构造时预计算映射类的接口标记，避免每次匹配调用 `interface_exists()`。
 
+## [6.0.0] - 2026-12-03
+
+### Changed
+
+- **破坏性**：最低运行环境提升至 PHP `^8.4`、ThinkPHP `^8.1`。
+- **破坏性**：测试套件迁移到 Pest（`composer test` 改为 `pest`），新增 `tests/Pest/` 目录与 `tests/Pest.php` 引导文件。
+- **破坏性**：`Formatter` 默认实现拆分为 `DataNormalizer`、`MessageResolver`、`PaginationFormatter` 与 `ResponseFactory` 四个协作单元，异常处理与响应构造下沉到 `ResponseFactory`。
+- **破坏性**：值对象层重写：`Code`、`ExceptionConfig`、`ExceptionContext`、`ExceptionMapping` 与 `ResponseConfig` 收敛为最终形态，配置解析与运行时状态分离。
+- 服务注册改由 `extra.think.services` 声明，需执行 `php think service:discover` 生成 `vendor/services.php`；默认配置由 `extra.think.config` 映射发布为 `config/response.php`。
+- 示例控制器由 Facade 调用改为构造函数注入 `Response` 服务。
+- CI 工作流统一为 `.github/workflows/ci.yml`，并新增 `composer analyse`、`cs-check`、`cs-fix` 脚本与 PHPStan 配置调整。
+- 新增 `.gitattributes`，过滤发布包中的开发工具与本地配置文件。
+- README 重写为「安装不等于启用」的规范说明，移除历史叙述。
+
+### Added
+
+- 新增 `php think response:config` 命令，打印解析后的配置摘要。
+
+## [5.0.0] - 2026-12-03
+
+### Changed
+
+- **破坏性**：依赖升级到 `initearth/think-enum ^4.0`，枚举描述读取迁移到上游 v4 的描述解析器。
+- **破坏性**：`DescribedEnum` 桥接方式随上游描述解析器调整，`Service` 负责绑定描述解析器实例。
+- `MessageResolver`、`DataNormalizer` 与 `Status` 适配新的描述语义与来源判定。
+
+## [4.0.0] - 2026-12-03
+
+### Changed
+
+- **破坏性**：响应 schema 锁定，分页列表固定输出 `data.data`、分页元信息固定输出 `data.meta.pagination`，不再提供字段重命名能力。
+- **破坏性**：配置键 `error_code` 更名为 `http_status`，并以 `HttpStatusPolicy` 枚举表达 `strict` / `always_200` / `always_500`；旧键名与字符串数字策略被移除，配置会直接报错。
+- **破坏性**：枚举必须显式配置，移除全局静态注册入口。
+- **破坏性**：`Formatter` 契约精简为 `success()` 与 `fail()`，数组输出能力拆分到独立的 `ArrayFormatter` 契约。
+- 异常响应配置统一：新增 `ExceptionConfig` 与 `ExceptionMapping` 值对象，`Handle` 与配置解析的职责边界收敛。
+- 移除字段映射、配置取值与枚举注册三块中间层实现，改为由值对象与注册表承担。
+- 依赖升级到 `initearth/think-enum ^3.2`。
+
+## [3.0.0] - 2026-12-02
+
+### Changed
+
+- 依赖 `initearth/think-enum ^3.1`，命名空间统一为 `Initearth\ThinkEnum\`
+- 语言包键统一由 `EnumTranslationKey` 构造，删除本包重复实现
+- 枚举描述读取统一经过 `TranslationProviderRegistry`，支持作用域 provider 与缓存失效
+- `DescribedEnum` 与 `EnhancedEnum` 的描述能力桥接；保留 `?string` 回退语义
+- `data` / `error` 中枚举输出改为可配置策略，默认仍输出 backing value
+
+### Fixed
+
+- 消息缓存键加入翻译来源 `cacheKey()`，避免切换语言集后返回旧文案
+- `Status::message()` 使用配置的 `locale`
+- 枚举查找恢复严格类型匹配
+- README 与环境表同步到 v3 依赖范围
+
+## [2.0.0] - 2026-12-02
+
+### 破坏性变更
+
+- 移除 phpDocumentor 文档生成链路：`docs/`、`.phpdoc/`、`phpdoc.dist.xml` 及 `composer.json` 中的文档依赖、脚本和 advisory 配置。
+- 精简公开 API：移除 `created()`、`accepted()`、`ok()`、`localize()`、`noContent()`、`errorBadRequest()`、`errorUnauthorized()`、`errorForbidden()`、`errorNotFound()`、`errorMethodNotAllowed()`、`errorInternal()` 等快捷方法，统一使用 `success()` / `fail()` 加参数表达。
+- 移除 HTML 跳转子系统及 `src/tpl/dispatch_jump.html`；需要跳转时通过 `success()` 的 `Location` 响应头实现。
+- 移除旧配置键：`jump`、`paginate_key`、`enumMessage`、`fromCase`。
+- 分页列表键改为 `fields.data.data` / `fields.data.meta`，不再使用独立的 `paginate_key`。
+- `Formatter` 契约调整为 `success()`、`fail()`、`format()`、`paginate()`，默认实现拆分为消息解析、数据归一化、分页格式化、字段映射与响应工厂。
+- 异常处理器统一为 `Initearth\ThinkResponse\Exception\Handle`，支持 `ResponsiveException`、`exception.map_merge` 与 `exception.debug_detail`。
+- 最低要求提升至 PHP `>=8.4`、ThinkPHP `^8.1`、`initearth/think-enum ^1.0`。
+- 包名与命名空间由 `youvision` / `Youvision` 迁移为 `initearth` / `Initearth`，GitHub 地址同步迁移到 `initearth` 组织。
+- 依赖切换到 Packagist 上的 `initearth/think-enum ^2.0.0`，移除本地 path 仓库配置。
+
+### 新增
+
+- `examples/`：可复制进 ThinkPHP 8 应用的调试示例，覆盖成功、失败、分页、枚举消息、异常与严格码。
+- `CHANGELOG.md` 与 `UPGRADE.md`。
+- 配置归一化：`error_code` 支持数字字符串（如 `.env` 中的 `200` / `500`），`strict_code` 与字段 `show` 支持常见布尔字符串。
+- 严格码异常文案改为按 `1xx/2xx/3xx` 与 `4xx/5xx` 描述，与实际状态码分类一致。
+- 引入 `ResponsiveException` 契约与多枚举消息源，JWT 错误码可直接参与响应消息解析。
+- 引入 `DescribedEnum`、`CodePolicy`、`HttpStatusPolicy` 枚举与 `JsonResponse`、`Value\Code`、`Value\ResponseConfig` 值对象。
+- 引入 PHPStan、PHP-CS-Fixer 配置与 GitHub Actions 工作流。
+
+### 修复
+
+- 修正 README 中 `success()` / `fail()` 的返回值类型为 `JsonResponse`。
+- CI 的 PHP lint 步骤覆盖 `examples/`。
+- 修复字段别名、内容协商与跳转 URL 安全相关问题。
+
+## [1.2] - 2026-11-18
+
+> 1.1.0 未发布（无 tag、无发行记录），版本号由 v1.0.0 直接递增至 v1.2。
+
+### Added
+
+- 集成 `youvision/think-enum ^1.0`，枚举描述改由枚举包提供。
+- 补齐测试骨架：新增 `phpunit.xml.dist`、`tests/bootstrap.php`、`tests/ResponseTest.php`、`tests/StatusTest.php`、`tests/Support/FormatterTest.php` 与 `tests/Stubs/Lang.php`。
+- 新增 `composer test` 脚本。
+
+### Changed
+
+- 最低 PHP 版本由 `>=8.0` 提升到 `>=8.1`。
+- 统一 `authors` 元信息，README 顶部加入 ThinkPHP-PanGu 索引。
+
+## [1.0.0] - 2026-11-07
+
+### Added
+
+- 初始发布：面向 ThinkPHP 8 的统一响应与异常处理包（包名 `youvision/think-response`，PHP `>=8.0`，ThinkPHP `^8.0`）。
+- `Response` 响应入口、`Contracts\Formatter` 契约与默认 `Support\Formatter` 实现。
+- `Support\Status` 状态码与消息表、`Exception\Handle` 异常处理器、`Facade\Response` 门面与 `Service` 服务注册。
+- `config/response.php` 默认配置与 `helper.php` 辅助函数。
+- README 使用说明与 Apache-2.0 许可证。
+
 [Unreleased]: https://github.com/initearth/think-response/compare/v7.1.0...HEAD
 [7.1.0]: https://github.com/initearth/think-response/releases/tag/v7.1.0
 [7.0.1]: https://github.com/initearth/think-response/releases/tag/v7.0.1
 [7.0.0]: https://github.com/initearth/think-response/releases/tag/v7.0.0
+[6.0.0]: https://github.com/initearth/think-response/releases/tag/v6.0.0
+[5.0.0]: https://github.com/initearth/think-response/releases/tag/v5.0.0
+[4.0.0]: https://github.com/initearth/think-response/releases/tag/v4.0.0
+[3.0.0]: https://github.com/initearth/think-response/releases/tag/v3.0.0
+[2.0.0]: https://github.com/initearth/think-response/releases/tag/v2.0.0
+[1.2]: https://github.com/initearth/think-response/releases/tag/v1.2
+[1.0.0]: https://github.com/initearth/think-response/releases/tag/v1.0.0
