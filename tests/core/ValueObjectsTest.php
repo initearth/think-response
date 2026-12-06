@@ -8,6 +8,7 @@ use Initearth\ThinkResponse\enums\CodePolicy;
 use Initearth\ThinkResponse\enums\ExceptionHandlerPolicy;
 use Initearth\ThinkResponse\exception\ResponseException;
 use Initearth\ThinkResponse\value\Code;
+use Initearth\ThinkResponse\value\DefaultConfig;
 use Initearth\ThinkResponse\value\ExceptionConfig;
 use Initearth\ThinkResponse\value\ResponseConfig;
 use tests\TestCase;
@@ -86,5 +87,32 @@ final class ValueObjectsTest extends TestCase
         self::assertSame('登录成功', $config->messages[200101]);
         self::assertSame('默认成功', $config->defaultMessages['success']);
         self::assertSame('enums', $config->locale);
+    }
+
+    public function testDefaultConfigIsResolvedOnceAndCached(): void
+    {
+        $first  = DefaultConfig::all();
+        $second = DefaultConfig::all();
+
+        self::assertSame($first, $second);
+        self::assertSame('enums', $first['locale']);
+        self::assertIsArray($first['exception']);
+    }
+
+    public function testDefaultConfigSnapshotIsNotAffectedByCallerChanges(): void
+    {
+        $snapshot = DefaultConfig::all();
+        $snapshot['locale'] = 'changed';
+
+        self::assertSame('enums', DefaultConfig::all()['locale']);
+    }
+
+    public function testResponseConfigReadsFromCachedDefaults(): void
+    {
+        $config = ResponseConfig::fromArray();
+
+        self::assertSame('enums', $config->locale);
+        self::assertSame('操作成功', $config->messages[200]);
+        self::assertSame('strict', $config->codePolicy->value);
     }
 }

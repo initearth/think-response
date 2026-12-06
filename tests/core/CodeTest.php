@@ -59,4 +59,46 @@ final class CodeTest extends TestCase
 
         Code::forIntent(200, ResponseIntent::REDIRECT, CodePolicy::STRICT);
     }
+
+    public function testParseDerivesHttpStatusFromCodePrefix(): void
+    {
+        foreach ([100, 200, 204, 302, 400, 404, 422, 500, 503] as $code) {
+            $parsed = Code::parse($code);
+
+            self::assertSame($code, $parsed->httpStatus, (string) $code);
+            self::assertSame(Code::httpStatus($code), $parsed->httpStatus, (string) $code);
+        }
+    }
+
+    public function testParseDerivesHttpStatusFromBusinessCodePrefix(): void
+    {
+        foreach ([100000, 200101, 302001, 404001, 500102] as $code) {
+            $parsed = Code::parse($code);
+
+            self::assertSame(intdiv($code, 1000), $parsed->httpStatus, (string) $code);
+            self::assertSame(Code::httpStatus($code), $parsed->httpStatus, (string) $code);
+        }
+    }
+
+    public function testParseRejectsCodesOutsideSupportedRanges(): void
+    {
+        foreach ([0, 99, 600, 99999, 600000, 999999] as $code) {
+            try {
+                Code::parse($code);
+                self::fail('Expected code ' . $code . ' to be rejected.');
+            } catch (InvalidArgumentException $error) {
+                self::assertSame('Invalid response code: ' . $code, $error->getMessage());
+            }
+        }
+    }
+
+    public function testCoercePolicyNormalizesRejectedCodesToServerError(): void
+    {
+        foreach ([0, 99, 600, 99999, 600000, 999999] as $code) {
+            $parsed = Code::parse($code, CodePolicy::COERCE);
+
+            self::assertSame(500, $parsed->value, (string) $code);
+            self::assertSame(500, $parsed->httpStatus, (string) $code);
+        }
+    }
 }

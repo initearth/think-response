@@ -14,7 +14,7 @@ description: think-response 全部配置项、类型、默认值与含义。
 | `locale` | `string` | `enums` | 语言包分组名 |
 | `code_policy` | `string` | `strict` | `strict` / `coerce` |
 | `enum_output` | `string` | `value` | `value` / `description` / `label_value` |
-| `template_path` | `string` | `''` | `html()` 模板根目录，留空使用包内置 `resources` |
+| `template_path` | `string` | `''` | `html()` 模板根目录，留空使用包内置 `resources`；宿主 `config/view.php` 的其余视图配置继续生效 |
 | `messages` | `array` | `200` / `500` 中文消息 | 完整业务码对应消息 |
 | `default_message` | `array` | 成功/错误/失败中文 | 兜底消息 |
 | `exception.enable` | `bool` | `false` | 是否接管默认异常处理器，需显式开启 |

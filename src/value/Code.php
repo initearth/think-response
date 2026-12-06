@@ -44,7 +44,7 @@ final readonly class Code
         }
 
         if ($code >= 100000 && $code <= 599999) {
-            return HttpStatusCode::hasValue(intdiv($code, 1000));
+            return HttpStatusCode::hasValue(self::prefix($code));
         }
 
         return false;
@@ -52,8 +52,7 @@ final readonly class Code
 
     public static function httpStatus(BackedEnum|int $code): int
     {
-        $value = self::value($code);
-        $prefix = $value >= 100000 ? intdiv($value, 1000) : $value;
+        $prefix = self::prefix(self::value($code));
 
         if (!HttpStatusCode::hasValue($prefix)) {
             return HttpStatusCode::INTERNAL_SERVER_ERROR->value;
@@ -71,15 +70,20 @@ final readonly class Code
     {
         $code = self::value($value);
 
-        if (!self::isValid($code)) {
+        // 前缀只计算一次：业务码前三位即 HTTP 状态码。
+        $prefix = self::prefix($code);
+        $valid  = ($code >= 100 && $code <= 599) || ($code >= 100000 && $code <= 599999);
+
+        if (!$valid || !HttpStatusCode::hasValue($prefix)) {
             if ($policy === CodePolicy::STRICT) {
                 throw new ResponseException(sprintf('Invalid response code: %d', $code));
             }
 
-            $code = HttpStatusCode::INTERNAL_SERVER_ERROR->value;
+            $code   = HttpStatusCode::INTERNAL_SERVER_ERROR->value;
+            $prefix = HttpStatusCode::INTERNAL_SERVER_ERROR->value;
         }
 
-        $httpStatus = self::httpStatus($code);
+        $httpStatus = HttpStatusCode::fromValue($prefix)->value;
 
         return new self($code, $httpStatus, self::statusFromHttp($httpStatus));
     }
@@ -115,6 +119,14 @@ final readonly class Code
     public function isSuccess(): bool
     {
         return $this->status === ResponseStatus::SUCCESS;
+    }
+
+    /**
+     * 业务码前缀：6 位码取前三位作为 HTTP 状态码，3 位码即其本身。
+     */
+    private static function prefix(int $code): int
+    {
+        return $code >= 100000 ? intdiv($code, 1000) : $code;
     }
 
     private static function statusFromHttp(int $httpStatus): ResponseStatus

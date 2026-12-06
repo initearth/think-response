@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace tests\core;
 
+use BackedEnum;
 use Initearth\ThinkEnums\contract\EnhancedEnum;
 use Initearth\ThinkEnums\support\EnumEnhance;
 use Initearth\ThinkResponse\contract\DescribedEnum;
@@ -12,6 +13,7 @@ use Initearth\ThinkResponse\enums\ResponseStatus;
 use Initearth\ThinkResponse\support\EnumLookup;
 use Initearth\ThinkResponse\value\Code;
 use InvalidArgumentException;
+use ReflectionProperty;
 use RuntimeException;
 use stdClass;
 use tests\TestCase;
@@ -124,6 +126,32 @@ final class EnumLookupTest extends TestCase
         );
     }
 
+    public function testCaseIndexIsBuiltOncePerEnum(): void
+    {
+        $before = $this->index();
+
+        self::assertSame(
+            StringCodeFixture::Invalid,
+            EnumLookup::case(StringCodeFixture::class, 'abc')
+        );
+
+        $after = $this->index();
+
+        self::assertArrayHasKey(StringCodeFixture::class, $after);
+        self::assertSame($before[StringCodeFixture::class] ?? null, $after[StringCodeFixture::class]);
+    }
+
+    public function testCaseIndexKeepsIntegerAndStringValuesApart(): void
+    {
+        EnumLookup::case(NumericStringCodeFixture::class, '200101');
+
+        self::assertNull(EnumLookup::case(NumericStringCodeFixture::class, 200101));
+        self::assertSame(
+            NumericStringCodeFixture::Success,
+            EnumLookup::case(NumericStringCodeFixture::class, '200101')
+        );
+    }
+
     public function testCaseReturnsNullForUnknownEnumClass(): void
     {
         self::assertNull(EnumLookup::case(stdClass::class, 200));
@@ -167,6 +195,20 @@ final class EnumLookupTest extends TestCase
     {
         // 与上游 EnumI18n 的 MB_CASE_TITLE 回退一致：非 ASCII 字符同样参与大小写转换。
         self::assertSame('Café Error', EnumLookup::fallback(UnderscoredCodeFixture::CAFÉ_ERROR));
+    }
+
+    /**
+     * @return array<string, array<string, BackedEnum>>
+     */
+    private function index(): array
+    {
+        $property = new ReflectionProperty(EnumLookup::class, 'index');
+        $value    = $property->getValue();
+
+        self::assertIsArray($value);
+
+        /** @var array<string, array<string, BackedEnum>> $value */
+        return $value;
     }
 }
 

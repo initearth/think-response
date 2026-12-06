@@ -12,12 +12,21 @@ use Initearth\ThinkResponse\value\ResponseConfig;
 use think\App;
 use think\response\View as ViewResponse;
 
-final readonly class ResponseFactory
+final class ResponseFactory
 {
-    public function __construct(
-        private App $app,
-        private ResponseConfig $config
-    ) {
+    private readonly App $app;
+
+    private readonly ResponseConfig $config;
+
+    /**
+     * 模板视图实例缓存：同一工厂复用同一个模板引擎，避免每次渲染重建。
+     */
+    private ?TemplateView $view = null;
+
+    public function __construct(App $app, ResponseConfig $config)
+    {
+        $this->app    = $app;
+        $this->config = $config;
     }
 
     /**
@@ -51,10 +60,8 @@ final readonly class ResponseFactory
         array $headers,
         array $options
     ): ViewResponse {
-        $view = new TemplateView($this->app, ['view_path' => $this->templatePath()]);
-
         $response = $this->app->invokeClass(ViewResponse::class, [
-            'view' => $view,
+            'view' => $this->view(),
             'data' => $template === '' ? $this->defaultTemplate() : $template,
             'code' => $code,
         ]);
@@ -64,6 +71,11 @@ final readonly class ResponseFactory
         }
 
         return $response->assign($vars)->header($headers)->options($options);
+    }
+
+    private function view(): TemplateView
+    {
+        return $this->view ??= new TemplateView($this->app, ['view_path' => $this->templatePath()]);
     }
 
     private function templatePath(): string

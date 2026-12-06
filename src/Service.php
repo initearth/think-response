@@ -14,6 +14,7 @@ use Initearth\ThinkResponse\exception\Handle;
 use Initearth\ThinkResponse\exception\ResponseException;
 use Initearth\ThinkResponse\support\EnumLabelerAdapter;
 use Initearth\ThinkResponse\support\Formatter;
+use Initearth\ThinkResponse\support\formatting\ResponseFactory;
 use Initearth\ThinkResponse\value\ResponseConfig;
 use think\App;
 use think\exception\Handle as ThinkHandle;
@@ -27,6 +28,8 @@ final class Service extends BaseService
     {
         $config = ResponseConfig::fromArray($this->configArray('think_response'));
         $this->app->instance(ResponseConfig::class, $config);
+        // 工厂注册为单例：模板视图实例在进程内复用，避免每次渲染重建模板引擎。
+        $this->app->instance(ResponseFactory::class, new ResponseFactory($this->app, $config));
 
         $this->app->bind(EnumLabeler::class, static function (App $app): EnumLabeler {
             $i18n = $app->make(EnumI18n::class);

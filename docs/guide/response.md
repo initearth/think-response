@@ -61,6 +61,8 @@ $this->response->html('', ['title' => '通知', 'message' => '升级中']);
 
 `$template` 为相对模板名（可省略 `.html` 后缀）时从 `template_path` 解析，留空时使用包内置模板；为绝对路径时直接使用。
 
+模板渲染会合并宿主 `config/view.php` 的视图配置（视图目录名、模板后缀、模板编译缓存等），只有 `view_path` 由本包决定：配置了 `template_path` 时使用该目录，留空时使用包内置 `resources`，避免宿主 `view_path` 遮蔽内置模板。模板引擎实例在进程内复用，多次渲染不会重复构建。
+
 ## 下一步
 
 - [业务码](./codes.md) — 了解码值规则与意图校验

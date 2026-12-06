@@ -106,6 +106,7 @@ $this->response->fail(null, '', ResponseCode::SERVER_ERROR);
 | --- | --- |
 | `Code` | 业务码、HTTP 状态与响应状态的解析结果 |
 | `ResponseConfig` | 校验后的完整配置 |
+| `DefaultConfig` | 包内默认配置来源，进程内只解析一次 |
 | `ExceptionConfig` | 异常响应配置，含 `handler` 接管策略 |
 | `ExceptionMapping` | 单条异常映射规则 |
 | `ExceptionContext` | 异常解析结果 |

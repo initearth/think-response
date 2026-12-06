@@ -45,8 +45,7 @@ final readonly class ResponseConfig
             }
         }
 
-        $defaults = require dirname(__DIR__) . '/config.php';
-        $defaults = is_array($defaults) ? ConfigArray::stringKeys($defaults) : [];
+        $defaults = DefaultConfig::all();
 
         $rawException = $config['exception'] ?? null;
         if ($rawException !== null && !is_array($rawException)) {

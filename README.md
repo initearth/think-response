@@ -29,7 +29,7 @@
 ## 特性
 
 - 四个意图入口：`success()`、`redirect()`、`error()`、`fail()`，参数顺序统一
-- `html()` 模板入口：使用 `think-view` 渲染模板，留空使用内置默认模板，不套用 JSON 响应结构
+- `html()` 模板入口：使用 `think-view` 渲染模板，合并宿主视图配置，留空使用内置默认模板，不套用 JSON 响应结构
 - 固定五字段响应：`status`、`code`、`message`、`data`、`error`
 - 3 位 HTTP 状态码与 6 位业务码，业务码前三位决定 HTTP 状态
 - 内置基础业务码 `ResponseCode`：20 个常用码值与中文文案，开箱即用
@@ -170,7 +170,7 @@ $this->response->html('maintenance', ['message' => '维护中'], 503, ['Retry-Af
 $this->response->html('', ['title' => '通知', 'message' => '升级中']);
 ```
 
-`$template` 为相对模板名（可省略 `.html` 后缀）时从 `template_path` 解析，为绝对路径时直接使用。`html()` 的 `code` 同样支持 `BackedEnum` 与业务码（取 HTTP 状态部分），默认 `strict` 策略下非法码会抛出包异常 `ResponseException`（兼容 `InvalidArgumentException` 捕获）；需要旧的归一化行为时显式配置 `'code_policy' => 'coerce'`。
+`$template` 为相对模板名（可省略 `.html` 后缀）时从 `template_path` 解析，为绝对路径时直接使用。模板渲染会合并宿主 `config/view.php` 的视图配置，只有 `view_path` 由本包决定；模板引擎实例在进程内复用。`html()` 的 `code` 同样支持 `BackedEnum` 与业务码（取 HTTP 状态部分），默认 `strict` 策略下非法码会抛出包异常 `ResponseException`（兼容 `InvalidArgumentException` 捕获）；需要旧的归一化行为时显式配置 `'code_policy' => 'coerce'`。
 
 ## 业务码
 

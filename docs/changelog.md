@@ -21,6 +21,7 @@ description: think-response 各版本的变更记录与升级提示。
 - 1xx 业务码不再返回协议层描述（如「继续」）：1xx 不承载业务语义，`MessageResolver` 直接回落到 `default_message`。
 - 枚举文案读取统一做异常防护：语言包缺失或严格模式抛异常时按「未命中」处理，响应渲染不再中断。
 - `EnumLabelerAdapter` 改为透传上游 `EnumI18n::tryLabel()`：不再通过字符串比较反推文案来源，译文内容恰好等于 case 名格式化结果时不再被误判为「未配置文案」。
+- `TemplateView` 此前丢弃宿主 `config/view.php` 的视图配置：现合并宿主配置，只有 `view_path` 由本包决定。
 
 ### Changed
 
@@ -37,6 +38,7 @@ description: think-response 各版本的变更记录与升级提示。
 - PHP 版本约束由 `^8.4` 调整为 `>=8.4`；`initearth/think-enums` 由固定提交改为稳定约束 `^1.2`；CI 增加 PHP 8.4 / 8.5 矩阵。
 - `initearth/think-enums` 依赖约束由 `^1.2` 提升为 `^1.3`：使用上游 `tryLabel()` 与内置 HTTP 状态码中文文案。
 - `EnumLookup::fallback()` 改用与上游一致的 `mb_convert_case(..., MB_CASE_TITLE, 'UTF-8')`。
+- `ResponseFactory` 不再每次渲染新建模板视图：模板引擎实例在进程内复用，并在服务注册阶段作为容器单例发布。
 - 移除已上架 Packagist 的 `initearth/think-enums` 的 VCS 仓库配置。
 - README 增加「安装不等于启用」说明、手动启用指引、配置类型列、常见问题与贡献指引。
 
@@ -49,6 +51,7 @@ description: think-response 各版本的变更记录与升级提示。
 - `ResponseStatus` 新增 `MESSAGES` 常量与 `defaultMessages()`，作为 `default_message` 配置缺省时的兜底文案。
 - `php think response:config` 新增 `exception_handler` 输出，展示当前接管策略。
 - 内置 HTTP 状态码中文文案改由上游 `HttpStatusCode::MESSAGES` 提供，并以漂移守卫测试锁定两包文案一致。
+- 新增 `Initearth\ThinkResponse\value\DefaultConfig`：包内默认配置来源，进程内只解析一次并缓存。
 - 新增 `CHANGELOG.md`。
 - 新增 VitePress 文档站（`docs/`），按指南与 API 分目录收纳简介、环境、安装、快速开始、响应结构、业务码、格式化、异常处理、配置、FAQ 与 API 参考。
 - 新增 `.github/workflows/docs.yml`，在推送 `v*` 标签时构建并发布到 `gh-pages`。
@@ -59,3 +62,6 @@ description: think-response 各版本的变更记录与升级提示。
 
 - `MessageResolver::resolve()` 缓存枚举 case 匹配结果，避免对同一业务码重复扫描枚举列表。
 - `ExceptionMapper` 在构造时预计算映射类的接口标记，避免每次匹配调用 `interface_exists()`。
+- `Code::parse()` 的业务码前缀只计算一次。
+- 包内默认配置进程内只解析一次，不再每次构造 `ResponseConfig` 都重新载入配置文件。
+- `EnumLookup::case()` 按枚举类建立值索引，索引键区分 int 与 string backing。

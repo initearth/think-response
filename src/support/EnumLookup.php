@@ -17,6 +17,13 @@ use Throwable;
  */
 final class EnumLookup
 {
+    /**
+     * 枚举值索引：枚举类 => backing value => case。
+     *
+     * @var array<class-string, array<string, BackedEnum>>
+     */
+    private static array $index = [];
+
     public static function case(string $enumClass, BackedEnum|int|string $code): ?BackedEnum
     {
         if (!enum_exists($enumClass) || !is_subclass_of($enumClass, BackedEnum::class)) {
@@ -38,13 +45,35 @@ final class EnumLookup
             }
         }
 
-        foreach ($enumClass::cases() as $case) {
-            if ($case->value === $value) {
-                return $case;
-            }
+        return self::index($enumClass)[self::key($value)] ?? null;
+    }
+
+    /**
+     * 建立并缓存枚举值索引。
+     *
+     * @param class-string $enumClass
+     * @return array<string, BackedEnum>
+     */
+    private static function index(string $enumClass): array
+    {
+        if (isset(self::$index[$enumClass])) {
+            return self::$index[$enumClass];
         }
 
-        return null;
+        $index = [];
+        foreach ($enumClass::cases() as $case) {
+            $index[self::key($case->value)] = $case;
+        }
+
+        return self::$index[$enumClass] = $index;
+    }
+
+    /**
+     * 索引键：区分 int 与 string backing，避免数字字符串与整数互相命中。
+     */
+    private static function key(int|string $value): string
+    {
+        return (is_int($value) ? 'i:' : 's:') . $value;
     }
 
     /**

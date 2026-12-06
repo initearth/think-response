@@ -37,6 +37,18 @@ final class ServiceBindingsTest extends TestCase
         self::assertInstanceOf(ResponseFactory::class, $app->make(ResponseFactory::class));
     }
 
+    public function testServiceRegistersResponseFactoryAsSharedInstance(): void
+    {
+        $app = create_test_app();
+
+        (new Service($app))->register();
+
+        $factory = $app->make(ResponseFactory::class);
+
+        self::assertInstanceOf(ResponseFactory::class, $factory);
+        self::assertSame($factory, $app->make(ResponseFactory::class));
+    }
+
     public function testServiceReplacesCustomExceptionHandlerOnReplacePolicy(): void
     {
         $app = create_test_app(['exception' => ['enable' => true, 'handler' => 'replace']]);
