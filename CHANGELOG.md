@@ -4,6 +4,24 @@
 
 ## [Unreleased]
 
+### Added
+
+- `ResponseIntent` 成为唯一状态码分类入口，新增 `Code::intent()` / `Code::isFailure()`；`ResponseStatus` 仅描述响应载荷状态。
+- 新增请求级 `ResponseContext`：消息解析使用的 `locale` 由当前请求提供，不再属于进程级配置。
+- 消息解析拆为三层链：枚举标签、配置消息、枚举描述与默认语言包数据。
+
+### Changed
+
+- **破坏性**：枚举文案统一改用 think-enums 的 `Initearth\ThinkEnums\contract\EnumLabeler` 契约，删除本地同名契约与 `EnumLabelerAdapter`；`Service` 直接绑定 `EnumI18n`，不可用时降级为 `NullEnumLabeler`。
+- **破坏性**：`locale` 从 `ResponseConfig` 移除；多语言响应需由当前请求上下文提供语言。
+- `initearth/think-enums` 依赖约束由 `^1.3` 提升为 `^2.0`。
+- 测试体系统一到 `tests/Support/TestHarness`，移除基于反射的白盒断言与重复的门禁状态测试。
+
+### Removed
+
+- **破坏性**：删除 `Initearth\ThinkResponse\contract\ArrayFormatter` 契约及 `Formatter::paginate()`；分页统一由 `Formatter::format()` 内部处理。
+- **破坏性**：`ExceptionMapping::error` 改为三态值对象，删除 `hasError`；未配置 `error` 时不接管验证异常错误，显式 `error => null` 会抑制错误字段。
+
 ## [8.0.1] - 2026-12-07
 
 ### Fixed

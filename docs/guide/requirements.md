@@ -15,7 +15,7 @@ description: PHP 8.4、ThinkPHP 8.1 与扩展依赖的环境要求。
 | `ext-json` | 必需 | 必需 | JSON 响应编码 |
 | `ext-mbstring` | 必需 | 必需 | 枚举描述回退的 `MB_CASE_TITLE` 转换 |
 | `topthink/think-view` | 2.0 | 2.0 | `html()` 模板渲染 |
-| `initearth/think-enums` | 1.3 | 1.3 | 内置 HTTP 状态码、内置中文状态文案与多语言描述 |
+| `initearth/think-enums` | 2.0 | 2.0 | 内置 HTTP 状态码、内置中文状态文案、`EnumLabeler` 契约与多语言描述 |
 | Node（仅文档/开发） | 20.19 | 24 | VitePress 构建 |
 
 ## 框架兼容

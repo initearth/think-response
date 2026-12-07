@@ -49,7 +49,7 @@
 | `ext-json` | 必需 |
 | `ext-mbstring` | 必需 |
 | `topthink/think-view` | `^2.0` |
-| `initearth/think-enums` | `^1.3` |
+| `initearth/think-enums` | `^2.0` |
 
 `initearth/think-enums` 使用稳定 tag 约束，不锁定提交哈希；不提交 `composer.lock`，CI 使用 `composer update` 解析满足约束的最新稳定版本。
 
