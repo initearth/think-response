@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace tests\core;
 
+use DomainException;
 use Initearth\ThinkEnums\contract\EnhancedEnum;
 use Initearth\ThinkEnums\support\EnumEnhance;
 use Initearth\ThinkResponse\contract\DescribedEnum;
@@ -12,7 +13,6 @@ use InvalidArgumentException;
 use RuntimeException;
 use tests\TestCase;
 use think\Paginator;
-use Throwable;
 
 final class FormatterTest extends TestCase
 {
@@ -32,6 +32,16 @@ final class FormatterTest extends TestCase
         }
 
         return $result;
+    }
+
+    /**
+     * 分页器方法在 think-orm v3 / v4 之间存在性不同，按运行时实际能力判断。
+     *
+     * @param Paginator<mixed> $paginator
+     */
+    private function paginatorSupports(Paginator $paginator, string $method): bool
+    {
+        return in_array($method, get_class_methods($paginator), true);
     }
 
     public function testFormatSuccess(): void
@@ -168,10 +178,8 @@ final class FormatterTest extends TestCase
         $paginator->method('currentPage')->willReturn(2);
         $paginator->method('lastPage')->willReturn(3);
         $paginator->method('total')->willReturn(21);
-        try {
+        if ($this->paginatorSupports($paginator, 'hasMore')) {
             $paginator->method('hasMore')->willReturn(true);
-        } catch (Throwable) {
-            // 老版本分页器（think-orm v3）没有 hasMore()，由实现按页码推导。
         }
 
         $make_formatter = make_formatter($this->defaultConfig());
@@ -204,7 +212,9 @@ final class FormatterTest extends TestCase
         $paginator->method('currentPage')->willReturn(2);
         $paginator->method('lastPage')->willReturn(3);
         $paginator->method('total')->willReturn(21);
-        $paginator->method('hasMore')->willThrowException(new RuntimeException('not supported'));
+        if ($this->paginatorSupports($paginator, 'hasMore')) {
+            $paginator->method('hasMore')->willThrowException(new RuntimeException('not supported'));
+        }
 
         $make_formatter = make_formatter($this->defaultConfig());
         $result = $make_formatter->format(format_code(200), '', $paginator);
@@ -218,6 +228,38 @@ final class FormatterTest extends TestCase
 
         // hasMore() 不可用时按页码推导：当前页 2 < 末页 3。
         self::assertTrue($pagination['has_more']);
+    }
+
+    public function testPaginateDegradesWhenPaginatorCannotAnswerLastPage(): void
+    {
+        $paginator = self::createStub(Paginator::class);
+        $paginator->method('items')->willReturn([['id' => 1]]);
+        $paginator->method('count')->willReturn(1);
+        $paginator->method('listRows')->willReturn(10);
+        $paginator->method('currentPage')->willReturn(2);
+        $paginator->method('total')->willReturn(21);
+        // think-orm v3 / v4 的简洁模式不提供末页，直接抛异常。
+        $paginator->method('lastPage')->willThrowException(new DomainException('not support last'));
+        if ($this->paginatorSupports($paginator, 'hasMore')) {
+            $paginator->method('hasMore')->willReturn(false);
+        }
+
+        $make_formatter = make_formatter($this->defaultConfig());
+        $result = $make_formatter->format(format_code(200), '', $paginator);
+
+        /** @var array<string, mixed> $data */
+        $data = $result['data'];
+        /** @var array<string, mixed> $meta */
+        $meta = $data['meta'];
+        /** @var array<string, mixed> $pagination */
+        $pagination = $meta['pagination'];
+
+        // 末页不可用时降级为 null，主体数据与其它字段照常输出。
+        self::assertSame([['id' => 1]], $data['data']);
+        self::assertSame(2, $pagination['current_page']);
+        self::assertNull($pagination['last_page']);
+        self::assertNull($pagination['total_pages']);
+        self::assertFalse($pagination['has_more']);
     }
 
     public function testNoContentHasEmptyBody(): void

@@ -19,19 +19,15 @@ final readonly class PaginationFormatter
      */
     public function format(Paginator $paginator): array
     {
-        $lastPage = $paginator->lastPage();
-        $items    = $paginator->items();
-        if (!is_array($items)) {
-            $items = [];
-        }
+        $lastPage = $this->lastPage($paginator);
 
         return [
-            'data' => $this->normalizer->normalize($items) ?? [],
+            'data' => $this->normalizer->normalize($this->items($paginator)) ?? [],
             'meta'     => [
                 'pagination' => [
-                    'count'        => $paginator->count(),
-                    'per_page'     => $paginator->listRows(),
-                    'current_page' => $paginator->currentPage(),
+                    'count'        => $this->count($paginator),
+                    'per_page'     => $this->listRows($paginator),
+                    'current_page' => $this->currentPage($paginator),
                     'last_page'    => $lastPage,
                     'total'        => $this->total($paginator),
                     'total_pages'  => $lastPage,
@@ -43,6 +39,86 @@ final readonly class PaginationFormatter
     }
 
     /**
+     * 分页数据。
+     *
+     * 自定义分页器可能返回非数组内容，此时降级为空数组，避免整个响应失败。
+     *
+     * @param Paginator<mixed> $paginator
+     * @return array<int, mixed>
+     */
+    private function items(Paginator $paginator): array
+    {
+        try {
+            $items = $paginator->items();
+        } catch (Throwable) {
+            return [];
+        }
+
+        return is_array($items) ? $items : [];
+    }
+
+    /**
+     * 当前页条数。
+     *
+     * @param Paginator<mixed> $paginator
+     */
+    private function count(Paginator $paginator): int
+    {
+        try {
+            return $paginator->count();
+        } catch (Throwable) {
+            return 0;
+        }
+    }
+
+    /**
+     * 每页数量。
+     *
+     * @param Paginator<mixed> $paginator
+     */
+    private function listRows(Paginator $paginator): int
+    {
+        try {
+            return $paginator->listRows();
+        } catch (Throwable) {
+            return 0;
+        }
+    }
+
+    /**
+     * 当前页码。
+     *
+     * @param Paginator<mixed> $paginator
+     */
+    private function currentPage(Paginator $paginator): int
+    {
+        try {
+            return $paginator->currentPage();
+        } catch (Throwable) {
+            return 1;
+        }
+    }
+
+    /**
+     * 末页页码。
+     *
+     * 自定义分页器可能未实现 lastPage()，或者在简洁模式下直接抛异常
+     * （topthink/think-orm v3 / v4 的 simple 模式），此时以 null 降级。
+     *
+     * @param Paginator<mixed> $paginator
+     */
+    private function lastPage(Paginator $paginator): ?int
+    {
+        try {
+            return $paginator->lastPage();
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * 数据总数。
+     *
      * 自定义分页器可能未实现 total()，此时以 null 降级，避免整个响应失败。
      *
      * @param Paginator<mixed> $paginator
@@ -69,11 +145,13 @@ final readonly class PaginationFormatter
         try {
             return $paginator->hasMore();
         } catch (Throwable) {
-            try {
-                return $paginator->currentPage() < $paginator->lastPage();
-            } catch (Throwable) {
+            $lastPage = $this->lastPage($paginator);
+
+            if ($lastPage === null) {
                 return false;
             }
+
+            return $this->currentPage($paginator) < $lastPage;
         }
     }
 
@@ -83,7 +161,7 @@ final readonly class PaginationFormatter
      */
     private function links(Paginator $paginator): array
     {
-        $current  = $paginator->currentPage();
+        $current  = $this->currentPage($paginator);
         $previous = null;
         $next     = null;
 
