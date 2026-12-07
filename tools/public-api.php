@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
+use Initearth\ThinkEnums\contract\EnumLabeler;
 use Initearth\ThinkResponse\contract\ArrayFormatter;
 use Initearth\ThinkResponse\contract\DescribedEnum;
-use Initearth\ThinkResponse\contract\EnumLabeler;
 use Initearth\ThinkResponse\contract\Formatter;
 use Initearth\ThinkResponse\contract\ResponsiveException;
 use Initearth\ThinkResponse\enums\CodePolicy;

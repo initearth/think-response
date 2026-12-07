@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace tests\integration;
 
+use Initearth\ThinkEnums\contract\EnumLabeler;
 use Initearth\ThinkResponse\contract\DescribedEnum;
-use Initearth\ThinkResponse\contract\EnumLabeler;
 use Initearth\ThinkResponse\contract\ResponsiveException;
 use Initearth\ThinkResponse\exception\Handle;
 use Initearth\ThinkResponse\Response;

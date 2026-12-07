@@ -4,15 +4,14 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkResponse;
 
+use Initearth\ThinkEnums\contract\EnumLabeler;
 use Initearth\ThinkEnums\i18n\EnumI18n;
 use Initearth\ThinkResponse\command\ConfigCommand;
 use Initearth\ThinkResponse\contract\ArrayFormatter as ArrayFormatterContract;
-use Initearth\ThinkResponse\contract\EnumLabeler;
 use Initearth\ThinkResponse\contract\Formatter as FormatterContract;
 use Initearth\ThinkResponse\enums\ExceptionHandlerPolicy;
 use Initearth\ThinkResponse\exception\Handle;
 use Initearth\ThinkResponse\exception\ResponseException;
-use Initearth\ThinkResponse\support\EnumLabelerAdapter;
 use Initearth\ThinkResponse\support\Formatter;
 use Initearth\ThinkResponse\support\formatting\ResponseFactory;
 use Initearth\ThinkResponse\support\NullEnumLabeler;
@@ -34,9 +33,9 @@ final class Service extends BaseService
 
         $this->app->bind(EnumLabeler::class, function (App $app): EnumLabeler {
             try {
-                $i18n = $app->make(EnumI18n::class);
-                if ($i18n instanceof EnumI18n) {
-                    return new EnumLabelerAdapter($i18n);
+                $labeler = $app->make(EnumI18n::class);
+                if ($labeler instanceof EnumLabeler) {
+                    return $labeler;
                 }
             } catch (Throwable $e) {
                 $this->warn('[think-response] 枚举文案服务不可用，已降级为内置兜底文案：' . $e->getMessage());

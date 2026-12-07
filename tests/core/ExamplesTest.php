@@ -8,9 +8,8 @@ use app\controller\UserController;
 use app\enum\BizCode;
 use app\exception\BusinessException;
 use app\support\CustomFormatter;
+use Initearth\ThinkEnums\contract\EnumLabeler;
 use Initearth\ThinkEnums\i18n\EnumI18n;
-use Initearth\ThinkResponse\contract\EnumLabeler;
-use Initearth\ThinkResponse\support\EnumLabelerAdapter;
 use Initearth\ThinkResponse\value\Code;
 use Initearth\ThinkResponse\value\ResponseConfig;
 use RuntimeException;
@@ -159,8 +158,8 @@ final class ExamplesTest extends TestCase
     {
         self::loadExample('BizCode.php');
 
-        self::assertSame('登录成功', self::exampleLabeler('zh-cn')->label(BizCode::LOGIN_SUCCESS));
-        self::assertSame('Login successful', self::exampleLabeler('en')->label(BizCode::LOGIN_SUCCESS));
+        self::assertSame('登录成功', self::exampleLabeler('zh-cn')->tryLabel(BizCode::LOGIN_SUCCESS));
+        self::assertSame('Login successful', self::exampleLabeler('en')->tryLabel(BizCode::LOGIN_SUCCESS));
     }
 
     public function testExampleControllerBuildsResponses(): void
@@ -222,7 +221,7 @@ final class ExamplesTest extends TestCase
         $lang = new Lang(new App(sys_get_temp_dir()));
         $lang->setLangSet($langSet);
 
-        return new EnumLabelerAdapter(new EnumI18n($lang, self::examplesRoot() . DIRECTORY_SEPARATOR . 'lang'));
+        return new EnumI18n($lang, self::examplesRoot() . DIRECTORY_SEPARATOR . 'lang');
     }
 
     /**

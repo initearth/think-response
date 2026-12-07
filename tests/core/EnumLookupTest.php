@@ -6,9 +6,9 @@ namespace tests\core;
 
 use BackedEnum;
 use Initearth\ThinkEnums\contract\EnhancedEnum;
+use Initearth\ThinkEnums\contract\EnumLabeler;
 use Initearth\ThinkEnums\support\EnumEnhance;
 use Initearth\ThinkResponse\contract\DescribedEnum;
-use Initearth\ThinkResponse\contract\EnumLabeler;
 use Initearth\ThinkResponse\enums\ResponseStatus;
 use Initearth\ThinkResponse\support\EnumLookup;
 use Initearth\ThinkResponse\value\Code;

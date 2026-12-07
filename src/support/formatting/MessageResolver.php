@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Initearth\ThinkResponse\support\formatting;
 
 use BackedEnum;
+use Initearth\ThinkEnums\contract\EnumLabeler;
 use Initearth\ThinkEnums\enums\HttpStatusCode;
-use Initearth\ThinkResponse\contract\EnumLabeler;
 use Initearth\ThinkResponse\enums\ResponseStatus;
 use Initearth\ThinkResponse\support\EnumLookup;
 use Initearth\ThinkResponse\value\Code;

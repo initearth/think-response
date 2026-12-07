@@ -6,8 +6,8 @@ namespace Initearth\ThinkResponse\support;
 
 use BackedEnum;
 use Initearth\ThinkEnums\contract\EnhancedEnum;
+use Initearth\ThinkEnums\contract\EnumLabeler;
 use Initearth\ThinkResponse\contract\DescribedEnum;
-use Initearth\ThinkResponse\contract\EnumLabeler;
 use Throwable;
 
 /**
@@ -81,7 +81,7 @@ final class EnumLookup
         }
 
         try {
-            return $labels->label($case, $locale);
+            return $labels->tryLabel($case, $locale);
         } catch (Throwable) {
             return null;
         }

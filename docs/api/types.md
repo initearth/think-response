@@ -20,14 +20,16 @@ interface Formatter
 
 ### EnumLabeler
 
+`Initearth\ThinkEnums\contract\EnumLabeler` 由 think-enums 定义，`EnumI18n` 直接实现；think-response 不再维护适配器层。
+
 ```php
 interface EnumLabeler
 {
-    public function label(BackedEnum $case, string $locale = 'enums'): ?string;
+    public function tryLabel(BackedEnum $case, string $group = EnhancedEnum::DEFAULT_GROUP): ?string;
 }
 ```
 
-返回 `null` 表示没有可用标签。默认实现 `EnumLabelerAdapter` 透传 think-enums 的 `EnumI18n::tryLabel()`：只在语言包或枚举内置文案命中时返回文案，纯 case 名回退视为未配置。
+返回 `null` 表示没有可用标签：只在语言包或枚举内置文案命中时返回文案，纯 case 名回退视为未配置。
 
 `EnumI18n` 不可用时降级为 `NullEnumLabeler`：恒返回 `null`，让响应链路回落到内置 HTTP 状态码描述与 `default_message` 兜底。
 

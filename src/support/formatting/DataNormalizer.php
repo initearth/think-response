@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Initearth\ThinkResponse\support\formatting;
 
 use BackedEnum;
-use Initearth\ThinkResponse\contract\EnumLabeler;
+use Initearth\ThinkEnums\contract\EnumLabeler;
 use Initearth\ThinkResponse\enums\EnumOutput;
 use Initearth\ThinkResponse\exception\ResponseException;
 use Initearth\ThinkResponse\support\EnumLookup;

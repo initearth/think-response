@@ -6,9 +6,9 @@ namespace tests\core;
 
 use DomainException;
 use Initearth\ThinkEnums\contract\EnhancedEnum;
+use Initearth\ThinkEnums\contract\EnumLabeler;
 use Initearth\ThinkEnums\support\EnumEnhance;
 use Initearth\ThinkResponse\contract\DescribedEnum;
-use Initearth\ThinkResponse\contract\EnumLabeler;
 use InvalidArgumentException;
 use RuntimeException;
 use tests\TestCase;

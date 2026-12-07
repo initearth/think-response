@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace tests\core;
 
+use Initearth\ThinkEnums\contract\EnumLabeler;
 use Initearth\ThinkEnums\enums\HttpStatusCode;
-use Initearth\ThinkResponse\contract\EnumLabeler;
 use Initearth\ThinkResponse\support\formatting\MessageResolver;
 use Initearth\ThinkResponse\support\NullEnumLabeler;
 use Initearth\ThinkResponse\value\Code;

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace tests\integration;
 
+use Initearth\ThinkEnums\contract\EnumLabeler;
 use Initearth\ThinkEnums\i18n\EnumI18n;
 use Initearth\ThinkResponse\contract\ArrayFormatter as ArrayFormatterContract;
-use Initearth\ThinkResponse\contract\EnumLabeler;
 use Initearth\ThinkResponse\contract\Formatter as FormatterContract;
 use Initearth\ThinkResponse\exception\Handle;
 use Initearth\ThinkResponse\exception\ResponseException;

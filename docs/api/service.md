@@ -22,7 +22,7 @@ public function boot(): void;
 | --- | --- |
 | `ResponseConfig` | 由配置解析出的只读实例 |
 | `ResponseFactory` | 由配置解析出的只读实例（单例，模板视图实例在进程内复用） |
-| `EnumLabeler` | `EnumLabelerAdapter`（包装 think-enums 的 `EnumI18n`）；`EnumI18n` 不可用时降级为 `NullEnumLabeler` |
+| `EnumLabeler` | think-enums 的 `EnumI18n` 直接实现；不可用时降级为 `NullEnumLabeler` |
 | `Formatter` | `Initearth\ThinkResponse\support\Formatter` |
 | `ArrayFormatter` | 同上 |
 | `Response` | `Initearth\ThinkResponse\Response` |
@@ -49,7 +49,7 @@ protected function registerExceptionHandler(ResponseConfig $config): void;
 
 ## 枚举文案降级
 
-`EnumLabeler` 的绑定在容器解析时才创建 `EnumI18n` 适配器。`EnumI18n` 未绑定、绑定无效或解析抛错时，服务记录告警并降级为 `NullEnumLabeler`（恒返回 `null`），响应链路继续走内置 HTTP 状态码描述与 `default_message` 兜底，不会因为缺少枚举文案服务而整体失败。
+`EnumLabeler` 的绑定在容器解析时直接返回 `EnumI18n`。`EnumI18n` 未绑定、绑定无效或解析抛错时，服务记录告警并降级为 `NullEnumLabeler`（恒返回 `null`），响应链路继续走内置 HTTP 状态码描述与 `default_message` 兜底，不会因为缺少枚举文案服务而整体失败。
 
 ## 配置读取
 

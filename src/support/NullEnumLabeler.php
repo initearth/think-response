@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Initearth\ThinkResponse\support;
 
 use BackedEnum;
-use Initearth\ThinkResponse\contract\EnumLabeler;
+use Initearth\ThinkEnums\contract\EnumLabeler;
 
 /**
  * 无文案适配器：枚举文案服务不可用时的降级实现。
@@ -15,7 +15,7 @@ use Initearth\ThinkResponse\contract\EnumLabeler;
  */
 final readonly class NullEnumLabeler implements EnumLabeler
 {
-    public function label(BackedEnum $case, string $locale = 'enums'): ?string
+    public function tryLabel(BackedEnum $case, string $group = 'enums'): ?string
     {
         return null;
     }

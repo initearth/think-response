@@ -161,7 +161,7 @@ Facade 只委托容器中的 `Response`，`@method static` 文档块由测试保
 | `Service` | `Initearth\ThinkResponse\Service` |
 | `Formatter` | `Initearth\ThinkResponse\contract\Formatter` |
 | `ArrayFormatter` | `Initearth\ThinkResponse\contract\ArrayFormatter` |
-| `EnumLabeler` | `Initearth\ThinkResponse\contract\EnumLabeler` |
+| `EnumLabeler` | `Initearth\ThinkEnums\contract\EnumLabeler` |
 | `DescribedEnum` | `Initearth\ThinkResponse\contract\DescribedEnum` |
 | `ResponsiveException` | `Initearth\ThinkResponse\contract\ResponsiveException` |
 | `CodePolicy` | `Initearth\ThinkResponse\enums\CodePolicy` |

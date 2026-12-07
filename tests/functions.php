@@ -2,12 +2,11 @@
 
 declare(strict_types=1);
 
+use Initearth\ThinkEnums\contract\EnumLabeler;
 use Initearth\ThinkEnums\i18n\EnumI18n;
-use Initearth\ThinkResponse\contract\EnumLabeler;
 use Initearth\ThinkResponse\enums\CodePolicy;
 use Initearth\ThinkResponse\http\JsonResponse;
 use Initearth\ThinkResponse\Response;
-use Initearth\ThinkResponse\support\EnumLabelerAdapter;
 use Initearth\ThinkResponse\support\Formatter;
 use Initearth\ThinkResponse\support\formatting\DataNormalizer;
 use Initearth\ThinkResponse\support\formatting\MessageResolver;
@@ -41,7 +40,7 @@ if (!function_exists('make_labels')) {
             $container->instance('lang', $lang);
         }
 
-        return new EnumLabelerAdapter(new EnumI18n($lang, __DIR__ . '/lang'));
+        return new EnumI18n($lang, __DIR__ . '/lang');
     }
 }
 
@@ -145,7 +144,7 @@ if (!function_exists('stub_labeler')) {
             {
             }
 
-            public function label(BackedEnum $case, string $locale = 'enums'): ?string
+            public function tryLabel(BackedEnum $case, string $group = 'enums'): ?string
             {
                 return $this->label;
             }
@@ -165,7 +164,7 @@ if (!function_exists('labeler_for')) {
             {
             }
 
-            public function label(BackedEnum $case, string $locale = 'enums'): ?string
+            public function tryLabel(BackedEnum $case, string $group = 'enums'): ?string
             {
                 return $this->map[$case::class][$case->name] ?? null;
             }
@@ -180,7 +179,7 @@ if (!function_exists('throwing_labeler')) {
     function throwing_labeler(): EnumLabeler
     {
         return new class () implements EnumLabeler {
-            public function label(BackedEnum $case, string $locale = 'enums'): ?string
+            public function tryLabel(BackedEnum $case, string $group = 'enums'): ?string
             {
                 throw new RuntimeException('Missing label for ' . $case::class . '::' . $case->name);
             }
