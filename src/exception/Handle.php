@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Initearth\ThinkResponse\exception;
 
 use Initearth\ThinkResponse\enums\ExceptionJsonMode;
-use Initearth\ThinkResponse\enums\ResponseStatus;
+use Initearth\ThinkResponse\enums\ResponseIntent;
 use Initearth\ThinkResponse\Response;
 use Initearth\ThinkResponse\support\ExceptionMapper;
 use Initearth\ThinkResponse\support\RequestNegotiation;
@@ -62,21 +62,23 @@ class Handle extends BaseHandle
     {
         $context = $this->mapper->map($e, $this->debugEnabled());
 
-        return $context->code->status === ResponseStatus::ERROR
-            ? $this->response->error(
-                $context->errors,
-                $context->message,
-                $context->code->value,
-                $context->headers,
-                $context->options
-            )
-            : $this->response->fail(
+        if ($context->code->intent() === ResponseIntent::ERROR) {
+            return $this->response->error(
                 $context->errors,
                 $context->message,
                 $context->code->value,
                 $context->headers,
                 $context->options
             );
+        }
+
+        return $this->response->fail(
+            $context->errors,
+            $context->message,
+            $context->code->value,
+            $context->headers,
+            $context->options
+        );
     }
 
     protected function debugEnabled(): bool

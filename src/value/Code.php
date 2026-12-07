@@ -92,7 +92,7 @@ final readonly class Code
     ): self {
         $code = self::parse($value, $policy);
 
-        if (self::matchesIntent($code->httpStatus, $intent)) {
+        if (HttpStatusCache::intent($code->httpStatus) === $intent) {
             return $code;
         }
 
@@ -100,22 +100,27 @@ final readonly class Code
             throw new ResponseException(sprintf(
                 '%s() requires a %s response code, got %d.',
                 strtolower($intent->name),
-                self::intentRange($intent),
+                $intent->rangeLabel(),
                 self::value($value)
             ));
         }
 
-        return self::parse(match ($intent) {
-            ResponseIntent::SUCCESS  => 200,
-            ResponseIntent::REDIRECT => 302,
-            ResponseIntent::ERROR    => 400,
-            ResponseIntent::FAIL     => 500,
-        }, $policy);
+        return self::parse($intent->defaultCode(), $policy);
+    }
+
+    public function intent(): ResponseIntent
+    {
+        return HttpStatusCache::intent($this->httpStatus);
     }
 
     public function isSuccess(): bool
     {
-        return $this->status === ResponseStatus::SUCCESS;
+        return $this->intent() === ResponseIntent::SUCCESS;
+    }
+
+    public function isFailure(): bool
+    {
+        return in_array($this->intent(), [ResponseIntent::ERROR, ResponseIntent::FAIL], true);
     }
 
     /**
@@ -124,25 +129,5 @@ final readonly class Code
     private static function prefix(int $code): int
     {
         return $code >= 100000 ? intdiv($code, 1000) : $code;
-    }
-
-    private static function matchesIntent(int $httpStatus, ResponseIntent $intent): bool
-    {
-        return match ($intent) {
-            ResponseIntent::SUCCESS  => $httpStatus >= 100 && $httpStatus < 300,
-            ResponseIntent::REDIRECT => $httpStatus >= 300 && $httpStatus < 400,
-            ResponseIntent::ERROR    => $httpStatus >= 400 && $httpStatus < 500,
-            ResponseIntent::FAIL     => $httpStatus >= 500 && $httpStatus < 600,
-        };
-    }
-
-    private static function intentRange(ResponseIntent $intent): string
-    {
-        return match ($intent) {
-            ResponseIntent::SUCCESS  => '1xx/2xx',
-            ResponseIntent::REDIRECT => '3xx',
-            ResponseIntent::ERROR    => '4xx',
-            ResponseIntent::FAIL     => '5xx',
-        };
     }
 }

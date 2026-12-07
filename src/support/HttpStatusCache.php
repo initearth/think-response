@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace Initearth\ThinkResponse\support;
 
 use Initearth\ThinkEnums\enums\HttpStatusCode;
+use Initearth\ThinkResponse\enums\ResponseIntent;
 use Initearth\ThinkResponse\enums\ResponseStatus;
 
 /**
  * HTTP 状态码解析缓存。
  *
- * 业务码前缀 -> HTTP 状态码、HTTP 状态码 -> 响应状态都是纯函数关系，
+ * 业务码前缀 -> HTTP 状态码、HTTP 状态码 -> 响应意图都是纯函数关系，
  * 解析一次后缓存，避免每次解析业务码都回访上游枚举索引。
  *
  * 只缓存上游已知的 HTTP 状态码，缓存条目数因此有界，不会被异常输入撑大。
@@ -25,11 +26,11 @@ final class HttpStatusCache
     private static array $httpStatus = [];
 
     /**
-     * HTTP 状态码 -> 响应状态。
+     * HTTP 状态码 -> 响应意图。
      *
-     * @var array<int, ResponseStatus>
+     * @var array<int, ResponseIntent>
      */
-    private static array $responseStatus = [];
+    private static array $intent = [];
 
     /**
      * 业务码前缀对应的 HTTP 状态码；前缀不是已知 HTTP 状态码时返回 null。
@@ -48,26 +49,29 @@ final class HttpStatusCache
     }
 
     /**
+     * HTTP 状态码对应的响应意图。
+     */
+    public static function intent(int $httpStatus): ResponseIntent
+    {
+        if (isset(self::$intent[$httpStatus])) {
+            return self::$intent[$httpStatus];
+        }
+
+        $intent = ResponseIntent::fromHttpStatus($httpStatus);
+
+        if ($httpStatus >= 100 && $httpStatus <= 599) {
+            self::$intent[$httpStatus] = $intent;
+        }
+
+        return $intent;
+    }
+
+    /**
      * HTTP 状态码对应的响应状态。
      */
     public static function responseStatus(int $httpStatus): ResponseStatus
     {
-        if (isset(self::$responseStatus[$httpStatus])) {
-            return self::$responseStatus[$httpStatus];
-        }
-
-        $status = match (true) {
-            $httpStatus >= HttpStatusCode::BAD_REQUEST->value
-                && $httpStatus < HttpStatusCode::INTERNAL_SERVER_ERROR->value => ResponseStatus::ERROR,
-            $httpStatus >= HttpStatusCode::INTERNAL_SERVER_ERROR->value => ResponseStatus::FAIL,
-            default => ResponseStatus::SUCCESS,
-        };
-
-        if ($httpStatus >= 100 && $httpStatus <= 599) {
-            self::$responseStatus[$httpStatus] = $status;
-        }
-
-        return $status;
+        return self::intent($httpStatus)->responseStatus();
     }
 
     /**
@@ -79,6 +83,6 @@ final class HttpStatusCache
     public static function flush(): void
     {
         self::$httpStatus = [];
-        self::$responseStatus = [];
+        self::$intent = [];
     }
 }

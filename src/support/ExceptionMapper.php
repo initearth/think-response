@@ -8,7 +8,7 @@ use BackedEnum;
 use Initearth\ThinkEnums\enums\HttpStatusCode;
 use Initearth\ThinkResponse\contract\ResponsiveException;
 use Initearth\ThinkResponse\enums\CodePolicy;
-use Initearth\ThinkResponse\enums\ResponseStatus;
+use Initearth\ThinkResponse\enums\ResponseIntent;
 use Initearth\ThinkResponse\exception\ResponseException;
 use Initearth\ThinkResponse\value\Code;
 use Initearth\ThinkResponse\value\ExceptionContext;
@@ -198,15 +198,17 @@ final class ExceptionMapper
 
     private function isFailureCode(int|BackedEnum $code): bool
     {
-        return Code::isValid(Code::value($code))
-            && Code::status($code) !== ResponseStatus::SUCCESS;
+        $value = Code::value($code);
+
+        return Code::isValid($value) && Code::parse($value, $this->codePolicy)->isFailure();
     }
 
     private function resolveCode(int|BackedEnum $code): Code
     {
         $resolved = Code::parse($code, $this->codePolicy);
+        $intent   = $resolved->intent();
 
-        if (!$resolved->isSuccess()) {
+        if (!in_array($intent, [ResponseIntent::SUCCESS, ResponseIntent::REDIRECT], true)) {
             return $resolved;
         }
 

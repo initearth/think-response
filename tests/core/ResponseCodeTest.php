@@ -111,23 +111,11 @@ final class ResponseCodeTest extends TestCase
 
     private function intentFor(ResponseCode $case): ResponseIntent
     {
-        $httpStatus = Code::httpStatus($case->value);
-
-        return match (true) {
-            $httpStatus >= 400 && $httpStatus < 500 => ResponseIntent::ERROR,
-            $httpStatus >= 500 => ResponseIntent::FAIL,
-            default => ResponseIntent::SUCCESS,
-        };
+        return ResponseIntent::fromHttpStatus(Code::httpStatus($case->value));
     }
 
     private function expectedStatus(ResponseCode $case): ResponseStatus
     {
-        $httpStatus = Code::httpStatus($case->value);
-
-        return match (true) {
-            $httpStatus >= 400 && $httpStatus < 500 => ResponseStatus::ERROR,
-            $httpStatus >= 500 => ResponseStatus::FAIL,
-            default => ResponseStatus::SUCCESS,
-        };
+        return $this->intentFor($case)->responseStatus();
     }
 }

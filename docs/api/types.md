@@ -96,7 +96,16 @@ public static function fromStrict(bool $strict): self;
 
 ### ResponseIntent
 
-纯枚举，无公开方法。成员含义见上表。
+`ResponseIntent` 是状态码分类的唯一入口，成员含义见上表。
+
+```php
+public static function fromHttpStatus(int $httpStatus): self;
+public function defaultCode(): int;
+public function rangeLabel(): string;
+public function responseStatus(): ResponseStatus;
+```
+
+`fromHttpStatus()` 按 HTTP 状态码判定意图；`defaultCode()` 给出意图默认业务码；`rangeLabel()` 给出错误提示中的区间标签；`responseStatus()` 把四态意图映射为响应负载使用的三态状态（重定向属于成功状态）。
 
 ### ResponseStatus
 
@@ -154,12 +163,14 @@ public static function httpStatus(BackedEnum|int $code): int;
 public static function status(BackedEnum|int $code): ResponseStatus;
 public static function parse(BackedEnum|int $value, CodePolicy $policy = CodePolicy::STRICT): self;
 public static function forIntent(BackedEnum|int $value, ResponseIntent $intent, CodePolicy $policy = CodePolicy::STRICT): self;
+public function intent(): ResponseIntent;
 public function isSuccess(): bool;
+public function isFailure(): bool;
 ```
 
-`value()` 读取 int-backed 枚举的 backing 值，string-backed 枚举会抛 `ResponseException`。`parse()` 校验业务码并推导 HTTP 状态与响应状态；`forIntent()` 额外校验业务码与响应意图是否匹配。
+`value()` 读取 int-backed 枚举的 backing 值，string-backed 枚举会抛 `ResponseException`。`parse()` 校验业务码并推导 HTTP 状态与响应状态；`forIntent()` 额外校验业务码与响应意图是否匹配。`intent()` 返回 `ResponseIntent` 的分类结果，`isSuccess()` 与 `isFailure()` 均基于该结果。
 
-业务码前缀 → HTTP 状态码、HTTP 状态码 → 响应状态的映射是纯函数关系，进程内只解析一次并缓存（见 `DefaultConfig` 同类做法）；非法前缀不写入缓存，缓存条目数因此有界，不会被异常输入撑大。
+业务码前缀 → HTTP 状态码、HTTP 状态码 → 响应意图的映射是纯函数关系，进程内只解析一次并缓存（见 `DefaultConfig` 同类做法）；非法前缀不写入缓存，缓存条目数因此有界，不会被异常输入撑大。
 
 ### ResponseConfig
 

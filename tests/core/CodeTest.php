@@ -128,19 +128,19 @@ final class CodeTest extends TestCase
     {
         Code::parse(413001);
 
-        self::assertSame(ResponseStatus::ERROR, $this->responseStatusCache()[413] ?? null);
+        self::assertSame(ResponseIntent::ERROR, $this->intentCache()[413] ?? null);
     }
 
     public function testResponseStatusCacheDoesNotGrowOnRepeatedParsing(): void
     {
         Code::parse(413001);
 
-        $before = count($this->responseStatusCache());
+        $before = count($this->intentCache());
 
         Code::parse(413001);
         Code::parse(413001);
 
-        self::assertSame($before, count($this->responseStatusCache()));
+        self::assertSame($before, count($this->intentCache()));
     }
 
     public function testInvalidHttpStatusPrefixIsNotCached(): void
@@ -153,10 +153,10 @@ final class CodeTest extends TestCase
 
     public function testOutOfRangeHttpStatusIsNotCached(): void
     {
-        $before = count($this->responseStatusCache());
+        $before = count($this->intentCache());
 
         self::assertSame(ResponseStatus::SUCCESS, HttpStatusCache::responseStatus(99));
-        self::assertSame($before, count($this->responseStatusCache()));
+        self::assertSame($before, count($this->intentCache()));
     }
 
     public function testParseIsStableAcrossRepeatedCalls(): void
@@ -198,16 +198,16 @@ final class CodeTest extends TestCase
     }
 
     /**
-     * @return array<int, ResponseStatus>
+     * @return array<int, ResponseIntent>
      */
-    private function responseStatusCache(): array
+    private function intentCache(): array
     {
-        $property = new ReflectionProperty(HttpStatusCache::class, 'responseStatus');
+        $property = new ReflectionProperty(HttpStatusCache::class, 'intent');
         $value    = $property->getValue();
 
         self::assertIsArray($value);
 
-        /** @var array<int, ResponseStatus> $value */
+        /** @var array<int, ResponseIntent> $value */
         return $value;
     }
 }
