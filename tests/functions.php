@@ -119,6 +119,10 @@ if (!function_exists('create_test_app')) {
 
             public function get(?string $name = null, mixed $default = null): mixed
             {
+                if ($name === null) {
+                    return ['think_response' => $this->thinkResponse];
+                }
+
                 return $name === 'think_response' ? $this->thinkResponse : $default;
             }
         };

@@ -15,6 +15,7 @@ use Initearth\ThinkResponse\exception\ResponseException;
 use Initearth\ThinkResponse\support\EnumLabelerAdapter;
 use Initearth\ThinkResponse\support\Formatter;
 use Initearth\ThinkResponse\support\formatting\ResponseFactory;
+use Initearth\ThinkResponse\support\NullEnumLabeler;
 use Initearth\ThinkResponse\value\ResponseConfig;
 use think\App;
 use think\exception\Handle as ThinkHandle;
@@ -31,17 +32,24 @@ final class Service extends BaseService
         // 工厂注册为单例：模板视图实例在进程内复用，避免每次渲染重建模板引擎。
         $this->app->instance(ResponseFactory::class, new ResponseFactory($this->app, $config));
 
-        $this->app->bind(EnumLabeler::class, static function (App $app): EnumLabeler {
-            $i18n = $app->make(EnumI18n::class);
-            if (!$i18n instanceof EnumI18n) {
-                throw new ResponseException(EnumI18n::class . ' binding is missing or invalid.');
+        $this->app->bind(EnumLabeler::class, function (App $app): EnumLabeler {
+            try {
+                $i18n = $app->make(EnumI18n::class);
+                if ($i18n instanceof EnumI18n) {
+                    return new EnumLabelerAdapter($i18n);
+                }
+            } catch (Throwable $e) {
+                $this->warn('[think-response] 枚举文案服务不可用，已降级为内置兜底文案：' . $e->getMessage());
+
+                return new NullEnumLabeler();
             }
 
-            return new EnumLabelerAdapter($i18n);
+            $this->warn('[think-response] ' . EnumI18n::class . ' 绑定缺失或无效，已降级为内置兜底文案。');
+
+            return new NullEnumLabeler();
         });
         $this->app->bind(FormatterContract::class, Formatter::class);
         $this->app->bind(ArrayFormatterContract::class, Formatter::class);
-        $this->app->bind(Response::class, Response::class);
 
         $this->registerExceptionHandler($config);
     }
@@ -101,16 +109,26 @@ final class Service extends BaseService
      */
     private function configArray(string $key): array
     {
-        $config = $this->app->config->get($key, []);
+        // 顶层键需从完整配置读取：Config::get() 对单段键走 pull(): array，
+        // 配置值为字符串等非数组类型时会抛 TypeError。
+        $all    = $this->app->config->get();
+        $config = is_array($all) ? ($all[$key] ?? []) : [];
+
         if (!is_array($config)) {
-            return [];
+            throw new ResponseException(sprintf('Config [%s] must be an array.', $key));
         }
 
         $result = [];
         foreach ($config as $name => $value) {
-            if (is_string($name)) {
-                $result[$name] = $value;
+            if (!is_string($name)) {
+                throw new ResponseException(sprintf(
+                    'Config [%s] must only contain string keys, got %s key.',
+                    $key,
+                    get_debug_type($name)
+                ));
             }
+
+            $result[$name] = $value;
         }
 
         return $result;

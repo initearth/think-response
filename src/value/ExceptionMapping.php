@@ -41,7 +41,21 @@ final readonly class ExceptionMapping
         }
 
         $code = $config['code'] ?? 500;
-        if (!$code instanceof BackedEnum && !is_int($code)) {
+        if ($code instanceof BackedEnum) {
+            // 业务码必须是 int-backed 枚举：前三位要决定 HTTP 状态码，
+            // string-backed 枚举在解析阶段才暴露问题，改为配置期就报错。
+            if (!is_int($code->value)) {
+                if ($codePolicy === CodePolicy::STRICT) {
+                    throw new ResponseException(sprintf(
+                        'response.exception.map code enum %s::%s must have an integer-backed value.',
+                        $code::class,
+                        $code->name
+                    ));
+                }
+
+                $code = 500;
+            }
+        } elseif (!is_int($code)) {
             if ($codePolicy === CodePolicy::STRICT) {
                 throw new ResponseException('response.exception.map code must be a backed enum or an integer.');
             }

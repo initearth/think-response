@@ -22,7 +22,7 @@ public function boot(): void;
 | --- | --- |
 | `ResponseConfig` | 由配置解析出的只读实例 |
 | `ResponseFactory` | 由配置解析出的只读实例（单例，模板视图实例在进程内复用） |
-| `EnumLabeler` | `EnumLabelerAdapter`（包装 think-enums 的 `EnumI18n`） |
+| `EnumLabeler` | `EnumLabelerAdapter`（包装 think-enums 的 `EnumI18n`）；`EnumI18n` 不可用时降级为 `NullEnumLabeler` |
 | `Formatter` | `Initearth\ThinkResponse\support\Formatter` |
 | `ArrayFormatter` | 同上 |
 | `Response` | `Initearth\ThinkResponse\Response` |
@@ -45,13 +45,21 @@ protected function registerExceptionHandler(ResponseConfig $config): void;
 
 框架自身从不绑定 `think\exception\Handle`，因此判定为「宿主已绑定」即表示宿主在 `app/provider.php` 中自定义过异常处理器。告警通过 `think\facade\Log::warning()` 记录，日志不可用时静默跳过，不影响应用启动。
 
+「宿主已绑定」的判定发生在 `register()` 执行那一刻：把绑定写在 `app/provider.php`（框架构造应用时即生效）或 `AppInit` 事件中都能被识别；写在更晚的时机，则 think-response 会先按 `auto` 接管，宿主随后的绑定再把处理器换回宿主实现。
+
+## 枚举文案降级
+
+`EnumLabeler` 的绑定在容器解析时才创建 `EnumI18n` 适配器。`EnumI18n` 未绑定、绑定无效或解析抛错时，服务记录告警并降级为 `NullEnumLabeler`（恒返回 `null`），响应链路继续走内置 HTTP 状态码描述与 `default_message` 兜底，不会因为缺少枚举文案服务而整体失败。
+
 ## 配置读取
 
 ```php
 private function configArray(string $key): array;
 ```
 
-从 `think\Config` 读取 `think_response` 键，只保留字符串键，然后交由 `ResponseConfig::fromArray()` 校验并合并默认值。
+从 `think\Config` 读取 `think_response` 键，然后交由 `ResponseConfig::fromArray()` 校验并合并默认值。
+
+顶层键从完整配置读取：`think\Config::get()` 对单段键走 `pull(): array`，配置值为字符串等非数组类型时会抛 `TypeError`。读取后只接受字符串键——出现数字键等非法键时抛出 `ResponseException`，不再静默丢弃。
 
 ## 命令
 

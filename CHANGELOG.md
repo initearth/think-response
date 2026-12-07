@@ -12,12 +12,21 @@
 - `tools/release-changelog.php`：发版提版工具，把 `Unreleased` 段落提升为正式版本段、补齐版本链接并自动同步文档站。
 - `tools/validate-version.php`：版本号格式校验入口，供发版工具复用。
 - CI 门禁：PR 必须补充 `CHANGELOG.md` 的 `Unreleased` 条目（或打 `skip-changelog` 标签），并新增 `changelog:check` 校验步骤。
+- 新增 `Initearth\ThinkResponse\support\NullEnumLabeler`：枚举文案服务不可用时的降级适配器，恒返回 `null`，让响应链路回落到内置 HTTP 状态码描述与 `default_message` 兜底。
+
+### Changed
+
+- 配置校验更严格：`think_response` 顶层出现数字键等非字符串键时抛出 `ResponseException`，此前会被静默丢弃。
+- 移除 `Service::register()` 中无效的 `bind(Response::class, Response::class)`：容器在 abstract 与 concrete 相同时本就跳过绑定，该调用不产生任何效果。
 
 ### Fixed
 
 - `v7.1.0` 段落中的业务码计数由 20 更正为 19：`ResponseCode` 实际为 19 个 6 位码（2xx 成功 3 个、4xx 客户端错误 12 个、5xx 服务端错误 4 个）。
 - `v7.0.0` 的性能条目改写为「单遍收集枚举 case 并复用」：原文描述的缓存从未实现，当期实现是把每轮两遍枚举扫描收敛为单遍收集复用。
 - 文档站「契约与类型」页的值对象表述补充 `DefaultConfig` 例外：它含进程内静态缓存，并非 `final readonly`。
+- `exception.map` 的 `code` 改为在配置期校验枚举 backing 类型：string-backed 枚举在 `strict` 下抛出 `ResponseException`（指明出问题的枚举类与 case），在 `coerce` 下回落为 500，不再拖到响应渲染阶段才暴露。
+- `EnumI18n` 不可用时不再让整条响应失败：`Service` 记录告警并降级为 `NullEnumLabeler`，响应链路继续走内置兜底文案。
+- `Service` 读取 `think_response` 配置改为从完整配置中取值：避开 `think\Config::get()` 单段键走 `pull(): array` 在配置值非数组时抛出的 `TypeError`，改为抛出可读的 `ResponseException`。
 
 ## [7.1.0] - 2026-12-07
 
