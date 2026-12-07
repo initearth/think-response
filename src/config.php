@@ -35,6 +35,7 @@ return [
     | 3. 此处配置的消息
     | 4. 枚举实现的 DescribedEnum::responseDescription()
     | 5. 内置 HTTP 状态码描述或 default_message 兜底
+    | 本节点为唯一来源，配置中给出 messages 时完整替换默认规则。
     */
     'messages' => [
         200 => '操作成功',
@@ -46,6 +47,7 @@ return [
     | 默认消息
     |--------------------------------------------------------------------------
     | 业务码和 HTTP 状态码都找不到对应消息时使用
+    | 本节点为唯一来源，配置中给出 default_message 时完整替换默认规则。
     */
     'default_message' => [
         'success' => '操作成功',

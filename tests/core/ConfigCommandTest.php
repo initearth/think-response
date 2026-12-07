@@ -21,17 +21,36 @@ final class ConfigCommandTest extends TestCase
 
         $content = $this->render($config);
 
-        self::assertStringContainsString('code_policy   : strict', $content);
-        self::assertStringContainsString('exception     : enabled', $content);
-        self::assertStringContainsString('exception_handler: replace', $content);
+        self::assertStringContainsString('code_policy       : strict', $content);
+        self::assertStringContainsString('exception         : enabled', $content);
+        self::assertStringContainsString('exception_handler : replace', $content);
     }
 
     public function testCommandShowsDisabledExceptionByDefault(): void
     {
         $content = $this->render(ResponseConfig::fromArray());
 
-        self::assertStringContainsString('exception     : disabled', $content);
-        self::assertStringContainsString('exception_handler: auto', $content);
+        self::assertStringContainsString('exception         : disabled', $content);
+        self::assertStringContainsString('exception_handler : auto', $content);
+    }
+
+    public function testCommandAlignsColonColumnAcrossAllRows(): void
+    {
+        $content = $this->render(ResponseConfig::fromArray());
+
+        $positions = [];
+        foreach (explode("\n", trim($content)) as $line) {
+            $line = rtrim($line, "\r");
+            if ($line === '') {
+                continue;
+            }
+
+            self::assertMatchesRegularExpression('/^[a-z_]+ +: /', $line);
+            $positions[] = strpos($line, ': ');
+        }
+
+        self::assertNotEmpty($positions);
+        self::assertCount(1, array_unique($positions));
     }
 
     private function render(ResponseConfig $config): string

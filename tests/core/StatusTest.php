@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace tests\core;
 
 use Initearth\ThinkEnums\enums\HttpStatusCode;
+use Initearth\ThinkResponse\support\NullEnumLabeler;
 use Initearth\ThinkResponse\support\Status;
 use tests\TestCase;
 
@@ -64,18 +65,17 @@ final class StatusTest extends TestCase
 
     public function testBuiltInMessagesMatchUpstreamHttpStatusCodeDefaults(): void
     {
-        $expected = [];
         foreach (HttpStatusCode::defaultMessages() as $name => $text) {
-            $expected[HttpStatusCode::fromName($name)->value] = $text;
-        }
+            $code = HttpStatusCode::fromName($name)->value;
 
-        self::assertSame($expected, Status::MESSAGES);
+            self::assertSame($text, Status::message($code, new NullEnumLabeler()), $name);
+        }
     }
 
     public function testUpstreamHttpStatusCodeMessagesAreCovered(): void
     {
         self::assertNotSame([], HttpStatusCode::defaultMessages());
-        self::assertArrayHasKey(200, Status::MESSAGES);
-        self::assertArrayHasKey(504, Status::MESSAGES);
+        self::assertSame('操作成功', Status::message(200, new NullEnumLabeler()));
+        self::assertSame('网关超时', Status::message(504, new NullEnumLabeler()));
     }
 }

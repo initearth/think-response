@@ -57,7 +57,7 @@ protected function registerExceptionHandler(ResponseConfig $config): void;
 private function configArray(string $key): array;
 ```
 
-从 `think\Config` 读取 `think_response` 键，然后交由 `ResponseConfig::fromArray()` 校验并合并默认值。
+从 `think\Config` 读取 `think_response` 键，然后交由 `ResponseConfig::fromArray()` 校验并按整块替换语义合并默认值。
 
 顶层键从完整配置读取：`think\Config::get()` 对单段键走 `pull(): array`，配置值为字符串等非数组类型时会抛 `TypeError`。读取后只接受字符串键——出现数字键等非法键时抛出 `ResponseException`，不再静默丢弃。
 

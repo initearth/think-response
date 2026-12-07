@@ -163,7 +163,7 @@ public function isSuccess(): bool;
 public static function fromArray(array $config = []): self;
 ```
 
-校验并合并默认配置。未知配置键、类型不符的字段与非法业务码枚举都在此处抛 `ResponseException`。
+校验默认配置并按整块替换语义合并：宿主给出的 `messages`、`default_message` 与 `exception` 节点整体覆盖包内默认值，其余顶层键按键覆盖。未知配置键、类型不符的字段与非法业务码枚举都在此处抛 `ResponseException`。
 
 ### DefaultConfig
 

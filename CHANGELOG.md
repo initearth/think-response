@@ -28,6 +28,13 @@
 - PHPStan 分析范围新增 `examples/` 目录：示例代码同样受 level 9 与 strict-rules 约束。
 - API 文档守卫把 `self` / `static` / `parent` 返回类型归一为声明类短名：PHP 8.5 起 `ReflectionMethod::getReturnType()` 会把 `self` 解析为真实类名，归一后门禁结果不随 PHP 版本漂移；`tools/check-public-api.php` 读取 `$argv` 改为空数组兜底，适配 PHP 8.5 不再保证该变量存在。
 - `examples/controller/UserController.php` 的三个意图方法补齐返回类型；`examples/exception/BusinessException.php` 的 `responseMessage()` 收窄为 `string`。
+- **破坏性**：`messages` 与 `default_message` 的配置合并语义由按键深合并改为整块替换，与 `exception.map` 的既有规则一致：宿主一旦给出这两个配置块，包内默认项不再按键合并。升级提示：此前只声明了部分业务码消息（例如仅写 `200`）的宿主，需把其余默认项一并写回配置，否则未声明的业务码会回落到内置 HTTP 状态码描述（如 500 → 「服务器内部错误」）。
+- 内置 HTTP 状态码中文文案不再由本包维护副本：`Status::message()` 在枚举文案未命中时改为直接取自上游 `HttpStatusCode::MESSAGES`，两包文案不再各自维护、不会漂移。
+- `php think response:config` 的输出改为按最长键动态对齐，所有行的冒号落在同一列，便于逐行比对。
+
+### Removed
+
+- 移除 `Initearth\ThinkResponse\support\Status::MESSAGES` 常量（25 条 HTTP 状态码中文文案副本）：内置文案改由上游 `HttpStatusCode::MESSAGES` 提供。该类不在公开 API 清单内。
 
 ### Fixed
 

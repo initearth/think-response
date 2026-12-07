@@ -291,6 +291,57 @@ final class ResponseConfigTest extends TestCase
 
         self::assertSame([], $config->exception->map);
     }
+
+    public function testMessagesBlockReplacesTheBundledDefaultsAsAWhole(): void
+    {
+        $config = ResponseConfig::fromArray([
+            'messages' => [200 => '自定义成功'],
+        ]);
+
+        self::assertSame([200 => '自定义成功'], $config->messages);
+        self::assertArrayNotHasKey(500, $config->messages);
+    }
+
+    public function testDefaultMessageBlockReplacesTheBundledDefaultsAsAWhole(): void
+    {
+        $config = ResponseConfig::fromArray([
+            'default_message' => ['error' => '出错了'],
+        ]);
+
+        self::assertSame(['error' => '出错了'], $config->defaultMessages);
+        self::assertArrayNotHasKey('success', $config->defaultMessages);
+        self::assertArrayNotHasKey('fail', $config->defaultMessages);
+    }
+
+    public function testBundledMessageDefaultsAreUsedWhenNoBlockIsConfigured(): void
+    {
+        $config = ResponseConfig::fromArray();
+
+        self::assertSame([200 => '操作成功', 500 => '操作失败'], $config->messages);
+        self::assertSame([
+            'success' => '操作成功',
+            'error'   => '请求处理失败',
+            'fail'    => '操作失败',
+        ], $config->defaultMessages);
+    }
+
+    public function testMessageBlocksAndExceptionNodeShareTheSameReplaceSemantics(): void
+    {
+        $config = ResponseConfig::fromArray([
+            'messages'       => [200 => '自定义成功'],
+            'default_message' => ['error' => '出错了'],
+            'exception'      => [
+                'map' => [
+                    ValidateException::class => ['code' => 422001],
+                ],
+            ],
+        ]);
+
+        self::assertSame([200 => '自定义成功'], $config->messages);
+        self::assertSame(['error' => '出错了'], $config->defaultMessages);
+        self::assertCount(1, $config->exception->map);
+        self::assertArrayNotHasKey(\think\db\exception\ModelNotFoundException::class, $config->exception->map);
+    }
 }
 
 enum StringBackedErrorCode: string
