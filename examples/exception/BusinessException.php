@@ -23,7 +23,7 @@ final class BusinessException extends \RuntimeException implements ResponsiveExc
         return $this->businessCode;
     }
 
-    public function responseMessage(): ?string
+    public function responseMessage(): string
     {
         return $this->getMessage();
     }

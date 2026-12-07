@@ -66,7 +66,17 @@ interface ResponsiveException
 | `ResponseStatus` | `SUCCESS` / `ERROR` / `FAIL` | 响应状态 |
 | [`ResponseCode`](#responsecode) | 19 个基础业务码 | 开箱即用的 6 位业务码 |
 
-`CodePolicy::fromStrict(bool $strict)` 可将布尔值转换为策略枚举。
+### CodePolicy
+
+```php
+public static function fromStrict(bool $strict): self;
+```
+
+`fromStrict(bool $strict)` 可将布尔值转换为策略枚举：`true` 对应 `STRICT`，`false` 对应 `COERCE`。
+
+### EnumOutput
+
+纯枚举，无公开方法。成员含义见上表。
 
 ### ExceptionHandlerPolicy
 
@@ -78,6 +88,22 @@ interface ResponsiveException
 | `REPLACE` | `replace` | 始终接管，覆盖宿主已有绑定并记录告警 |
 | `SKIP` | `skip` | 完全不接管，保留宿主原有处理器 |
 
+### ExceptionJsonMode
+
+纯枚举，无公开方法。成员含义见上表。
+
+### ResponseIntent
+
+纯枚举，无公开方法。成员含义见上表。
+
+### ResponseStatus
+
+```php
+public static function defaultMessages(string $group = EnhancedEnum::DEFAULT_GROUP): array;
+```
+
+`defaultMessages()` 返回内置中文文案（按 case name 索引），作为 `default_message` 配置缺省时的兜底文案；语言包按 case 名覆盖，优先级更高。`MESSAGES` 常量公开同一份文案。
+
 ### ResponseCode
 
 `Initearth\ThinkResponse\enums\ResponseCode` 是开箱即用的基础业务码，6 位码前三位为 HTTP 状态码，后三位为业务编号：
@@ -88,6 +114,10 @@ interface ResponsiveException
 | 4xx 客户端错误 | `BAD_REQUEST`(400000) / `PARAM_ERROR`(400001) / `UNAUTHORIZED`(401000) / `TOKEN_INVALID`(401001) / `TOKEN_EXPIRED`(401002) / `FORBIDDEN`(403000) / `NOT_FOUND`(404000) / `METHOD_NOT_ALLOWED`(405000) / `CONFLICT`(409000) / `UNSUPPORTED_MEDIA_TYPE`(415000) / `VALIDATION_FAILED`(422000) / `TOO_MANY_REQUESTS`(429000) |
 | 5xx 服务端错误 | `SERVER_ERROR`(500000) / `BAD_GATEWAY`(502000) / `SERVICE_UNAVAILABLE`(503000) / `GATEWAY_TIMEOUT`(504000) |
 
+```php
+public static function defaultMessages(string $group = EnhancedEnum::DEFAULT_GROUP): array;
+```
+
 内置中文文案通过 `defaultMessages()` 提供。把本枚举登记到配置的 `enum` 列表后，`message` 留空即可得到对应提示语；未登记时提示语回落到 `default_message`。
 
 ```php
@@ -97,8 +127,6 @@ $this->response->success($data, '', ResponseCode::SUCCESS);
 $this->response->error($errors, '', ResponseCode::TOKEN_EXPIRED);
 $this->response->fail(null, '', ResponseCode::SERVER_ERROR);
 ```
-
-`ResponseStatus` 同时提供 `MESSAGES` 常量与 `defaultMessages()`，作为 `default_message` 配置缺省时的兜底文案。
 
 ## 值对象
 
@@ -114,3 +142,67 @@ $this->response->fail(null, '', ResponseCode::SERVER_ERROR);
 | `ExceptionContext` | 异常解析结果 |
 
 这些类型不依赖 ThinkPHP 容器，可在单元测试中独立构造。
+
+### Code
+
+```php
+public static function value(BackedEnum|int $code): int;
+public static function isValid(int $code): bool;
+public static function httpStatus(BackedEnum|int $code): int;
+public static function status(BackedEnum|int $code): ResponseStatus;
+public static function parse(BackedEnum|int $value, CodePolicy $policy = CodePolicy::STRICT): self;
+public static function forIntent(BackedEnum|int $value, ResponseIntent $intent, CodePolicy $policy = CodePolicy::STRICT): self;
+public function isSuccess(): bool;
+```
+
+`value()` 读取 int-backed 枚举的 backing 值，string-backed 枚举会抛 `ResponseException`。`parse()` 校验业务码并推导 HTTP 状态与响应状态；`forIntent()` 额外校验业务码与响应意图是否匹配。
+
+### ResponseConfig
+
+```php
+public static function fromArray(array $config = []): self;
+```
+
+校验并合并默认配置。未知配置键、类型不符的字段与非法业务码枚举都在此处抛 `ResponseException`。
+
+### DefaultConfig
+
+```php
+public static function all(): array;
+```
+
+包内默认配置来源，进程内只解析一次并缓存；返回的是只读快照，调用方修改返回值不会影响缓存内容。
+
+### ExceptionConfig
+
+```php
+public static function fromArray(array $config, CodePolicy $codePolicy, array $defaults = []): self;
+```
+
+解析异常响应配置并预编译异常映射。`$codePolicy` 决定非法业务码是抛异常还是回落为 500。
+
+### ExceptionMapping
+
+```php
+public static function fromArray(array $config, CodePolicy $codePolicy): self;
+```
+
+解析单条异常映射规则。`code` 必须是整数或 int-backed 枚举，string-backed 枚举在配置期即被拦下。
+
+### ExceptionContext
+
+```php
+public function __construct(
+    Code $code,
+    string $message,
+    array|object|bool|int|float|string|null $errors,
+    array $headers,
+    array $options
+);
+```
+
+异常解析结果，供异常处理器渲染响应。
+
+::: tip 签名书写约定
+本页签名按类型短名书写：`Formatter` 指 `Initearth\ThinkResponse\contract\Formatter`，`ResponseFactory` 指 `Initearth\ThinkResponse\support\formatting\ResponseFactory`，`EnhancedEnum` 指上游 `Initearth\ThinkEnums\contract\EnhancedEnum`。
+:::

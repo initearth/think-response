@@ -68,6 +68,12 @@ jobs:
       - name: Install dependencies
         run: composer install --prefer-dist --no-interaction --no-progress
 
+      - name: Public API check
+        run: composer public-api:check
+
+      - name: API docs check
+        run: composer api:check
+
       - name: PHP-CS-Fixer
         run: composer cs-check
 

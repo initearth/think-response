@@ -8,8 +8,10 @@ parameters:
         - src
         - tests
         - tools
+        - examples
     scanFiles:
         - tests/functions.php
+        - vendor/topthink/framework/src/helper.php
     universalObjectCratesClasses:
         - think\App
         - think\Container
