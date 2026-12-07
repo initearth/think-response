@@ -74,7 +74,7 @@
       "@cs-check"
     ],
     "test": "phpunit",
-    "analyse": "phpstan analyse",
+    "analyse": "phpstan analyse --no-progress --memory-limit=512M",
     "cs-check": "php-cs-fixer fix --dry-run --diff",
     "cs-fix": "php-cs-fixer fix",
     "changelog:sync": "php tools/sync-changelog.php",
@@ -82,6 +82,9 @@
     "changelog:release": "php tools/release-changelog.php",
     "public-api:sync": "php tools/check-public-api.php --sync",
     "public-api:check": "php tools/check-public-api.php",
-    "api:check": "php tools/check-api-docs.php"
+    "api:check": "php tools/check-api-docs.php",
+    "coverage:check": "php tools/check-coverage.php build/coverage.xml --statements=70 --methods=60 --conditionals=40",
+    "coverage:calibrate": "php tools/calibrate-coverage.php build/coverage.xml 2",
+    "security:audit": "@composer audit"
   }
 }

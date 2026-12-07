@@ -1,0 +1,75 @@
+name-template: 'v$RESOLVED_VERSION'
+tag-template: 'v$RESOLVED_VERSION'
+exclude-labels:
+  - skip-changelog
+categories:
+  - title: 'Features'
+    labels:
+      - feat
+      - feature
+      - enhancement
+  - title: 'Bug Fixes'
+    labels:
+      - fix
+      - bugfix
+      - bug
+  - title: 'Documentation'
+    labels:
+      - docs
+  - title: 'Maintenance'
+    labels:
+      - chore
+      - ci
+      - deps
+  - title: 'Performance'
+    labels:
+      - perf
+  - title: 'Refactoring'
+    labels:
+      - refactor
+change-template: '- $TITLE @$AUTHOR (#$NUMBER)'
+change-title-escapes: '\<*_&'
+autolabeler:
+  - label: feat
+    title: '/^feat(\(.+\))?:/'
+  - label: fix
+    title: '/^fix(\(.+\))?:/'
+  - label: docs
+    title: '/^docs(\(.+\))?:/'
+  - label: perf
+    title: '/^perf(\(.+\))?:/'
+  - label: refactor
+    title: '/^refactor(\(.+\))?:/'
+  - label: ci
+    title: '/^ci(\(.+\))?:/'
+  - label: deps
+    title: '/^deps(\(.+\))?:/'
+  - label: chore
+    title: '/^chore(\(.+\))?:/'
+version-resolver:
+  major:
+    labels:
+      - major
+  minor:
+    labels:
+      - feat
+      - feature
+      - enhancement
+      - minor
+  patch:
+    labels:
+      - fix
+      - bugfix
+      - bug
+      - docs
+      - chore
+      - ci
+      - deps
+      - perf
+      - refactor
+      - patch
+  default: patch
+template: |
+  ## Changes
+
+  $CHANGES
