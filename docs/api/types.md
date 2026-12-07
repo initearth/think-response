@@ -157,6 +157,8 @@ public function isSuccess(): bool;
 
 `value()` 读取 int-backed 枚举的 backing 值，string-backed 枚举会抛 `ResponseException`。`parse()` 校验业务码并推导 HTTP 状态与响应状态；`forIntent()` 额外校验业务码与响应意图是否匹配。
 
+业务码前缀 → HTTP 状态码、HTTP 状态码 → 响应状态的映射是纯函数关系，进程内只解析一次并缓存（见 `DefaultConfig` 同类做法）；非法前缀不写入缓存，缓存条目数因此有界，不会被异常输入撑大。
+
 ### ResponseConfig
 
 ```php

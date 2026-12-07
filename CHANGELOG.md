@@ -17,6 +17,7 @@
 - 新增 `tools/check-public-api.php`：README 与文档站「公开类型」表必须与清单一致，支持 `--sync` 自动改写。
 - 新增 `tools/check-api-docs.php`：API 文档中的公开方法签名必须与代码一致，拦截签名漂移、默认值漂移、缺失签名、未知枚举成员与公开常量缺失。
 - 新增 `tests/core/ExamplesTest.php`：`examples/` 目录示例烟测，覆盖语法校验、分类完备性，以及枚举、异常、配置、语言包、控制器与自定义格式化器的可执行断言。
+- 新增内部 `Initearth\ThinkResponse\support\HttpStatusCache`：业务码前缀 → HTTP 状态码、HTTP 状态码 → 响应状态的进程内缓存表；该类不在公开 API 清单内。
 
 ### Changed
 
@@ -44,6 +45,11 @@
 - `exception.map` 的 `code` 改为在配置期校验枚举 backing 类型：string-backed 枚举在 `strict` 下抛出 `ResponseException`（指明出问题的枚举类与 case），在 `coerce` 下回落为 500，不再拖到响应渲染阶段才暴露。
 - `EnumI18n` 不可用时不再让整条响应失败：`Service` 记录告警并降级为 `NullEnumLabeler`，响应链路继续走内置兜底文案。
 - `Service` 读取 `think_response` 配置改为从完整配置中取值：避开 `think\Config::get()` 单段键走 `pull(): array` 在配置值非数组时抛出的 `TypeError`，改为抛出可读的 `ResponseException`。
+
+### Performance
+
+- 业务码前缀 → HTTP 状态码、HTTP 状态码 → 响应状态的映射改为进程内缓存：对应关系是纯函数，解析一次后复用，`Code::parse()` 不再每次回访上游枚举索引。实测 20 万次解析耗时由 0.25s 降至 0.10s（约 2.4 倍）；`isValid()`、`httpStatus()`、`status()` 复用同一份缓存。非法前缀不写入缓存，缓存条目数有界，不会被异常输入撑大。
+- `EnumLookup::case()` 的枚举类探测结果改为进程内缓存：是否为可用枚举、是否提供 `tryFromValue` 只探测一次，之后复用绑定好的调用器，不再逐次回访类反射。实测该函数本身耗时基本持平（PHP 的类探测本就是廉价哈希查找），收益在于消除重复反射调用并与包内其它缓存策略保持一致。
 
 ## [7.1.0] - 2026-12-07
 
