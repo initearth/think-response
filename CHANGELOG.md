@@ -26,6 +26,7 @@
 - 新增 PR 模板与 Issue 模板（缺陷反馈 / 功能建议）。
 - 新增 `tools/check-npm-audit.mjs` 与 `security/audit-allowlist.json`：npm 依赖审计策略，按公告 ID 维护白名单并登记原因、复核日期与过期日期；公告出现可用修复、白名单过期或严重级别漂移时门禁失败。
 - 新增 `tools/check-npm-audit.test.mjs`：审计策略自测（8 例），覆盖白名单命中、过期、不再命中、出现可用修复、严重级别不一致与未登记公告等分支。
+- 新增 `tests/core/CoverageToolTest.php`：覆盖率门禁工具的回归测试（9 例），覆盖项目级指标解析、未采集指标跳过、阈值判定与参数校验。
 
 ### Changed
 
@@ -58,6 +59,8 @@
 - `EnumI18n` 不可用时不再让整条响应失败：`Service` 记录告警并降级为 `NullEnumLabeler`，响应链路继续走内置兜底文案。
 - `Service` 读取 `think_response` 配置改为从完整配置中取值：避开 `think\Config::get()` 单段键走 `pull(): array` 在配置值非数组时抛出的 `TypeError`，改为抛出可读的 `ResponseException`。
 - `composer analyse` 显式指定 `--memory-limit=512M`：PHPStan 并行工作进程默认继承 `php.ini` 的 `memory_limit`，在 128M 上限的环境下会直接崩溃，门禁不再依赖本机 php.ini 配置。
+- `PaginationFormatter` 读取「是否还有下一页」改为带兜底：老版本分页器（`topthink/think-orm` v3）没有 `hasMore()`，此前会直接抛致命错误；现在降级为按当前页与末页比较推导，两者都不可用时回落为 `false`。该问题由新增的最低依赖门禁发现。
+- `tools/check-coverage.php` 解析 Clover 报告时改为读取项目级汇总指标：此前取到的是首个文件的指标（如 41/41），会让覆盖率门禁形同虚设；没有采集到数据的指标（如驱动不提供分支覆盖时的条件覆盖率）现在显式标记为「未采集（跳过）」，不再按 100% 蒙混过关。
 
 ### Performance
 

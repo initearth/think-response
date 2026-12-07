@@ -35,7 +35,7 @@ final readonly class PaginationFormatter
                     'last_page'    => $lastPage,
                     'total'        => $this->total($paginator),
                     'total_pages'  => $lastPage,
-                    'has_more'     => $paginator->hasMore(),
+                    'has_more'     => $this->hasMore($paginator),
                     'links'        => $this->links($paginator),
                 ],
             ],
@@ -57,6 +57,27 @@ final readonly class PaginationFormatter
     }
 
     /**
+     * 分页器是否还有下一页。
+     *
+     * 老版本分页器（think-orm v3）没有 hasMore()，此时按页码比较推导；
+     * 两者都不可用时降级为 false，不影响主体数据。
+     *
+     * @param Paginator<mixed> $paginator
+     */
+    private function hasMore(Paginator $paginator): bool
+    {
+        try {
+            return $paginator->hasMore();
+        } catch (Throwable) {
+            try {
+                return $paginator->currentPage() < $paginator->lastPage();
+            } catch (Throwable) {
+                return false;
+            }
+        }
+    }
+
+    /**
      * @param Paginator<mixed> $paginator
      * @return array<string, mixed>
      */
@@ -73,7 +94,7 @@ final readonly class PaginationFormatter
                 $previous = $urls[$current - 1] ?? null;
             }
 
-            if ($paginator->hasMore()) {
+            if ($this->hasMore($paginator)) {
                 $next = $urls[$current + 1] ?? null;
             }
         } catch (Throwable) {
