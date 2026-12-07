@@ -19,8 +19,6 @@ final class ResponseFactory
 
     private readonly ResponseConfig $config;
 
-    private ?Cookie $cookie = null;
-
     public function __construct(App $app, ResponseConfig $config)
     {
         $this->app    = $app;
@@ -73,21 +71,24 @@ final class ResponseFactory
     }
 
     /**
-     * 延迟解析 Cookie：服务注册阶段容器尚未注入 cookie 配置，
-     * 首次构造响应时才需要它；同一工厂内复用。
+     * 每次响应构造独立的 Cookie 实例。
+     *
+     * Cookie 持有当前 Request 与待发送 cookie 包，容器 make() 会缓存实例；
+     * 若跨响应复用，先前设置的 cookie 会随后续响应重复下发。
      */
     private function cookie(): Cookie
     {
-        if ($this->cookie !== null) {
-            return $this->cookie;
+        $request = $this->app['request'];
+        if (!$request instanceof \think\Request) {
+            throw new ResponseException('Unable to resolve think\Request from the container.');
         }
 
-        $cookie = $this->app->make(Cookie::class);
-        if (!$cookie instanceof Cookie) {
-            throw new ResponseException('Unable to resolve think\Cookie from the container.');
+        $config = $this->app->config->get('cookie', []);
+        if (!is_array($config)) {
+            $config = [];
         }
 
-        return $this->cookie = $cookie;
+        return new Cookie($request, $config);
     }
 
     private function templatePath(): string

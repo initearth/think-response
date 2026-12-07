@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- `ResponseFactory` 不再跨响应复用 `Cookie` 实例：容器 `make()` 会缓存实例，而 `Cookie` 持有当前 `Request` 与待发送 cookie 包，复用会让先前设置的 cookie 随后续响应重复下发；现在每次响应独立构造。
+- `EnumLabelerAdapter` 缓存键纳入当前语言集：此前只用分组名+case 作为缓存键，多语言 API 或常驻进程切换语言后会返回上一语言的陈旧文案。兼容 think-enums < 1.4（无 `langset()` 访问器）时退化为旧行为。
+
 ## [8.0.0] - 2026-12-07
 
 ### Added

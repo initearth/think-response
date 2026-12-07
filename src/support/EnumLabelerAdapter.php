@@ -16,12 +16,15 @@ use Initearth\ThinkResponse\contract\EnumLabeler;
  * 「纯 case 名回退」刻意不读自身缓存，这里对成功结果做一层薄缓存，
  * 避免同一 case 在适配器实例生命周期内被重复解析；null 不缓存，
  * 以免语言包在运行期补齐后仍被永久判为无文案。
- * 缓存生命周期与 EnumI18n 实例一致，语言集切换由宿主重建适配器。
+ * 缓存键纳入当前语言集，语言集切换时清空缓存，避免多语言 API
+ * 或常驻进程按请求切换语言后返回上一语言的陈旧文案。
  */
 final class EnumLabelerAdapter implements EnumLabeler
 {
     /** @var array<string, string> */
     private array $cache = [];
+
+    private string $langset = '';
 
     public function __construct(private EnumI18n $i18n)
     {
@@ -29,7 +32,15 @@ final class EnumLabelerAdapter implements EnumLabeler
 
     public function label(BackedEnum $case, string $locale = 'enums'): ?string
     {
-        $key = $locale . '|' . $case::class . '|' . $case->name;
+        // 兼容 think-enums < 1.4：旧版没有 langset() 访问器，
+        // 此时缓存键退化为分组名+case，与旧版行为一致。
+        $langset = method_exists($this->i18n, 'langset') ? $this->i18n->langset() : '';
+        if ($langset !== $this->langset) {
+            $this->langset = $langset;
+            $this->cache = [];
+        }
+
+        $key = $langset . '|' . $locale . '|' . $case::class . '|' . $case->name;
         if (isset($this->cache[$key])) {
             return $this->cache[$key];
         }
