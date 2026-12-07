@@ -10,7 +10,7 @@ use Initearth\ThinkResponse\contract\EnumLabeler;
 /**
  * 无文案适配器：枚举文案服务不可用时的降级实现。
  *
- * 恒返回 null，让响应链路继续走 `Status::MESSAGES` 与 `default_message` 兜底，
+ * 恒返回 null，让响应链路继续走上游内置 HTTP 状态码文案与 `default_message` 兜底，
  * 而不是因为缺少 think-enums 的 EnumI18n 绑定就让整条响应失败。
  */
 final readonly class NullEnumLabeler implements EnumLabeler

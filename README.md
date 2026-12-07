@@ -252,8 +252,8 @@ $this->response->fail(null, '', ResponseCode::SERVER_ERROR);
 | `code_policy` | `string` | `strict` | `strict` / `coerce` |
 | `enum_output` | `string` | `value` | `value` / `description` / `label_value` |
 | `template_path` | `string` | `''` | `html()` 模板根目录，留空使用包内置 `resources` |
-| `messages` | `array` | `200` / `500` 中文消息 | 完整业务码对应消息 |
-| `default_message` | `array` | 成功/错误/失败中文 | 兜底消息 |
+| `messages` | `array` | `200` / `500` 中文消息 | 完整业务码对应消息，整块替换包内默认值 |
+| `default_message` | `array` | 成功/错误/失败中文 | 兜底消息，整块替换包内默认值 |
 | `exception.enable` | `bool` | `false` | 是否接管默认异常处理器，需显式开启 |
 | `exception.handler` | `string` | `auto` | `auto` / `replace` / `skip`，异常处理器接管策略 |
 | `exception.json_mode` | `string` | `negotiate` | `negotiate` / `always` / `never` |

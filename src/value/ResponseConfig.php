@@ -56,7 +56,9 @@ final readonly class ResponseConfig
 
         $mergeable = $config;
         unset($mergeable['exception']);
-        $source = ConfigArray::stringKeys(array_replace_recursive($defaults, $mergeable));
+        // 顶层配置按整块替换合并，与 exception 节点语义一致：
+        // 宿主给出 messages / default_message 即完全覆盖包内默认值，不再按键深合并。
+        $source = ConfigArray::stringKeys(array_replace($defaults, $mergeable));
         $source['exception'] = $exceptionConfig;
 
         $policyValue = $source['code_policy'] ?? 'strict';
