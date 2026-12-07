@@ -60,6 +60,7 @@
 - `Service` 读取 `think_response` 配置改为从完整配置中取值：避开 `think\Config::get()` 单段键走 `pull(): array` 在配置值非数组时抛出的 `TypeError`，改为抛出可读的 `ResponseException`。
 - `composer analyse` 显式指定 `--memory-limit=512M`：PHPStan 并行工作进程默认继承 `php.ini` 的 `memory_limit`，在 128M 上限的环境下会直接崩溃，门禁不再依赖本机 php.ini 配置。
 - `PaginationFormatter` 读取「是否还有下一页」改为带兜底：老版本分页器（`topthink/think-orm` v3）没有 `hasMore()`，此前会直接抛致命错误；现在降级为按当前页与末页比较推导，两者都不可用时回落为 `false`。该问题由新增的最低依赖门禁发现。
+- `PaginationFormatter` 读取分页器各项指标改为逐项兜底：`lastPage()` 在 `topthink/think-orm` v3 / v4 的简洁模式下直接抛 `DomainException`，此前会让整个响应失败；现在 `last_page` 与 `total_pages` 降级为 `null`，`count()` / `listRows()` / `currentPage()` 不可用时分别回落为 `0` / `0` / `1`，主体数据照常输出。
 - `tools/check-coverage.php` 解析 Clover 报告时改为读取项目级汇总指标：此前取到的是首个文件的指标（如 41/41），会让覆盖率门禁形同虚设；没有采集到数据的指标（如驱动不提供分支覆盖时的条件覆盖率）现在显式标记为「未采集（跳过）」，不再按 100% 蒙混过关。
 
 ### Performance

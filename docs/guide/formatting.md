@@ -75,7 +75,7 @@ $this->response->success(null, '无数据');
 }
 ```
 
-自定义分页器未实现 `total()` 或 `getUrlRange()` 时，对应字段降级为 `null`，不影响主体数据。
+自定义分页器未实现 `total()`、`lastPage()` 或 `getUrlRange()` 时，对应字段降级为 `null`，不影响主体数据；`count()`、`listRows()`、`currentPage()` 不可用时分别回落为 `0`、`0`、`1`。
 
 ## 自定义格式化
 
