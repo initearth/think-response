@@ -128,7 +128,8 @@ function publicApiCollectErrors(string $root, bool $sync = false, ?array $types 
 
 $script = $_SERVER['SCRIPT_FILENAME'] ?? '';
 if (PHP_SAPI === 'cli' && is_string($script) && realpath($script) === __FILE__) {
-    $sync = in_array('--sync', $argv, true);
+    // PHP 8.5 起 $argv 不再保证存在，取值统一走空数组兜底。
+    $sync = in_array('--sync', $argv ?? [], true);
     $errors = publicApiCollectErrors(dirname(__DIR__), $sync);
     if ($errors !== []) {
         fwrite(STDERR, '公开 API 清单与文档不一致：' . "\n - " . implode("\n - ", $errors) . "\n");
