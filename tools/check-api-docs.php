@@ -351,6 +351,43 @@ function apiDocTypeToString(?ReflectionType $type): string
     return $type === null ? 'mixed' : (string) $type;
 }
 
+/**
+ * 把 self / static / parent 归一为声明类的短名。
+ *
+ * PHP 8.5 起 ReflectionMethod::getReturnType() 会把 self 解析为真实类名，
+ * 归一后不同 PHP 版本得到同一份签名，门禁不会随运行时版本漂移。
+ *
+ * @param class-string|null $contextClass
+ */
+function apiDocResolveSelfType(string $type, ?string $contextClass): string
+{
+    $type = trim($type);
+    if ($contextClass === null || $type === '') {
+        return $type;
+    }
+
+    $reflection = new ReflectionClass($contextClass);
+    $parent = $reflection->getParentClass();
+
+    $parts = array_map(static function (string $part) use ($reflection, $parent): string {
+        $trimmed = trim($part);
+        $nullable = str_starts_with($trimmed, '?');
+        $key = strtolower($nullable ? substr($trimmed, 1) : $trimmed);
+
+        if ($key === 'self' || $key === 'static') {
+            $resolved = $reflection->getShortName();
+        } elseif ($key === 'parent') {
+            $resolved = $parent === false ? $key : $parent->getShortName();
+        } else {
+            return $trimmed;
+        }
+
+        return $nullable ? '?' . $resolved : $resolved;
+    }, explode('|', $type));
+
+    return implode('|', $parts);
+}
+
 function apiDocReflectionSignature(ReflectionMethod $method): string
 {
     $parameters = [];
@@ -368,7 +405,12 @@ function apiDocReflectionSignature(ReflectionMethod $method): string
         return apiDocFormatSignature($method->getName(), $parameters, '');
     }
 
-    return apiDocFormatSignature($method->getName(), $parameters, apiDocTypeToString($method->getReturnType()));
+    $returnType = apiDocResolveSelfType(
+        apiDocTypeToString($method->getReturnType()),
+        $method->getDeclaringClass()->getName()
+    );
+
+    return apiDocFormatSignature($method->getName(), $parameters, $returnType);
 }
 
 /**
@@ -408,6 +450,7 @@ function apiDocParseParameters(string $parameterText, ?string $contextClass): ?a
 /**
  * 解析文档里的方法签名，按方法名归集，允许同名多写法。
  *
+ * @param class-string|null $contextClass
  * @return array<string, list<string>>
  */
 function apiDocParseSignatures(string $markdown, ?string $contextClass = null): array
@@ -435,6 +478,7 @@ function apiDocParseSignatures(string $markdown, ?string $contextClass = null): 
                 continue;
             }
 
+            $returnType = apiDocResolveSelfType($returnType, $contextClass);
             apiDocRememberSignature($signatures, $name, apiDocFormatSignature($name, $parameters, $returnType));
         }
     }
@@ -455,6 +499,7 @@ function apiDocParseSignatures(string $markdown, ?string $contextClass = null): 
                 continue;
             }
 
+            $returnType = apiDocResolveSelfType($returnType, $contextClass);
             apiDocRememberSignature($signatures, $name, apiDocFormatSignature($name, $parameters, $returnType));
         }
     }

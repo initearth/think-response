@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace tests\core;
 
+use Initearth\ThinkResponse\value\Code;
 use tests\TestCase;
 
 require_once dirname(__DIR__, 2) . '/tools/check-api-docs.php';
@@ -114,6 +115,16 @@ final class ApiDocsTest extends TestCase
         } finally {
             self::removeRoot($root);
         }
+    }
+
+    public function testItNormalizesSelfReturnType(): void
+    {
+        // PHP 8.5 起 ReflectionMethod::getReturnType() 会把 self 解析为真实类名，
+        // 归一后各 PHP 版本得到同一份签名。
+        $method = new \ReflectionMethod(Code::class, 'parse');
+
+        self::assertStringEndsWith(': Code', \apiDocReflectionSignature($method));
+        self::assertSame('Code', \apiDocResolveSelfType('self', Code::class));
     }
 
     private static function createDocsRoot(): string
