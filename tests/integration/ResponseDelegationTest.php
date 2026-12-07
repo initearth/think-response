@@ -11,7 +11,6 @@ use Initearth\ThinkResponse\value\Code;
 use Initearth\ThinkResponse\value\ResponseConfig;
 use tests\TestCase;
 use think\App;
-use think\Paginator;
 
 final class ResponseDelegationTest extends TestCase
 {
@@ -32,12 +31,6 @@ final class ResponseDelegationTest extends TestCase
                     'data'    => $data,
                     'error'   => $errors,
                 ];
-            }
-
-            /** @param Paginator<mixed> $paginator */
-            public function paginate(Paginator $paginator): array
-            {
-                return [];
             }
         };
 

@@ -12,11 +12,8 @@ description: 契约、枚举与值对象的公开签名与语义。
 interface Formatter
 {
     public function format(Code $code, string $message, mixed $data = null, mixed $errors = null): array;
-    public function paginate(Paginator $paginator): array;
 }
 ```
-
-`ArrayFormatter extends Formatter`，作为便于其他包复用的标记契约。
 
 ### EnumLabeler
 

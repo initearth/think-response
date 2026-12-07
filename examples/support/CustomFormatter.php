@@ -6,7 +6,6 @@ namespace app\support;
 
 use Initearth\ThinkResponse\contract\Formatter;
 use Initearth\ThinkResponse\value\Code;
-use think\Paginator;
 
 /**
  * 自定义 Formatter 示例：在五字段结构外附加 request_id。
@@ -25,22 +24,6 @@ final class CustomFormatter implements Formatter
             'data'       => $data ?? [],
             'error'      => $errors ?? [],
             'request_id' => request()->header('X-Request-Id', ''),
-        ];
-    }
-
-    /** @param Paginator<mixed> $paginator */
-    public function paginate(Paginator $paginator): array
-    {
-        return [
-            'data' => $paginator->items(),
-            'meta' => [
-                'pagination' => [
-                    'current_page' => $paginator->currentPage(),
-                    'last_page'    => $paginator->lastPage(),
-                    'per_page'     => $paginator->listRows(),
-                    'total'        => $paginator->total(),
-                ],
-            ],
         ];
     }
 }

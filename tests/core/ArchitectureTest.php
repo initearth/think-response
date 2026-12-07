@@ -22,7 +22,7 @@ final class ArchitectureTest extends TestCase
         );
         sort($methods);
 
-        self::assertSame(['format', 'paginate'], $methods);
+        self::assertSame(['format'], $methods);
     }
 
     public function testResponseExposesFiveEntryMethods(): void

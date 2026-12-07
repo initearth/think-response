@@ -13,7 +13,6 @@ description: think-response 公开类型与 API 文档导航。
 | [JsonResponse](./response.md) | `Initearth\ThinkResponse\http\JsonResponse` | 统一 JSON 响应对象 |
 | [Service](./service.md) | `Initearth\ThinkResponse\Service` | ThinkPHP 服务 |
 | [Formatter](./types.md) | `Initearth\ThinkResponse\contract\Formatter` | 响应格式化契约 |
-| [ArrayFormatter](./types.md) | `Initearth\ThinkResponse\contract\ArrayFormatter` | 便于其他包复用的格式化标记契约 |
 | [EnumLabeler](./types.md) | `Initearth\ThinkEnums\contract\EnumLabeler` | 枚举文案契约 |
 | [DescribedEnum](./types.md) | `Initearth\ThinkResponse\contract\DescribedEnum` | 枚举描述契约 |
 | [ResponsiveException](./types.md) | `Initearth\ThinkResponse\contract\ResponsiveException` | 业务异常契约 |

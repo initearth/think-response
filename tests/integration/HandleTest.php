@@ -17,7 +17,6 @@ use think\App;
 use think\Container;
 use think\exception\HttpResponseException;
 use think\exception\ValidateException;
-use think\Paginator;
 use think\Request;
 use think\Response as ThinkResponse;
 
@@ -441,11 +440,5 @@ final class FormatterSpy implements FormatterContract
             'data'    => $data,
             'error'   => $errors,
         ];
-    }
-
-    /** @param Paginator<mixed> $paginator */
-    public function paginate(Paginator $paginator): array
-    {
-        return [];
     }
 }

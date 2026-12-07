@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use Initearth\ThinkEnums\contract\EnumLabeler;
-use Initearth\ThinkResponse\contract\ArrayFormatter;
 use Initearth\ThinkResponse\contract\DescribedEnum;
 use Initearth\ThinkResponse\contract\Formatter;
 use Initearth\ThinkResponse\contract\ResponsiveException;
@@ -73,12 +72,6 @@ function publicApiTypes(): array
             'class'   => Formatter::class,
             'doc'     => 'docs/api/types.md',
             'summary' => '响应格式化契约',
-            'link'    => './types.md',
-        ],
-        [
-            'class'   => ArrayFormatter::class,
-            'doc'     => 'docs/api/types.md',
-            'summary' => '便于其他包复用的格式化标记契约',
             'link'    => './types.md',
         ],
         [

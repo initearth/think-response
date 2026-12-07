@@ -36,15 +36,6 @@ final readonly class Formatter implements FormatterContract
     }
 
     /**
-     * @param Paginator<mixed> $paginator
-     * @return array<string, mixed>
-     */
-    public function paginate(Paginator $paginator): array
-    {
-        return $this->pagination->format($paginator);
-    }
-
-    /**
      * @return object|array<array-key, mixed>|bool|int|float|string
      */
     private function formatData(mixed $data): object|array|bool|int|float|string

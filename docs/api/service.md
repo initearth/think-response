@@ -25,7 +25,6 @@ public function boot(): void;
 | `ResponseFactory` | 由配置解析出的只读实例（单例，模板视图实例在进程内复用） |
 | `EnumLabeler` | think-enums 的 `EnumI18n` 直接实现；不可用时降级为 `NullEnumLabeler` |
 | `Formatter` | `Initearth\ThinkResponse\support\Formatter` |
-| `ArrayFormatter` | 同上 |
 | `Response` | `Initearth\ThinkResponse\Response` |
 
 ## 消息解析

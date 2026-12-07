@@ -7,6 +7,7 @@ namespace tests\core;
 use Initearth\ThinkResponse\enums\CodePolicy;
 use Initearth\ThinkResponse\enums\ExceptionJsonMode;
 use Initearth\ThinkResponse\value\ExceptionConfig;
+use Initearth\ThinkResponse\value\ExceptionError;
 use Initearth\ThinkResponse\value\ExceptionMapping;
 use Initearth\ThinkResponse\value\ResponseConfig;
 use Initearth\ThinkResponse\value\ResponseContext;
@@ -48,7 +49,10 @@ final class ResponseConfigTest extends TestCase
         self::assertSame(ExceptionJsonMode::NEGOTIATE, $default->exception->jsonMode);
         self::assertNull($default->exception->debug);
         self::assertArrayHasKey(ValidateException::class, $default->exception->map);
-        self::assertInstanceOf(ExceptionMapping::class, $default->exception->map[ValidateException::class]);
+        $defaultMapping = $default->exception->map[ValidateException::class];
+        self::assertInstanceOf(ExceptionMapping::class, $defaultMapping);
+        self::assertFalse($defaultMapping->error->present);
+        self::assertNull($defaultMapping->error->value);
     }
 
     public function testExceptionConfigParsesOverridesAndMap(): void
@@ -78,8 +82,9 @@ final class ResponseConfigTest extends TestCase
         self::assertSame(422001, $mapping->code);
         self::assertSame('验证失败', $mapping->message);
         self::assertTrue($mapping->expose);
-        self::assertNull($mapping->error);
-        self::assertTrue($mapping->hasError);
+        self::assertInstanceOf(ExceptionError::class, $mapping->error);
+        self::assertTrue($mapping->error->present);
+        self::assertNull($mapping->error->value);
     }
 
     public function testExceptionConfigRejectsStringBooleans(): void

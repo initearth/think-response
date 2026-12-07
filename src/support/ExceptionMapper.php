@@ -76,8 +76,8 @@ final class ExceptionMapper
             }
             $headers = $matched->headers;
             $options = $matched->options;
-            if ($matched->hasError) {
-                $errors = $matched->error;
+            if ($matched->error->present) {
+                $errors = $matched->error->value;
                 $errorsResolved = true;
             }
         } elseif ($debug) {

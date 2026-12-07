@@ -7,7 +7,6 @@ namespace Initearth\ThinkResponse;
 use Initearth\ThinkEnums\contract\EnumLabeler;
 use Initearth\ThinkEnums\i18n\EnumI18n;
 use Initearth\ThinkResponse\command\ConfigCommand;
-use Initearth\ThinkResponse\contract\ArrayFormatter as ArrayFormatterContract;
 use Initearth\ThinkResponse\contract\Formatter as FormatterContract;
 use Initearth\ThinkResponse\enums\ExceptionHandlerPolicy;
 use Initearth\ThinkResponse\exception\Handle;
@@ -64,7 +63,6 @@ final class Service extends BaseService
             }
         });
         $this->app->bind(FormatterContract::class, Formatter::class);
-        $this->app->bind(ArrayFormatterContract::class, Formatter::class);
 
         $this->registerExceptionHandler($config);
     }

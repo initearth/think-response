@@ -50,7 +50,7 @@ description: 安装、配置、异常、模板与常驻进程相关的常见问�
 
 **Q：如何替换默认格式化或响应实现？**
 
-绑定 `Formatter` / `ArrayFormatter` 契约即可；`Response` 与 `ResponseFactory` 也可在容器中重绑。不要直接修改包内文件。
+绑定 `Formatter` 契约即可；`Response` 与 `ResponseFactory` 也可在容器中重绑。不要直接修改包内文件。
 
 **Q：支持 Think-Swoole 常驻内存吗？**
 

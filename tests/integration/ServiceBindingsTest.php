@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace tests\integration;
 
-use Initearth\ThinkResponse\contract\ArrayFormatter;
 use Initearth\ThinkResponse\contract\Formatter;
 use Initearth\ThinkResponse\exception\Handle;
 use Initearth\ThinkResponse\Response;
@@ -32,7 +31,6 @@ final class ServiceBindingsTest extends TestCase
 
         self::assertInstanceOf(ResponseConfig::class, $config);
         self::assertSame(FormatterImplementation::class, $app->getAlias(Formatter::class));
-        self::assertSame(FormatterImplementation::class, $app->getAlias(ArrayFormatter::class));
         self::assertSame(Response::class, $app->getAlias(Response::class));
         self::assertInstanceOf(ResponseFactory::class, $app->make(ResponseFactory::class));
     }

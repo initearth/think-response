@@ -79,7 +79,7 @@ $this->response->success(null, '无数据');
 
 ## 自定义格式化
 
-容器绑定 `Formatter` / `ArrayFormatter` 契约即可替换默认实现：
+容器绑定 `Formatter` 契约即可替换默认实现：
 
 ```php
 use Initearth\ThinkResponse\contract\Formatter;
@@ -87,11 +87,8 @@ use Initearth\ThinkResponse\contract\Formatter;
 $this->app->bind(Formatter::class, \App\Support\ApiFormatter::class);
 ```
 
-契约只有两个方法：
+契约只有一个方法：
 
 ```php
 public function format(Code $code, string $message, mixed $data = null, mixed $errors = null): array;
-public function paginate(Paginator $paginator): array;
 ```
-
-`ArrayFormatter` 继承 `Formatter`，便于其他包复用。

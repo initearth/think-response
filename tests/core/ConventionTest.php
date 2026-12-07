@@ -15,6 +15,7 @@ use Initearth\ThinkResponse\enums\ResponseStatus;
 use Initearth\ThinkResponse\value\Code;
 use Initearth\ThinkResponse\value\ExceptionConfig;
 use Initearth\ThinkResponse\value\ExceptionContext;
+use Initearth\ThinkResponse\value\ExceptionError;
 use Initearth\ThinkResponse\value\ExceptionMapping;
 use Initearth\ThinkResponse\value\ResponseConfig;
 use Initearth\ThinkResponse\value\ResponseContext;
@@ -102,6 +103,7 @@ final class ConventionTest extends TestCase
             ResponseConfig::class,
             ResponseContext::class,
             ExceptionConfig::class,
+            ExceptionError::class,
             ExceptionMapping::class,
             ExceptionContext::class,
         ];

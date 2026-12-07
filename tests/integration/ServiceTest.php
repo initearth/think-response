@@ -6,7 +6,6 @@ namespace tests\integration;
 
 use Initearth\ThinkEnums\contract\EnumLabeler;
 use Initearth\ThinkEnums\i18n\EnumI18n;
-use Initearth\ThinkResponse\contract\ArrayFormatter as ArrayFormatterContract;
 use Initearth\ThinkResponse\contract\Formatter as FormatterContract;
 use Initearth\ThinkResponse\exception\Handle;
 use Initearth\ThinkResponse\exception\ResponseException;
@@ -96,17 +95,15 @@ final class ServiceTest extends TestCase
         self::assertInstanceOf(Handle::class, $app->make(ThinkHandle::class));
     }
 
-    public function testFormatterAndArrayFormatterAreBound(): void
+    public function testFormatterIsBound(): void
     {
         $app = $this->app();
 
         (new Service($app))->register();
 
-        $make_formatter = $app->make(FormatterContract::class);
-        $arrayFormatter = $app->make(ArrayFormatterContract::class);
+        $formatter = $app->make(FormatterContract::class);
 
-        self::assertInstanceOf(Formatter::class, $make_formatter);
-        self::assertSame($make_formatter, $arrayFormatter);
+        self::assertInstanceOf(Formatter::class, $formatter);
         self::assertInstanceOf(EnumLabeler::class, $app->make(EnumLabeler::class));
     }
 

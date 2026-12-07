@@ -12,7 +12,6 @@ use Initearth\ThinkResponse\value\Code;
 use Initearth\ThinkResponse\value\ResponseConfig;
 use tests\TestCase;
 use think\exception\ValidateException;
-use think\Paginator;
 use think\Request;
 
 final class HandleBehaviorTest extends TestCase
@@ -38,12 +37,6 @@ final class HandleBehaviorTest extends TestCase
                     'data'    => $data,
                     'error'   => $errors,
                 ];
-            }
-
-            /** @param Paginator<mixed> $paginator */
-            public function paginate(Paginator $paginator): array
-            {
-                return [];
             }
         };
 

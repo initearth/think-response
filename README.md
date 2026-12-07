@@ -160,7 +160,6 @@ Facade 只委托容器中的 `Response`，`@method static` 文档块由测试保
 | `JsonResponse` | `Initearth\ThinkResponse\http\JsonResponse` |
 | `Service` | `Initearth\ThinkResponse\Service` |
 | `Formatter` | `Initearth\ThinkResponse\contract\Formatter` |
-| `ArrayFormatter` | `Initearth\ThinkResponse\contract\ArrayFormatter` |
 | `EnumLabeler` | `Initearth\ThinkEnums\contract\EnumLabeler` |
 | `DescribedEnum` | `Initearth\ThinkResponse\contract\DescribedEnum` |
 | `ResponsiveException` | `Initearth\ThinkResponse\contract\ResponsiveException` |
@@ -265,7 +264,7 @@ $this->response->fail(null, '', ResponseCode::SERVER_ERROR);
 
 ## 自定义格式化
 
-容器绑定 `Formatter` / `ArrayFormatter` 契约即可替换默认实现；`Response` 与 `ResponseFactory` 也可在容器中重绑。契约细节见 [文档站 · 数据格式化](https://initearth.github.io/think-response/guide/formatting)。
+容器绑定 `Formatter` 契约即可替换默认实现；`Response` 与 `ResponseFactory` 也可在容器中重绑。契约细节见 [文档站 · 数据格式化](https://initearth.github.io/think-response/guide/formatting)。
 
 ## 常见问题
 

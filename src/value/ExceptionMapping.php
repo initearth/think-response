@@ -14,7 +14,6 @@ final readonly class ExceptionMapping
     private const array ALLOWED_KEYS = ['code', 'message', 'expose', 'error', 'headers', 'options'];
 
     /**
-     * @param array<array-key, mixed>|object|bool|int|float|string|null $error
      * @param array<string, mixed> $headers
      * @param array<string, mixed> $options
      */
@@ -22,8 +21,7 @@ final readonly class ExceptionMapping
         public BackedEnum|int $code,
         public string $message,
         public bool $expose,
-        public array|object|bool|int|float|string|null $error,
-        public bool $hasError,
+        public ExceptionError $error,
         public array $headers,
         public array $options,
     ) {
@@ -69,17 +67,19 @@ final readonly class ExceptionMapping
             throw new ResponseException('response.exception.map expose must be a boolean.');
         }
 
-        $error = $config['error'] ?? null;
-        if (!is_array($error) && !is_object($error) && !is_scalar($error) && $error !== null) {
+        $rawError = $config['error'] ?? null;
+        if (!is_array($rawError) && !is_object($rawError) && !is_scalar($rawError) && $rawError !== null) {
             throw new ResponseException('response.exception.map error must be an array, object, scalar or null.');
         }
+        $error = array_key_exists('error', $config)
+            ? ExceptionError::present($rawError)
+            : ExceptionError::absent();
 
         return new self(
             $code,
             $message,
             $expose,
             $error,
-            array_key_exists('error', $config),
             ConfigArray::stringKeys(is_array($config['headers'] ?? null) ? $config['headers'] : []),
             ConfigArray::stringKeys(is_array($config['options'] ?? null) ? $config['options'] : [])
         );
