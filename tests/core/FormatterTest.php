@@ -9,8 +9,10 @@ use Initearth\ThinkEnums\support\EnumEnhance;
 use Initearth\ThinkResponse\contract\DescribedEnum;
 use Initearth\ThinkResponse\contract\EnumLabeler;
 use InvalidArgumentException;
+use RuntimeException;
 use tests\TestCase;
 use think\Paginator;
+use Throwable;
 
 final class FormatterTest extends TestCase
 {
@@ -166,7 +168,11 @@ final class FormatterTest extends TestCase
         $paginator->method('currentPage')->willReturn(2);
         $paginator->method('lastPage')->willReturn(3);
         $paginator->method('total')->willReturn(21);
-        $paginator->method('hasMore')->willReturn(true);
+        try {
+            $paginator->method('hasMore')->willReturn(true);
+        } catch (Throwable) {
+            // 老版本分页器（think-orm v3）没有 hasMore()，由实现按页码推导。
+        }
 
         $make_formatter = make_formatter($this->defaultConfig());
         $result = $make_formatter->format(format_code(200), '', $paginator);
@@ -187,6 +193,31 @@ final class FormatterTest extends TestCase
         self::assertSame(3, $pagination['total_pages']);
         self::assertTrue($pagination['has_more']);
         self::assertArrayHasKey('links', $pagination);
+    }
+
+    public function testPaginateDerivesHasMoreWhenPaginatorCannotAnswer(): void
+    {
+        $paginator = self::createStub(Paginator::class);
+        $paginator->method('items')->willReturn([['id' => 1]]);
+        $paginator->method('count')->willReturn(1);
+        $paginator->method('listRows')->willReturn(10);
+        $paginator->method('currentPage')->willReturn(2);
+        $paginator->method('lastPage')->willReturn(3);
+        $paginator->method('total')->willReturn(21);
+        $paginator->method('hasMore')->willThrowException(new RuntimeException('not supported'));
+
+        $make_formatter = make_formatter($this->defaultConfig());
+        $result = $make_formatter->format(format_code(200), '', $paginator);
+
+        /** @var array<string, mixed> $data */
+        $data = $result['data'];
+        /** @var array<string, mixed> $meta */
+        $meta = $data['meta'];
+        /** @var array<string, mixed> $pagination */
+        $pagination = $meta['pagination'];
+
+        // hasMore() 不可用时按页码推导：当前页 2 < 末页 3。
+        self::assertTrue($pagination['has_more']);
     }
 
     public function testNoContentHasEmptyBody(): void

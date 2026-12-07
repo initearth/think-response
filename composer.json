@@ -83,7 +83,7 @@
     "public-api:sync": "php tools/check-public-api.php --sync",
     "public-api:check": "php tools/check-public-api.php",
     "api:check": "php tools/check-api-docs.php",
-    "coverage:check": "php tools/check-coverage.php build/coverage.xml --statements=70 --methods=60 --conditionals=40",
+    "coverage:check": "php tools/check-coverage.php build/coverage.xml --statements=91 --methods=74 --conditionals=40",
     "coverage:calibrate": "php tools/calibrate-coverage.php build/coverage.xml 2",
     "security:audit": "@composer audit"
   }

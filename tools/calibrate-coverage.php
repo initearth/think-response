@@ -15,7 +15,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/check-coverage.php';
 
 /**
- * @return array{statements: float, methods: float, conditionals: float}
+ * @return array<string, float> 有采集到数据的指标 => 建议阈值
  */
 function coverageSuggestedThresholds(string $xml, float $margin = 2.0): array
 {
@@ -30,6 +30,11 @@ function coverageSuggestedThresholds(string $xml, float $margin = 2.0): array
             throw new RuntimeException(sprintf('Clover 报告缺少 %s 指标', $name));
         }
 
+        // 该指标没有采集到数据：给不出有意义的建议阈值。
+        if ($metrics[$name]['total'] === 0) {
+            continue;
+        }
+
         $suggestions[$name] = max(0.0, floor(($metrics[$name]['percent'] - $margin) * 10) / 10);
     }
 
@@ -40,8 +45,11 @@ $script = $_SERVER['SCRIPT_FILENAME'] ?? '';
 $isMain = PHP_SAPI === 'cli' && is_string($script) && realpath($script) === __FILE__;
 
 if ($isMain) {
-    $path = $argv[1] ?? 'build/coverage.xml';
-    $margin = isset($argv[2]) ? (float) $argv[2] : 2.0;
+    // PHP 8.5 起 $argv 不再保证存在，取值统一走空数组兜底。
+    $arguments = $argv ?? [];
+
+    $path = $arguments[1] ?? 'build/coverage.xml';
+    $margin = isset($arguments[2]) ? (float) $arguments[2] : 2.0;
     $xml = is_file($path) ? file_get_contents($path) : false;
     if ($xml === false) {
         fwrite(STDERR, sprintf("无法读取覆盖率报告：%s\n", $path));
@@ -55,14 +63,29 @@ if ($isMain) {
         }
 
         $suggestions = coverageSuggestedThresholds($xml, $margin);
+
+        $parts = [];
+        foreach (['statements' => '语句', 'methods' => '方法', 'conditionals' => '条件'] as $name => $label) {
+            if (($metrics[$name]['total'] ?? 0) === 0) {
+                $parts[] = sprintf('%s未采集', $label);
+
+                continue;
+            }
+
+            $parts[] = sprintf('%s %.2f%%', $label, $metrics[$name]['percent']);
+        }
+
+        $flags = [];
+        foreach (['statements', 'methods', 'conditionals'] as $name) {
+            if (isset($suggestions[$name])) {
+                $flags[] = sprintf('--%s=%.1f', $name, $suggestions[$name]);
+            }
+        }
+
         echo sprintf(
-            "覆盖率：语句 %.2f%%，方法 %.2f%%，条件 %.2f%%\n建议阈值：--statements=%.1f --methods=%.1f --conditionals=%.1f\n",
-            $metrics['statements']['percent'],
-            $metrics['methods']['percent'],
-            $metrics['conditionals']['percent'],
-            $suggestions['statements'],
-            $suggestions['methods'],
-            $suggestions['conditionals']
+            "覆盖率：%s\n建议阈值：%s\n",
+            implode('，', $parts),
+            $flags === [] ? '（无）' : implode(' ', $flags)
         );
     } catch (Throwable $error) {
         fwrite(STDERR, $error->getMessage() . "\n");
