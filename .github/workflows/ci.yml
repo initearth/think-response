@@ -3,14 +3,20 @@ name: ci
 on:
   push:
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   quality:
-    name: PHP ${{ matrix.php-version }} Quality Gate
+    name: PHP ${{ matrix.php-version }} / Quality
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -18,7 +24,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           fetch-depth: 0
 
@@ -56,29 +62,160 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php-version }}
+          extensions: json, mbstring, ctype
           coverage: none
           tools: composer:v2
 
-      - name: Changelog sync check
-        run: composer changelog:check
+      - name: Get Composer cache directory
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
 
-      - name: Validate composer.json
-        run: composer validate
+      - name: Cache Composer packages
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-${{ runner.os }}-php${{ matrix.php-version }}-${{ hashFiles('composer.json') }}
+          restore-keys: composer-${{ runner.os }}-php${{ matrix.php-version }}-
 
       - name: Install dependencies
-        run: composer install --prefer-dist --no-interaction --no-progress
+        run: composer update --no-interaction --prefer-dist --no-progress
 
-      - name: Public API check
-        run: composer public-api:check
+      - name: Composer checks
+        run: composer check
 
-      - name: API docs check
-        run: composer api:check
+  coverage:
+    name: PHP 8.4 / Coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
 
-      - name: PHP-CS-Fixer
-        run: composer cs-check
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
 
-      - name: PHPStan (Level 9)
-        run: composer analyse
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: json, mbstring, ctype
+          coverage: pcov
+          tools: composer:v2
+
+      - name: Get Composer cache directory
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Composer packages
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-coverage-${{ runner.os }}-php8.4-${{ hashFiles('composer.json') }}
+          restore-keys: composer-coverage-${{ runner.os }}-php8.4-
+
+      - name: Install dependencies
+        run: composer update --no-interaction --prefer-dist --no-progress
+
+      - name: Generate coverage
+        run: |
+          mkdir -p build
+          composer test -- --coverage-clover=build/coverage.xml --coverage-html=build/coverage-html --coverage-text
+
+      - name: Check coverage threshold
+        run: composer coverage:check
+
+      - name: Suggest coverage thresholds
+        if: always()
+        run: |
+          set -o pipefail
+          if [ -f build/coverage.xml ]; then
+            echo '## Coverage calibration' >> "$GITHUB_STEP_SUMMARY"
+            echo 'Advisory only; coverage:check remains the gate.' >> "$GITHUB_STEP_SUMMARY"
+            composer coverage:calibrate | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: |
+            build/coverage.xml
+            build/coverage-html
+          if-no-files-found: warn
+
+  lowest:
+    name: PHP 8.4 / Lowest dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: json, mbstring, ctype
+          coverage: none
+          tools: composer:v2
+
+      - name: Validate composer.json
+        run: composer validate --strict
+
+      - name: Get Composer cache directory
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Composer packages
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-lowest-${{ runner.os }}-php8.4-${{ hashFiles('composer.json') }}
+          restore-keys: composer-lowest-${{ runner.os }}-php8.4-
+
+      - name: Install lowest dependencies
+        run: composer update --prefer-lowest --no-interaction --prefer-dist --no-progress
 
       - name: PHPUnit
         run: composer test
+
+  security:
+    name: Dependency / Audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: json, mbstring, ctype
+          coverage: none
+          tools: composer:v2
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Resolve dependencies for audit
+        run: composer update --no-interaction --prefer-dist --no-progress
+
+      - name: Audit PHP dependencies
+        run: composer audit --locked --format=plain
+
+      - name: Test audit policy
+        run: npm run test:audit
+
+      - name: Audit development npm dependencies
+        run: npm run audit:dev:strict

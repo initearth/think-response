@@ -272,12 +272,21 @@ $this->response->fail(null, '', ResponseCode::SERVER_ERROR);
 ## 开发
 
 ```bash
-composer test
-composer analyse
-composer cs-check
+composer check
 ```
 
-CI 在 PHP 8.4 / 8.5 矩阵下执行 `composer validate`、PHP-CS-Fixer（PSR-12）、PHPStan Level 9 + strict-rules 与 PHPUnit（core / integration 两组）。
+`composer check` 一次跑完：`composer validate --strict`、CHANGELOG 同步校验、公开 API 表校验、PHPUnit（core / integration 两组）、API 文档签名校验、PHPStan Level 9 + strict-rules、PHP-CS-Fixer（PSR-12）。
+
+CI 在 PHP 8.4 / 8.5 矩阵下执行同一条 `composer check`，并额外运行四道独立门禁：
+
+| 门禁 | 内容 |
+| --- | --- |
+| `coverage` | PHP 8.4 + pcov 生成 Clover 报告，语句 / 方法 / 条件覆盖率不得低于 `composer coverage:check` 的阈值 |
+| `lowest` | `composer update --prefer-lowest` 后跑测试，验证最低依赖组合可用 |
+| `security` | `composer audit` 审计 PHP 依赖，`npm audit` 审计文档站开发依赖 |
+| `docs` | 文档站构建校验，PR 与 main 均触发 |
+
+覆盖率阈值可用 `composer coverage:calibrate` 按实测值校准。
 
 ## 变更记录
 
@@ -285,7 +294,12 @@ CI 在 PHP 8.4 / 8.5 矩阵下执行 `composer validate`、PHP-CS-Fixer（PSR-12
 
 ## 贡献指引
 
-提交前执行 `composer test`、`composer analyse`、`composer cs-check`。新增公开方法、配置键与事件名视为稳定契约，变更需保持向后兼容并同步更新 CHANGELOG。
+提交前执行 `composer check`，并确认 `npm run docs:build` 通过。新增公开方法、配置键与事件名视为稳定契约，变更需保持向后兼容并同步更新 CHANGELOG。
+
+- **CHANGELOG**：PR 必须修改 `CHANGELOG.md` 的 `Unreleased` 段；无需记录时添加 `skip-changelog` 标签。
+- **依赖锁定**：本包是库，`composer.lock` 不纳入版本库（遵循 Composer 官方约定）；CI 每次以 `composer update` 解析依赖并对解析结果做审计。
+- **版本号**：`X.Y.Z` 格式且不带 `v` 前缀；打标签时统一加前缀，形如 `v7.2.0`，发版工作流与 CHANGELOG 链接沿用同一约定。
+- **发版**：通过 `release` 工作流手动触发并填写目标版本号；工作流会校验版本格式、校验标签未重复、跑完门禁后自动提版 CHANGELOG、打标签并推送。
 
 ## 许可
 

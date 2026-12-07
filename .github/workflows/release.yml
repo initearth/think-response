@@ -1,0 +1,89 @@
+name: release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '发布版本号（X.Y.Z，不含 v 前缀）'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    name: Release / ${{ inputs.version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: json, mbstring, ctype
+          coverage: none
+          tools: composer:v2
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Validate version and tag
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          php tools/validate-version.php "$VERSION"
+          if git rev-parse "v$VERSION" >/dev/null 2>&1; then
+            echo "Tag v$VERSION already exists"
+            exit 1
+          fi
+          if grep -Fq "## [$VERSION]" CHANGELOG.md; then
+            echo "CHANGELOG.md already contains $VERSION"
+            exit 1
+          fi
+          if ! grep -Fq '## [Unreleased]' CHANGELOG.md; then
+            echo "CHANGELOG.md has no Unreleased section to promote"
+            exit 1
+          fi
+
+      - name: Install dependencies
+        run: composer update --no-interaction --prefer-dist --no-progress
+
+      - name: Run PHP quality checks
+        run: composer check
+
+      - name: Run docs build
+        run: |
+          npm ci
+          npm run docs:build
+        env:
+          VITEPRESS_BASE: /think-response/
+
+      - name: Promote changelog
+        env:
+          VERSION: ${{ inputs.version }}
+        run: php tools/release-changelog.php "$VERSION"
+
+      - name: Commit and tag
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add CHANGELOG.md docs/changelog.md
+          git commit -m "chore: release v$VERSION"
+          git fetch origin main
+          git pull --rebase origin main
+          git tag "v$VERSION"
+          git push origin HEAD:main --follow-tags

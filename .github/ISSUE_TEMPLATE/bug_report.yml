@@ -1,0 +1,35 @@
+name: 缺陷反馈
+description: 报告可复现的行为异常
+title: '[Bug]: '
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: 请尽量提供最小复现代码，便于定位配置、响应结构与调用路径。
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 复现步骤
+      description: 包含响应配置（`think_response`）、调用代码与实际返回内容。
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望行为
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际行为
+      description: 附上异常类型、消息或堆栈关键信息。
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: 环境
+      placeholder: PHP 8.4 / ThinkPHP 8.1 / think-response 7.1.0
+    validations:
+      required: true

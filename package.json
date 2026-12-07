@@ -5,7 +5,10 @@
   "scripts": {
     "docs:dev": "vitepress dev docs",
     "docs:build": "vitepress build docs",
-    "docs:preview": "vitepress preview docs"
+    "docs:preview": "vitepress preview docs",
+    "audit:dev": "node tools/check-npm-audit.mjs",
+    "audit:dev:strict": "node tools/check-npm-audit.mjs --strict-warnings",
+    "test:audit": "node --test tools/check-npm-audit.test.mjs"
   },
   "engines": {
     "node": "^20.19.0 || ^22.13.0 || >=24"

@@ -7,6 +7,7 @@
 /.php-cs-fixer.cache
 
 node_modules/
+/build/
 docs/.vitepress/dist/
 docs/.vitepress/cache/
 .DS_Store

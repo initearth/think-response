@@ -25,6 +25,14 @@ description: think-response 各版本的变更记录与升级提示。
 - 新增 `tools/check-api-docs.php`：API 文档中的公开方法签名必须与代码一致，拦截签名漂移、默认值漂移、缺失签名、未知枚举成员与公开常量缺失。
 - 新增 `tests/core/ExamplesTest.php`：`examples/` 目录示例烟测，覆盖语法校验、分类完备性，以及枚举、异常、配置、语言包、控制器与自定义格式化器的可执行断言。
 - 新增内部 `Initearth\ThinkResponse\support\HttpStatusCache`：业务码前缀 → HTTP 状态码、HTTP 状态码 → 响应状态的进程内缓存表；该类不在公开 API 清单内。
+- 新增 `tools/check-coverage.php` 与 `tools/calibrate-coverage.php`：Clover 覆盖率报告校验与阈值校准建议。
+- CI 新增四道独立门禁：覆盖率（PHP 8.4 + pcov，校验语句 / 方法 / 条件覆盖率阈值）、最低依赖（`composer update --prefer-lowest` 后跑测试）、依赖审计（`composer audit` 与 npm 审计策略）与文档站构建。
+- 新增 `release` 工作流：手动指定版本号后校验版本格式与标签唯一性、跑完门禁、提版 CHANGELOG、打 `v{version}` 标签并推送 main。
+- 新增 `release-drafter` 工作流与配置：按 Conventional Commits 标签自动归类发布说明，`v{version}` 统一命名。
+- 新增 `dependabot` 配置：Composer、npm 与 GitHub Actions 依赖按周更新，依赖类 PR 自动带 `skip-changelog` 标签。
+- 新增 PR 模板与 Issue 模板（缺陷反馈 / 功能建议）。
+- 新增 `tools/check-npm-audit.mjs` 与 `security/audit-allowlist.json`：npm 依赖审计策略，按公告 ID 维护白名单并登记原因、复核日期与过期日期；公告出现可用修复、白名单过期或严重级别漂移时门禁失败。
+- 新增 `tools/check-npm-audit.test.mjs`：审计策略自测（8 例），覆盖白名单命中、过期、不再命中、出现可用修复、严重级别不一致与未登记公告等分支。
 
 ### Changed
 
@@ -39,6 +47,10 @@ description: think-response 各版本的变更记录与升级提示。
 - **破坏性**：`messages` 与 `default_message` 的配置合并语义由按键深合并改为整块替换，与 `exception.map` 的既有规则一致：宿主一旦给出这两个配置块，包内默认项不再按键合并。升级提示：此前只声明了部分业务码消息（例如仅写 `200`）的宿主，需把其余默认项一并写回配置，否则未声明的业务码会回落到内置 HTTP 状态码描述（如 500 → 「服务器内部错误」）。
 - 内置 HTTP 状态码中文文案不再由本包维护副本：`Status::message()` 在枚举文案未命中时改为直接取自上游 `HttpStatusCode::MESSAGES`，两包文案不再各自维护、不会漂移。
 - `php think response:config` 的输出改为按最长键动态对齐，所有行的冒号落在同一列，便于逐行比对。
+- CI 收敛为单条 `composer check`：原先分散的校验步骤合并为一条聚合门禁，与本地执行方式一致，失败时仍可在日志中定位到具体步骤。
+- 文档站工作流新增 PR 与 main 构建校验；tag 推送时构建产物经 artifact 传递给部署任务，部署内容与校验内容一致。
+- CI 依赖安装由 `composer install` 改为 `composer update`：本包是库，`composer.lock` 不纳入版本库（遵循 Composer 官方约定），显式声明解析行为；依赖审计针对当次解析结果执行。
+- npm 依赖审计由 `npm audit` 改为策略化审计：VitePress 依赖链上的 vite / esbuild 开发服务器类公告当前没有可用修复版本，按公告 ID 登记白名单并定期复核；未登记的高危公告、以及 strict 模式下的中危公告直接失败。
 
 ### Removed
 
@@ -52,6 +64,7 @@ description: think-response 各版本的变更记录与升级提示。
 - `exception.map` 的 `code` 改为在配置期校验枚举 backing 类型：string-backed 枚举在 `strict` 下抛出 `ResponseException`（指明出问题的枚举类与 case），在 `coerce` 下回落为 500，不再拖到响应渲染阶段才暴露。
 - `EnumI18n` 不可用时不再让整条响应失败：`Service` 记录告警并降级为 `NullEnumLabeler`，响应链路继续走内置兜底文案。
 - `Service` 读取 `think_response` 配置改为从完整配置中取值：避开 `think\Config::get()` 单段键走 `pull(): array` 在配置值非数组时抛出的 `TypeError`，改为抛出可读的 `ResponseException`。
+- `composer analyse` 显式指定 `--memory-limit=512M`：PHPStan 并行工作进程默认继承 `php.ini` 的 `memory_limit`，在 128M 上限的环境下会直接崩溃，门禁不再依赖本机 php.ini 配置。
 
 ### Performance
 

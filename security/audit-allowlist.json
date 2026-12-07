@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "GHSA-67MH-4WV8-2F99",
+      "package": "esbuild",
+      "severity": "moderate",
+      "reason": "仅影响 VitePress 构建期开发服务器，不进入文档站静态产物；当前没有可用修复版本。",
+      "reviewedAt": "2026-12-07",
+      "expiresAt": "2027-03-07"
+    },
+    {
+      "id": "GHSA-4W7W-66W2-5VF9",
+      "package": "vite",
+      "severity": "moderate",
+      "reason": "仅影响 VitePress 构建期开发服务器，不进入文档站静态产物；当前没有可用修复版本。",
+      "reviewedAt": "2026-12-07",
+      "expiresAt": "2027-03-07"
+    },
+    {
+      "id": "GHSA-V6WH-96G9-6WX3",
+      "package": "vite",
+      "severity": "moderate",
+      "reason": "仅影响 Windows 本机开发服务器与编辑器启动链路，不进入文档站静态产物；当前没有可用修复版本。",
+      "reviewedAt": "2026-12-07",
+      "expiresAt": "2027-03-07"
+    },
+    {
+      "id": "GHSA-698V-4R3X-3VCV",
+      "package": "vite",
+      "severity": "moderate",
+      "reason": "仅影响 Windows 本机开发服务器与编辑器启动链路，不进入文档站静态产物；当前没有可用修复版本。",
+      "reviewedAt": "2026-12-07",
+      "expiresAt": "2027-03-07"
+    },
+    {
+      "id": "GHSA-R825-W8MM-5PXW",
+      "package": "vite",
+      "severity": "moderate",
+      "reason": "仅影响 Windows 本机开发服务器与编辑器启动链路，不进入文档站静态产物；当前没有可用修复版本。",
+      "reviewedAt": "2026-12-07",
+      "expiresAt": "2027-03-07"
+    },
+    {
+      "id": "GHSA-587H-7WMJ-H5PM",
+      "package": "vite",
+      "severity": "high",
+      "reason": "仅影响 Windows 本机开发服务器与编辑器启动链路，不进入文档站静态产物；当前没有可用修复版本。",
+      "reviewedAt": "2026-12-07",
+      "expiresAt": "2027-03-07"
+    },
+    {
+      "id": "GHSA-9JRQ-W75R-8GCW",
+      "package": "vite",
+      "severity": "low",
+      "reason": "仅影响 VitePress 构建期开发服务器，不进入文档站静态产物；当前没有可用修复版本。",
+      "reviewedAt": "2026-12-07",
+      "expiresAt": "2027-03-07"
+    },
+    {
+      "id": "GHSA-RQ7H-C2JC-7F22",
+      "package": "vite",
+      "severity": "moderate",
+      "reason": "仅影响 VitePress 构建期开发服务器，不进入文档站静态产物；当前没有可用修复版本。",
+      "reviewedAt": "2026-12-07",
+      "expiresAt": "2027-03-07"
+    },
+    {
+      "id": "GHSA-FX2H-PF6J-XCFF",
+      "package": "vite",
+      "severity": "moderate",
+      "reason": "仅影响 Windows 本机开发服务器的文件访问检查，不进入文档站静态产物；当前没有可用修复版本。",
+      "reviewedAt": "2026-12-07",
+      "expiresAt": "2027-03-07"
+    }
+  ]
+}
