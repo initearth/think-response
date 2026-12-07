@@ -39,6 +39,12 @@ description: 可选异常处理器的开启方式、请求协商、异常映射�
 
 接管与跳过都会通过 `think\facade\Log::warning()` 记录告警，日志不可用时静默跳过，不影响应用启动。
 
+::: warning 注册顺序
+「宿主已绑定」只在 think-response 的 `register()` 执行那一刻判定，早于该时刻的绑定才会被 `auto` 策略识别。把 `think\exception\Handle` 的绑定放进 `app/provider.php` 最稳妥——框架在构造应用时即完成绑定；写在 `AppInit` 事件里同样早于服务注册。
+
+若宿主在更晚的时机才绑定（典型情况：宿主自己的服务在 `vendor/services.php` 中排在 think-response 之后），think-response 会先按 `auto` 接管，宿主随后的绑定再把处理器换回宿主实现。这种顺序下若要稳定保留宿主处理器，请显式设置 `exception.handler => skip`。
+:::
+
 ::: warning 接管后
 `replace` 会覆盖宿主异常处理器，宿主原有的异常响应格式与自定义映射将不再生效。覆盖前请确认 `json_mode` 与 `map` 规则符合预期。
 :::
@@ -76,12 +82,14 @@ description: 可选异常处理器的开启方式、请求协商、异常映射�
 
 | 字段 | 说明 |
 | --- | --- |
-| `code` | 业务码（int 或 BackedEnum），前三位同时决定 HTTP 状态码 |
+| `code` | 业务码（int 或 int-backed 的 BackedEnum），前三位同时决定 HTTP 状态码 |
 | `message` | 对外显示的消息 |
 | `expose` | 是否用异常自身消息覆盖 `message`（默认 false） |
 | `error` | 覆盖 `error` 字段 |
 | `headers` | 附加响应头 |
 | `options` | 传递给响应对象的选项 |
+
+`code` 传枚举时必须是 int-backed 枚举：业务码前三位要决定 HTTP 状态码，string-backed 枚举无法满足。配置期即会拦下——`strict` 下抛出 `ResponseException` 并指明出问题的枚举类与 case，`coerce` 下回落为 500。
 
 映射按继承距离匹配；配置中给出 `map` 时完整替换默认规则。`expose = true` 时用异常自身消息覆盖配置消息；未匹配异常只有在 `debug` 生效时才暴露原始消息。
 

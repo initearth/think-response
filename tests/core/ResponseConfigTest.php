@@ -111,6 +111,38 @@ final class ResponseConfigTest extends TestCase
         ]);
     }
 
+    public function testExceptionMapRejectsStringBackedEnumCode(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessageMatches(
+            '/code enum ' . preg_quote(StringBackedErrorCode::class, '/')
+            . '::FAILED must have an integer-backed value/'
+        );
+
+        ResponseConfig::fromArray([
+            'code_policy' => 'strict',
+            'exception'   => [
+                'map' => [
+                    ValidateException::class => ['code' => StringBackedErrorCode::FAILED],
+                ],
+            ],
+        ]);
+    }
+
+    public function testExceptionMapCoercesStringBackedEnumCodeWhenNotStrict(): void
+    {
+        $config = ResponseConfig::fromArray([
+            'code_policy' => 'coerce',
+            'exception'   => [
+                'map' => [
+                    ValidateException::class => ['code' => StringBackedErrorCode::FAILED],
+                ],
+            ],
+        ]);
+
+        self::assertSame(500, $config->exception->map[ValidateException::class]->code);
+    }
+
     public function testFieldConfigIsRejected(): void
     {
         $this->expectException(InvalidArgumentException::class);
@@ -259,4 +291,9 @@ final class ResponseConfigTest extends TestCase
 
         self::assertSame([], $config->exception->map);
     }
+}
+
+enum StringBackedErrorCode: string
+{
+    case FAILED = 'failed';
 }
