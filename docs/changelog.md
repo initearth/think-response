@@ -11,6 +11,8 @@ description: think-response 各版本的变更记录与升级提示。
 
 ## [Unreleased]
 
+## [9.0.0] - 2026-12-07
+
 ### Added
 
 - `ResponseIntent` 成为唯一状态码分类入口，新增 `Code::intent()` / `Code::isFailure()`；`ResponseStatus` 仅描述响应载荷状态。
@@ -305,7 +307,8 @@ description: think-response 各版本的变更记录与升级提示。
 - `config/response.php` 默认配置与 `helper.php` 辅助函数。
 - README 使用说明与 Apache-2.0 许可证。
 
-[Unreleased]: https://github.com/initearth/think-response/compare/v8.0.1...HEAD
+[Unreleased]: https://github.com/initearth/think-response/compare/v9.0.0...HEAD
+[9.0.0]: https://github.com/initearth/think-response/releases/tag/v9.0.0
 [8.0.1]: https://github.com/initearth/think-response/releases/tag/v8.0.1
 [8.0.0]: https://github.com/initearth/think-response/releases/tag/v8.0.0
 [7.1.0]: https://github.com/initearth/think-response/releases/tag/v7.1.0
