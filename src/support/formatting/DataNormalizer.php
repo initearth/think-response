@@ -84,6 +84,24 @@ final class DataNormalizer
 
                 $value[$key] = $this->normalize($item, $depth + 1, $visited);
             }
+
+            return $value;
+        }
+
+        if (is_object($value)) {
+            // 普通对象按公开属性归一化：保证内部 BackedEnum 也遵循 enum_output，
+            // 且与 json_encode() 对普通对象只输出 public 属性的语义一致。
+            $properties = get_object_vars($value);
+            $normalized = [];
+            foreach ($properties as $key => $item) {
+                if (!is_array($item) && !is_object($item) && !is_scalar($item) && $item !== null) {
+                    throw new ResponseException('Unsupported value in payload.');
+                }
+
+                $normalized[$key] = $this->normalize($item, $depth + 1, $visited);
+            }
+
+            return $normalized;
         }
 
         return $value;

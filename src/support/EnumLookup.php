@@ -34,6 +34,13 @@ final class EnumLookup
      */
     private static array $probe = [];
 
+    /**
+     * case 名可读回退缓存：枚举类|case 名 => 文案。
+     *
+     * @var array<string, string>
+     */
+    private static array $fallbacks = [];
+
     public static function case(string $enumClass, BackedEnum|int|string $code): ?BackedEnum
     {
         $probe = self::probe($enumClass);
@@ -110,7 +117,13 @@ final class EnumLookup
      */
     public static function fallback(BackedEnum $case): string
     {
-        return mb_convert_case(str_replace('_', ' ', $case->name), MB_CASE_TITLE, 'UTF-8');
+        $key = $case::class . '|' . $case->name;
+
+        return self::$fallbacks[$key] ??= mb_convert_case(
+            str_replace('_', ' ', $case->name),
+            MB_CASE_TITLE,
+            'UTF-8'
+        );
     }
 
     /**
@@ -123,6 +136,7 @@ final class EnumLookup
     {
         self::$index = [];
         self::$probe = [];
+        self::$fallbacks = [];
     }
 
     /**

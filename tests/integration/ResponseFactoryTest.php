@@ -15,25 +15,22 @@ use think\response\View as ViewResponse;
 
 final class ResponseFactoryTest extends TestCase
 {
-    public function testTemplateViewInstanceIsReusedAcrossRenders(): void
+    public function testTemplateVariablesDoNotLeakAcrossRenders(): void
     {
         $factory = new ResponseFactory(new App(sys_get_temp_dir()), ResponseConfig::fromArray());
 
-        $first  = $factory->createHtml('', [], 200, [], []);
+        $first  = $factory->createHtml('', ['title' => '第一次', 'message' => '内容一'], 200, [], []);
         $second = $factory->createHtml('', [], 200, [], []);
 
-        $view = $this->view($factory);
+        self::assertStringContainsString('第一次', $first->getContent());
+        self::assertStringNotContainsString('第一次', $second->getContent());
+        self::assertStringContainsString('维护中', $second->getContent());
 
-        self::assertInstanceOf(TemplateView::class, $view);
-        self::assertSame($view, $this->responseView($first));
-        self::assertSame($view, $this->responseView($second));
-    }
-
-    public function testTemplateViewInstanceIsCreatedLazily(): void
-    {
-        $factory = new ResponseFactory(new App(sys_get_temp_dir()), ResponseConfig::fromArray());
-
-        self::assertNull($this->view($factory));
+        $firstView  = $this->responseView($first);
+        $secondView = $this->responseView($second);
+        self::assertInstanceOf(TemplateView::class, $firstView);
+        self::assertInstanceOf(TemplateView::class, $secondView);
+        self::assertNotSame($firstView, $secondView);
     }
 
     public function testCustomTemplatePathIsUsed(): void
@@ -43,13 +40,10 @@ final class ResponseFactoryTest extends TestCase
             ResponseConfig::fromArray(['template_path' => '/tmp/templates'])
         );
 
-        $factory->createHtml('', [], 200, [], []);
+        $response = $factory->createHtml('', [], 200, [], []);
+        $view     = $this->responseView($response);
 
-        $view = $this->view($factory);
-        if (!$view instanceof TemplateView) {
-            self::fail('Template view instance is missing.');
-        }
-
+        self::assertInstanceOf(TemplateView::class, $view);
         $config = $this->resolveConfig($view);
 
         self::assertSame('/tmp/templates' . DIRECTORY_SEPARATOR, $config['view_path']);
@@ -74,14 +68,6 @@ final class ResponseFactoryTest extends TestCase
             @unlink($template);
             @rmdir($directory);
         }
-    }
-
-    private function view(ResponseFactory $factory): ?TemplateView
-    {
-        $property = new ReflectionProperty(ResponseFactory::class, 'view');
-        $value    = $property->getValue($factory);
-
-        return $value instanceof TemplateView ? $value : null;
     }
 
     private function responseView(ViewResponse $response): mixed

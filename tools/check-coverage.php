@@ -112,7 +112,11 @@ function coverageParseThresholdArguments(array $arguments): array
     $thresholds = coverageDefaultThresholds();
     foreach ($arguments as $argument) {
         if (is_numeric($argument)) {
-            $thresholds['statements'] = (float) $argument;
+            $value = (float) $argument;
+            if ($value < 0 || $value > 100) {
+                throw new InvalidArgumentException(sprintf('statements 阈值必须在 0 到 100 之间'));
+            }
+            $thresholds['statements'] = $value;
 
             continue;
         }

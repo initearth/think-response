@@ -236,10 +236,12 @@ final class FormatterTest extends TestCase
 
     public function testNoContentHasEmptyBody(): void
     {
-        $response = (api_response())->success([], '', 204);
+        foreach ([204, 205] as $status) {
+            $response = (api_response())->success([], '', $status);
 
-        self::assertSame(204, $response->getCode());
-        self::assertSame('', $response->getContent());
+            self::assertSame($status, $response->getCode());
+            self::assertSame('', $response->getContent());
+        }
     }
 
     public function testRedirectReturns302WithSuccessStatus(): void

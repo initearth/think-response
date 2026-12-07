@@ -89,6 +89,14 @@ final class CoverageToolTest extends TestCase
         \coverageParseThresholdArguments(['--statements=120']);
     }
 
+    public function testRejectsOutOfRangePositionalThreshold(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('statements 阈值必须在 0 到 100 之间');
+
+        \coverageParseThresholdArguments(['120']);
+    }
+
     /**
      * 构造一份 Clover 报告：文件级 metrics 刻意与项目级不同，
      * 用于确认解析器取的是项目汇总而不是首个文件。

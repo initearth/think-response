@@ -51,7 +51,7 @@
 | `topthink/think-view` | `^2.0` |
 | `initearth/think-enums` | `^1.3` |
 
-`initearth/think-enums` 使用稳定 tag 约束，不锁定提交哈希；不提交 `composer.lock`，CI 使用 `composer install` 解析满足约束的最新稳定版本。
+`initearth/think-enums` 使用稳定 tag 约束，不锁定提交哈希；不提交 `composer.lock`，CI 使用 `composer update` 解析满足约束的最新稳定版本。
 
 `html()` 使用 `topthink/think-view` 的 `think` 模板驱动；未配置 `template_path` 时，相对模板与内置默认模板都从本包的 `resources` 目录解析。
 

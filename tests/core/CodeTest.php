@@ -69,7 +69,6 @@ final class CodeTest extends TestCase
             $parsed = Code::parse($code);
 
             self::assertSame($code, $parsed->httpStatus, (string) $code);
-            self::assertSame(Code::httpStatus($code), $parsed->httpStatus, (string) $code);
         }
     }
 
@@ -79,7 +78,6 @@ final class CodeTest extends TestCase
             $parsed = Code::parse($code);
 
             self::assertSame(intdiv($code, 1000), $parsed->httpStatus, (string) $code);
-            self::assertSame(Code::httpStatus($code), $parsed->httpStatus, (string) $code);
         }
     }
 
@@ -175,9 +173,9 @@ final class CodeTest extends TestCase
 
     public function testIsValidAgreesWithParsedHttpStatus(): void
     {
-        foreach ([200, 200101, 404001, 500102] as $code) {
+        foreach ([200 => 200, 200101 => 200, 404001 => 404, 500102 => 500] as $code => $expectedStatus) {
             self::assertTrue(Code::isValid($code), (string) $code);
-            self::assertSame(Code::parse($code)->httpStatus, Code::httpStatus($code), (string) $code);
+            self::assertSame($expectedStatus, Code::httpStatus($code), (string) $code);
         }
 
         foreach ([0, 99, 600, 99999, 600000, 999999] as $code) {

@@ -19,7 +19,11 @@ final readonly class PaginationFormatter
      */
     public function format(Paginator $paginator): array
     {
+        // 同一分页器的页码/末页/hasMore 在 links() 与结果元数据中都会被用到，
+        // 入口解析一次后向下传递，避免重复调用宿主分页器方法。
+        $current  = $this->currentPage($paginator);
         $lastPage = $this->lastPage($paginator);
+        $hasMore  = $this->hasMore($paginator, $current, $lastPage);
 
         return [
             'data' => $this->normalizer->normalize($this->items($paginator)) ?? [],
@@ -27,12 +31,12 @@ final readonly class PaginationFormatter
                 'pagination' => [
                     'count'        => $this->count($paginator),
                     'per_page'     => $this->listRows($paginator),
-                    'current_page' => $this->currentPage($paginator),
+                    'current_page' => $current,
                     'last_page'    => $lastPage,
                     'total'        => $this->total($paginator),
                     'total_pages'  => $lastPage,
-                    'has_more'     => $this->hasMore($paginator),
-                    'links'        => $this->links($paginator),
+                    'has_more'     => $hasMore,
+                    'links'        => $this->links($paginator, $current, $hasMore),
                 ],
             ],
         ];
@@ -116,18 +120,18 @@ final readonly class PaginationFormatter
      *
      * @param Paginator<mixed> $paginator
      */
-    private function hasMore(Paginator $paginator): bool
+    private function hasMore(Paginator $paginator, ?int $current = null, ?int $lastPage = null): bool
     {
         try {
             return $paginator->hasMore();
         } catch (Throwable) {
-            $lastPage = $this->lastPage($paginator);
+            $lastPage ??= $this->lastPage($paginator);
 
             if ($lastPage === null) {
                 return false;
             }
 
-            return $this->currentPage($paginator) < $lastPage;
+            return ($current ?? $this->currentPage($paginator)) < $lastPage;
         }
     }
 
@@ -135,9 +139,10 @@ final readonly class PaginationFormatter
      * @param Paginator<mixed> $paginator
      * @return array<string, mixed>
      */
-    private function links(Paginator $paginator): array
+    private function links(Paginator $paginator, ?int $current = null, ?bool $hasMore = null): array
     {
-        $current  = $this->currentPage($paginator);
+        $current ??= $this->currentPage($paginator);
+        $hasMore ??= $this->hasMore($paginator, $current);
         $previous = null;
         $next     = null;
 
@@ -148,7 +153,7 @@ final readonly class PaginationFormatter
                 $previous = $urls[$current - 1] ?? null;
             }
 
-            if ($this->hasMore($paginator)) {
+            if ($hasMore) {
                 $next = $urls[$current + 1] ?? null;
             }
         } catch (Throwable) {

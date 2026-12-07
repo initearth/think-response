@@ -105,6 +105,51 @@ final class HandleTest extends TestCase
         self::assertSame(['custom' => ['替换错误']], $spy->arguments[2]);
     }
 
+    public function testExplicitNullMappedErrorSuppressesValidateExceptionError(): void
+    {
+        [$app, $spy, $config] = $this->appWithResponseSpy([
+            'json_mode' => 'always',
+            'map'    => [
+                ValidateException::class => [
+                    'code'    => 422,
+                    'message' => '验证失败',
+                    'error'   => null,
+                ],
+            ],
+        ]);
+
+        (new Handle($app, $config, $this->responseFor($app)))->render(
+            new Request(),
+            new ValidateException(['email' => ['邮箱不能为空']])
+        );
+
+        self::assertNull($spy->arguments[2]);
+    }
+
+    public function testMoreSpecificInterfaceMappingWins(): void
+    {
+        [$app, $spy, $config] = $this->appWithResponseSpy([
+            'json_mode' => 'always',
+            'map'    => [
+                BaseMappedInterface::class => [
+                    'code'    => 400111,
+                    'message' => '基础接口',
+                ],
+                ChildMappedInterface::class => [
+                    'code'    => 422111,
+                    'message' => '具体接口',
+                ],
+            ],
+        ]);
+
+        (new Handle($app, $config, $this->responseFor($app)))->render(
+            new Request(),
+            new InterfaceMappedException()
+        );
+
+        self::assertSame('具体接口', $spy->arguments[0]);
+    }
+
     public function testMappedExceptionAcceptsBackedEnumCode(): void
     {
         [$app, $spy, $config] = $this->appWithResponseSpy([
@@ -148,6 +193,21 @@ final class HandleTest extends TestCase
             [
                 'json_mode' => 'always',
                 'map'    => [\LogicException::class => ['code' => 999]],
+            ],
+            ['code_policy' => 'strict']
+        );
+
+        $this->expectException(InvalidArgumentException::class);
+
+        (new Handle($app, $config, $this->responseFor($app)))->render(new Request(), new \LogicException('boom'));
+    }
+
+    public function testStrictCodeRejectsSuccessMappedCode(): void
+    {
+        [$app, $spy, $config] = $this->appWithResponseSpy(
+            [
+                'json_mode' => 'always',
+                'map'    => [\LogicException::class => ['code' => 200000]],
             ],
             ['code_policy' => 'strict']
         );
@@ -224,6 +284,17 @@ final class HandleTest extends TestCase
         self::assertSame(['邮箱不能为空'], $errors['email']);
         self::assertArrayNotHasKey('exception', $errors);
         self::assertArrayNotHasKey('trace', $errors);
+    }
+
+    public function testHttpExceptionIsMappedWithHeaders(): void
+    {
+        [$app, $spy, $config] = $this->appWithResponseSpy(['json_mode' => 'always']);
+        $exception = new \think\exception\HttpException(418, 'teapot', null, ['X-Teapot' => 'yes']);
+
+        $response = (new Handle($app, $config, $this->responseFor($app)))->render(new Request(), $exception);
+
+        self::assertSame(418, $spy->arguments[1]);
+        self::assertSame('yes', $response->getHeader('X-Teapot'));
     }
 
     public function testAcceptJsonSelectsJsonResponse(): void
@@ -340,6 +411,18 @@ final class HandleTest extends TestCase
 
         return [$app, $spy, $config];
     }
+}
+
+interface BaseMappedInterface extends \Throwable
+{
+}
+
+interface ChildMappedInterface extends BaseMappedInterface
+{
+}
+
+class InterfaceMappedException extends \RuntimeException implements ChildMappedInterface
+{
 }
 
 final class FormatterSpy implements FormatterContract

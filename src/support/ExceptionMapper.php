@@ -51,6 +51,7 @@ final class ExceptionMapper
         $headers = [];
         $options = [];
         $errors = null;
+        $errorsResolved = false;
         $code = HttpStatusCode::INTERNAL_SERVER_ERROR->value;
         $message = '';
 
@@ -77,12 +78,13 @@ final class ExceptionMapper
             $options = $matched->options;
             if ($matched->hasError) {
                 $errors = $matched->error;
+                $errorsResolved = true;
             }
         } elseif ($debug) {
             $message = $e->getMessage();
         }
 
-        if ($e instanceof ValidateException && $errors === null) {
+        if ($e instanceof ValidateException && !$errorsResolved) {
             $errors = $e->getError();
         }
 
@@ -161,12 +163,30 @@ final class ExceptionMapper
             }
             $seen[$current] = true;
 
+            // class_implements() 会返回全部祖先接口；若全部按 +1 入队，
+            // 子接口与父接口距离相同，更具体的接口映射就无法胜出。
+            // 直接接口 = 实现列表中不被列表内其他接口继承的那些。
             $parents = class_parents($current);
             $parents = is_array($parents) ? array_values($parents) : [];
+            $directParent = $parents[0] ?? null;
+
             $interfaces = class_implements($current);
             $interfaces = is_array($interfaces) ? array_values($interfaces) : [];
+            $directInterfaces = [];
+            foreach ($interfaces as $candidate) {
+                foreach ($interfaces as $other) {
+                    if ($candidate === $other) {
+                        continue;
+                    }
+                    $otherParents = class_implements($other);
+                    if (is_array($otherParents) && isset($otherParents[$candidate])) {
+                        continue 2;
+                    }
+                }
+                $directInterfaces[] = $candidate;
+            }
 
-            foreach ([...$parents, ...$interfaces] as $parent) {
+            foreach (array_filter([$directParent, ...$directInterfaces], is_string(...)) as $parent) {
                 if (!isset($seen[$parent])) {
                     $queue[] = [$parent, $distance + 1];
                 }
