@@ -24,9 +24,21 @@ final class EnumLookup
      */
     private static array $index = [];
 
+    /**
+     * 枚举类探测结果缓存：枚举类 => [收窄后的枚举类, tryFromValue 调用器]。
+     *
+     * 探测只依赖类定义，进程内不会变化，因此每个枚举类只探测一次：
+     * 之后直接复用缓存，不再逐次回访类反射。
+     *
+     * @var array<string, array{class: (class-string<BackedEnum>)|null, tryFromValue: (callable(int|string): mixed)|null}>
+     */
+    private static array $probe = [];
+
     public static function case(string $enumClass, BackedEnum|int|string $code): ?BackedEnum
     {
-        if (!enum_exists($enumClass) || !is_subclass_of($enumClass, BackedEnum::class)) {
+        $probe = self::probe($enumClass);
+        $class = $probe['class'];
+        if ($class === null) {
             return null;
         }
 
@@ -35,9 +47,10 @@ final class EnumLookup
         // 在「查枚举 case」的查询路径上抛异常属于误用。
         $value = $code instanceof BackedEnum ? $code->value : $code;
 
-        if (method_exists($enumClass, 'tryFromValue')) {
+        $tryFromValue = $probe['tryFromValue'];
+        if ($tryFromValue !== null) {
             try {
-                $case = $enumClass::tryFromValue($value);
+                $case = $tryFromValue($value);
 
                 return $case instanceof BackedEnum ? $case : null;
             } catch (Throwable) {
@@ -45,7 +58,34 @@ final class EnumLookup
             }
         }
 
-        return self::index($enumClass)[self::key($value)] ?? null;
+        return self::index($class)[self::key($value)] ?? null;
+    }
+
+    /**
+     * 探测并缓存枚举类的可用性与值查找方式。
+     *
+     * @return array{class: (class-string<BackedEnum>)|null, tryFromValue: (callable(int|string): mixed)|null}
+     */
+    private static function probe(string $enumClass): array
+    {
+        if (isset(self::$probe[$enumClass])) {
+            return self::$probe[$enumClass];
+        }
+
+        if (!enum_exists($enumClass) || !is_subclass_of($enumClass, BackedEnum::class)) {
+            return self::$probe[$enumClass] = ['class' => null, 'tryFromValue' => null];
+        }
+
+        $tryFromValue = null;
+        if (method_exists($enumClass, 'tryFromValue')) {
+            // 在收窄作用域内绑定调用器：探测结果随缓存复用，
+            // 后续查询不再逐次回访类反射。
+            $resolved = $enumClass;
+
+            $tryFromValue = static fn (int|string $value): mixed => $resolved::tryFromValue($value);
+        }
+
+        return self::$probe[$enumClass] = ['class' => $enumClass, 'tryFromValue' => $tryFromValue];
     }
 
     /**

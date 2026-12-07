@@ -10,6 +10,7 @@ use Initearth\ThinkResponse\enums\CodePolicy;
 use Initearth\ThinkResponse\enums\ResponseIntent;
 use Initearth\ThinkResponse\enums\ResponseStatus;
 use Initearth\ThinkResponse\exception\ResponseException;
+use Initearth\ThinkResponse\support\HttpStatusCache;
 
 final readonly class Code
 {
@@ -40,11 +41,11 @@ final readonly class Code
     public static function isValid(int $code): bool
     {
         if ($code >= 100 && $code <= 599) {
-            return HttpStatusCode::hasValue($code);
+            return HttpStatusCache::httpStatus($code) !== null;
         }
 
         if ($code >= 100000 && $code <= 599999) {
-            return HttpStatusCode::hasValue(self::prefix($code));
+            return HttpStatusCache::httpStatus(self::prefix($code)) !== null;
         }
 
         return false;
@@ -52,18 +53,14 @@ final readonly class Code
 
     public static function httpStatus(BackedEnum|int $code): int
     {
-        $prefix = self::prefix(self::value($code));
+        $status = HttpStatusCache::httpStatus(self::prefix(self::value($code)));
 
-        if (!HttpStatusCode::hasValue($prefix)) {
-            return HttpStatusCode::INTERNAL_SERVER_ERROR->value;
-        }
-
-        return HttpStatusCode::fromValue($prefix)->value;
+        return $status ?? HttpStatusCode::INTERNAL_SERVER_ERROR->value;
     }
 
     public static function status(BackedEnum|int $code): ResponseStatus
     {
-        return self::statusFromHttp(self::httpStatus($code));
+        return HttpStatusCache::responseStatus(self::httpStatus($code));
     }
 
     public static function parse(BackedEnum|int $value, CodePolicy $policy = CodePolicy::STRICT): self
@@ -74,18 +71,18 @@ final readonly class Code
         $prefix = self::prefix($code);
         $valid  = ($code >= 100 && $code <= 599) || ($code >= 100000 && $code <= 599999);
 
-        if (!$valid || !HttpStatusCode::hasValue($prefix)) {
+        $httpStatus = $valid ? HttpStatusCache::httpStatus($prefix) : null;
+
+        if ($httpStatus === null) {
             if ($policy === CodePolicy::STRICT) {
                 throw new ResponseException(sprintf('Invalid response code: %d', $code));
             }
 
-            $code   = HttpStatusCode::INTERNAL_SERVER_ERROR->value;
-            $prefix = HttpStatusCode::INTERNAL_SERVER_ERROR->value;
+            $code       = HttpStatusCode::INTERNAL_SERVER_ERROR->value;
+            $httpStatus = HttpStatusCode::INTERNAL_SERVER_ERROR->value;
         }
 
-        $httpStatus = HttpStatusCode::fromValue($prefix)->value;
-
-        return new self($code, $httpStatus, self::statusFromHttp($httpStatus));
+        return new self($code, $httpStatus, HttpStatusCache::responseStatus($httpStatus));
     }
 
     public static function forIntent(
@@ -127,16 +124,6 @@ final readonly class Code
     private static function prefix(int $code): int
     {
         return $code >= 100000 ? intdiv($code, 1000) : $code;
-    }
-
-    private static function statusFromHttp(int $httpStatus): ResponseStatus
-    {
-        return match (true) {
-            $httpStatus >= HttpStatusCode::BAD_REQUEST->value
-                && $httpStatus < HttpStatusCode::INTERNAL_SERVER_ERROR->value => ResponseStatus::ERROR,
-            $httpStatus >= HttpStatusCode::INTERNAL_SERVER_ERROR->value => ResponseStatus::FAIL,
-            default => ResponseStatus::SUCCESS,
-        };
     }
 
     private static function matchesIntent(int $httpStatus, ResponseIntent $intent): bool
