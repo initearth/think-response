@@ -38,34 +38,6 @@ final class ServiceTest extends TestCase
         Container::setInstance(new Container());
     }
 
-    private function app(bool $exceptionEnabled = false, string $handler = 'auto'): App
-    {
-        $app = new App(sys_get_temp_dir());
-        $app->config->set([
-            'think_response' => ['exception' => ['enable' => $exceptionEnabled, 'handler' => $handler]],
-        ]);
-        $lang = new Lang($app);
-        $lang->setLangSet('zh-cn');
-        $app->instance('lang', $lang);
-        $app->instance(EnumI18n::class, new EnumI18n($lang, dirname(__DIR__) . '/lang'));
-
-        return $app;
-    }
-
-    /**
-     * 构造一个没有注册 EnumI18n 的应用：模拟宿主未启用 think-enums 服务的场景。
-     */
-    private function appWithoutEnumI18n(): App
-    {
-        $app = new App(sys_get_temp_dir());
-        $app->config->set(['think_response' => []]);
-        $lang = new Lang($app);
-        $lang->setLangSet('zh-cn');
-        $app->instance('lang', $lang);
-
-        return $app;
-    }
-
     public function testDefaultDoesNotReplaceExceptionHandler(): void
     {
         $app = $this->app();
@@ -206,6 +178,34 @@ final class ServiceTest extends TestCase
         $this->expectExceptionMessage('Config [think_response] must only contain string keys, got int key.');
 
         (new Service($app))->register();
+    }
+
+    private function app(bool $exceptionEnabled = false, string $handler = 'auto'): App
+    {
+        $app = new App(sys_get_temp_dir());
+        $app->config->set([
+            'think_response' => ['exception' => ['enable' => $exceptionEnabled, 'handler' => $handler]],
+        ]);
+        $lang = new Lang($app);
+        $lang->setLangSet('zh-cn');
+        $app->instance('lang', $lang);
+        $app->instance(EnumI18n::class, new EnumI18n($lang, dirname(__DIR__) . '/lang'));
+
+        return $app;
+    }
+
+    /**
+     * 构造一个没有注册 EnumI18n 的应用：模拟宿主未启用 think-enums 服务的场景。
+     */
+    private function appWithoutEnumI18n(): App
+    {
+        $app = new App(sys_get_temp_dir());
+        $app->config->set(['think_response' => []]);
+        $lang = new Lang($app);
+        $lang->setLangSet('zh-cn');
+        $app->instance('lang', $lang);
+
+        return $app;
     }
 }
 

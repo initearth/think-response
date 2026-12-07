@@ -69,4 +69,16 @@ final class HttpStatusCache
 
         return $status;
     }
+
+    /**
+     * 清除全部缓存。
+     *
+     * 常驻内存场景（Swoole / Workerman）下，进程不会因 PHP-FPM 每次请求重置，
+     * 通常无需调用；当上游枚举表变更时可主动调用以强制重建缓存。
+     */
+    public static function flush(): void
+    {
+        self::$httpStatus = [];
+        self::$responseStatus = [];
+    }
 }

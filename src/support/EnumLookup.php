@@ -62,6 +62,70 @@ final class EnumLookup
     }
 
     /**
+     * 受控地读取文案。
+     *
+     * 上游严格缺文案模式会抛 MissingLabelException，此处视为「无文案」，
+     * 避免渲染响应时因文案缺失而整体失败。
+     */
+    public static function label(BackedEnum $case, EnumLabeler $labels, string $locale = 'enums'): ?string
+    {
+        if ($locale === '') {
+            return null;
+        }
+
+        try {
+            return $labels->label($case, $locale);
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    public static function description(BackedEnum $case, EnumLabeler $labels, string $locale = 'enums'): ?string
+    {
+        return self::label($case, $labels, $locale);
+    }
+
+    public static function enumDescription(BackedEnum $case, EnumLabeler $labels, string $locale = 'enums'): ?string
+    {
+        if ($case instanceof DescribedEnum) {
+            try {
+                return $case->responseDescription($labels, $locale);
+            } catch (Throwable) {
+                return null;
+            }
+        }
+
+        if ($case instanceof EnhancedEnum) {
+            return self::description($case, $labels, $locale);
+        }
+
+        return null;
+    }
+
+    /**
+     * case 名的可读回退。
+     *
+     * 与上游 EnumI18n 的回退算法保持一致（MB_CASE_TITLE），
+     * 避免同一枚举在两包中出现不同的可读名。
+     */
+    public static function fallback(BackedEnum $case): string
+    {
+        return mb_convert_case(str_replace('_', ' ', $case->name), MB_CASE_TITLE, 'UTF-8');
+    }
+
+    /**
+     * 清除全部缓存。
+     *
+     * 常驻内存场景下，枚举类集合在进程生命周期内不会改变，通常无需调用；
+     * 当运行时动态加载枚举类时可主动调用。
+     */
+    public static function flush(): void
+    {
+        self::$index = [];
+        self::$probe = [];
+    }
+
+    /**
      * 探测并缓存枚举类的可用性与值查找方式。
      *
      * @return array{class: (class-string<BackedEnum>)|null, tryFromValue: (callable(int|string): mixed)|null}
@@ -114,57 +178,5 @@ final class EnumLookup
     private static function key(int|string $value): string
     {
         return (is_int($value) ? 'i:' : 's:') . $value;
-    }
-
-    /**
-     * 受控地读取文案。
-     *
-     * 上游严格缺文案模式会抛 MissingLabelException，此处视为「无文案」，
-     * 避免渲染响应时因文案缺失而整体失败。
-     */
-    public static function label(BackedEnum $case, EnumLabeler $labels, string $locale = 'enums'): ?string
-    {
-        if ($locale === '') {
-            return null;
-        }
-
-        try {
-            return $labels->label($case, $locale);
-        } catch (Throwable) {
-            return null;
-        }
-    }
-
-    public static function description(BackedEnum $case, EnumLabeler $labels, string $locale = 'enums'): ?string
-    {
-        return self::label($case, $labels, $locale);
-    }
-
-    public static function enumDescription(BackedEnum $case, EnumLabeler $labels, string $locale = 'enums'): ?string
-    {
-        if ($case instanceof DescribedEnum) {
-            try {
-                return $case->responseDescription($labels, $locale);
-            } catch (Throwable) {
-                return null;
-            }
-        }
-
-        if ($case instanceof EnhancedEnum) {
-            return self::description($case, $labels, $locale);
-        }
-
-        return null;
-    }
-
-    /**
-     * case 名的可读回退。
-     *
-     * 与上游 EnumI18n 的回退算法保持一致（MB_CASE_TITLE），
-     * 避免同一枚举在两包中出现不同的可读名。
-     */
-    public static function fallback(BackedEnum $case): string
-    {
-        return mb_convert_case(str_replace('_', ' ', $case->name), MB_CASE_TITLE, 'UTF-8');
     }
 }

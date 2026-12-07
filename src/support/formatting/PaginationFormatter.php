@@ -48,11 +48,7 @@ final readonly class PaginationFormatter
      */
     private function items(Paginator $paginator): array
     {
-        try {
-            $items = $paginator->items();
-        } catch (Throwable) {
-            return [];
-        }
+        $items = $this->safe(static fn (): mixed => $paginator->items(), []);
 
         return is_array($items) ? $items : [];
     }
@@ -64,11 +60,7 @@ final readonly class PaginationFormatter
      */
     private function count(Paginator $paginator): int
     {
-        try {
-            return $paginator->count();
-        } catch (Throwable) {
-            return 0;
-        }
+        return $this->safe(static fn (): int => $paginator->count(), 0);
     }
 
     /**
@@ -78,11 +70,7 @@ final readonly class PaginationFormatter
      */
     private function listRows(Paginator $paginator): int
     {
-        try {
-            return $paginator->listRows();
-        } catch (Throwable) {
-            return 0;
-        }
+        return $this->safe(static fn (): int => $paginator->listRows(), 0);
     }
 
     /**
@@ -92,11 +80,7 @@ final readonly class PaginationFormatter
      */
     private function currentPage(Paginator $paginator): int
     {
-        try {
-            return $paginator->currentPage();
-        } catch (Throwable) {
-            return 1;
-        }
+        return $this->safe(static fn (): int => $paginator->currentPage(), 1);
     }
 
     /**
@@ -109,11 +93,7 @@ final readonly class PaginationFormatter
      */
     private function lastPage(Paginator $paginator): ?int
     {
-        try {
-            return $paginator->lastPage();
-        } catch (Throwable) {
-            return null;
-        }
+        return $this->safe(static fn (): int => $paginator->lastPage(), null);
     }
 
     /**
@@ -125,11 +105,7 @@ final readonly class PaginationFormatter
      */
     private function total(Paginator $paginator): ?int
     {
-        try {
-            return $paginator->total();
-        } catch (Throwable) {
-            return null;
-        }
+        return $this->safe(static fn (): int => $paginator->total(), null);
     }
 
     /**
@@ -183,5 +159,23 @@ final readonly class PaginationFormatter
             'previous' => $previous,
             'next'     => $next,
         ];
+    }
+
+    /**
+     * 调用分页器方法，异常时返回降级值。
+     *
+     * @template T
+     * @template F
+     * @param callable(): T $probe
+     * @param F $fallback
+     * @return T|F
+     */
+    private function safe(callable $probe, mixed $fallback): mixed
+    {
+        try {
+            return $probe();
+        } catch (Throwable) {
+            return $fallback;
+        }
     }
 }

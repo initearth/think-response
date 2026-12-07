@@ -93,14 +93,14 @@ final class Service extends BaseService
     }
 
     /**
-     * 记录接管策略告警；日志不可用时静默跳过，不影响应用启动。
+     * 记录接管策略告警；日志不可用时回退到 error_log，不影响应用启动。
      */
     private function warn(string $message): void
     {
         try {
             Log::warning($message);
         } catch (Throwable) {
-            // 日志不可用不应阻断启动流程。
+            error_log($message);
         }
     }
 

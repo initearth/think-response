@@ -16,34 +16,6 @@ use think\Paginator;
 
 final class FormatterTest extends TestCase
 {
-    /** @return array<string, mixed> */
-    private function defaultConfig(): array
-    {
-        $config = require __DIR__ . '/../../src/config.php';
-        if (!is_array($config)) {
-            return [];
-        }
-
-        $result = [];
-        foreach ($config as $key => $value) {
-            if (is_string($key)) {
-                $result[$key] = $value;
-            }
-        }
-
-        return $result;
-    }
-
-    /**
-     * 分页器方法在 think-orm v3 / v4 之间存在性不同，按运行时实际能力判断。
-     *
-     * @param Paginator<mixed> $paginator
-     */
-    private function paginatorSupports(Paginator $paginator, string $method): bool
-    {
-        return in_array($method, get_class_methods($paginator), true);
-    }
-
     public function testFormatSuccess(): void
     {
         $make_formatter = make_formatter($this->defaultConfig());
@@ -459,6 +431,33 @@ final class FormatterTest extends TestCase
         $this->expectExceptionMessage('redirect() requires a 3xx response code, got 200.');
 
         (api_response(['code_policy' => 'strict']))->redirect([], '', 200);
+    }
+    /** @return array<string, mixed> */
+    private function defaultConfig(): array
+    {
+        $config = require __DIR__ . '/../../src/config.php';
+        if (!is_array($config)) {
+            return [];
+        }
+
+        $result = [];
+        foreach ($config as $key => $value) {
+            if (is_string($key)) {
+                $result[$key] = $value;
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * 分页器方法在 think-orm v3 / v4 之间存在性不同，按运行时实际能力判断。
+     *
+     * @param Paginator<mixed> $paginator
+     */
+    private function paginatorSupports(Paginator $paginator, string $method): bool
+    {
+        return in_array($method, get_class_methods($paginator), true);
     }
 }
 

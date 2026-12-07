@@ -8,6 +8,7 @@ use Initearth\ThinkResponse\enums\CodePolicy;
 use Initearth\ThinkResponse\enums\ExceptionHandlerPolicy;
 use Initearth\ThinkResponse\enums\ExceptionJsonMode;
 use Initearth\ThinkResponse\exception\ResponseException;
+use Initearth\ThinkResponse\support\ConfigArray;
 use Throwable;
 
 final readonly class ExceptionConfig
@@ -32,11 +33,7 @@ final readonly class ExceptionConfig
      */
     public static function fromArray(array $config, CodePolicy $codePolicy, array $defaults = []): self
     {
-        foreach ($config as $key => $_) {
-            if (!in_array($key, self::ALLOWED_KEYS, true)) {
-                throw new ResponseException(sprintf('Unknown response.exception config key: %s', $key));
-            }
-        }
+        ConfigArray::assertAllowedKeys($config, self::ALLOWED_KEYS, 'response.exception config');
 
         $handlerValue = array_key_exists('handler', $config) ? $config['handler'] : ($defaults['handler'] ?? 'auto');
         $handler      = ExceptionHandlerPolicy::tryFrom(is_string($handlerValue) ? $handlerValue : '');
@@ -92,6 +89,11 @@ final readonly class ExceptionConfig
         $map = [];
         foreach ($source as $class => $options) {
             if (!is_string($class) || !is_a($class, Throwable::class, true)) {
+                trigger_error(sprintf(
+                    'response.exception.map: skipped invalid exception class key %s.',
+                    is_string($class) ? $class : get_debug_type($class)
+                ), E_USER_WARNING);
+
                 continue;
             }
 

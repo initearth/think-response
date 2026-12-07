@@ -12,12 +12,16 @@ $finder = Finder::create()
     ->ignoreVCS(true);
 
 return (new Config())
-    ->setRiskyAllowed(false)
+    ->setRiskyAllowed(true)
     ->setRules([
         '@PSR12' => true,
         'array_syntax' => ['syntax' => 'short'],
         'ordered_imports' => ['sort_algorithm' => 'alpha'],
         'no_unused_imports' => true,
         'trailing_comma_in_multiline' => true,
+        'strict_comparison' => true,
+        'strict_param' => true,
+        'no_superfluous_phpdoc_tags' => true,
+        'ordered_class_elements' => true,
     ])
     ->setFinder($finder);

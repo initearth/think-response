@@ -34,11 +34,7 @@ final readonly class ExceptionMapping
      */
     public static function fromArray(array $config, CodePolicy $codePolicy): self
     {
-        foreach ($config as $key => $_) {
-            if (!in_array($key, self::ALLOWED_KEYS, true)) {
-                throw new ResponseException(sprintf('Unknown response.exception.map key: %s', $key));
-            }
-        }
+        ConfigArray::assertAllowedKeys($config, self::ALLOWED_KEYS, 'response.exception.map');
 
         $code = $config['code'] ?? 500;
         if ($code instanceof BackedEnum) {

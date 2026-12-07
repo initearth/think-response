@@ -29,4 +29,14 @@ final class DefaultConfig
 
         return self::$cached;
     }
+
+    /**
+     * 清除默认配置缓存。
+     *
+     * 通常无需调用；当测试中动态修改 config.php 或运行时热更新配置时使用。
+     */
+    public static function flush(): void
+    {
+        self::$cached = null;
+    }
 }

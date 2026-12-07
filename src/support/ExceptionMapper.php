@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkResponse\support;
 
+use BackedEnum;
 use Initearth\ThinkEnums\enums\HttpStatusCode;
 use Initearth\ThinkResponse\contract\ResponsiveException;
 use Initearth\ThinkResponse\enums\CodePolicy;
@@ -94,10 +95,23 @@ final class ExceptionMapper
         );
     }
 
+    /**
+     * 清除继承距离缓存。
+     *
+     * 映射表在构造后不可变，缓存条目只增不减；通常无需调用，
+     * 常驻进程中映射异常类数量可预期时也不会造成内存压力。
+     */
+    public function flush(): void
+    {
+        $this->distanceCache = [];
+    }
+
     private function matchException(Throwable $e): ?ExceptionMapping
     {
         $distances = $this->distances($e::class);
-        $matches = [];
+        $best = null;
+        $bestDistance = PHP_INT_MAX;
+        $bestInterface = 0;
 
         foreach ($this->map as $class => $mapping) {
             $distance = $distances[$class] ?? PHP_INT_MAX;
@@ -105,24 +119,20 @@ final class ExceptionMapper
                 continue;
             }
 
-            $matches[] = [
-                'mapping' => $mapping,
-                'distance' => $distance,
-                'interface' => ($this->interfaceFlags[$class] ?? false) ? 1 : 0,
-                'order' => count($matches),
-            ];
+            // 类映射优先于接口映射；同距离、同类型时保留先注册者。
+            $interface = ($this->interfaceFlags[$class] ?? false) ? 1 : 0;
+            if (
+                $best === null
+                || $distance < $bestDistance
+                || ($distance === $bestDistance && $interface < $bestInterface)
+            ) {
+                $best = $mapping;
+                $bestDistance = $distance;
+                $bestInterface = $interface;
+            }
         }
 
-        if ($matches === []) {
-            return null;
-        }
-
-        usort($matches, static function (array $left, array $right): int {
-            return [$left['distance'], $left['interface'], $left['order']]
-                <=> [$right['distance'], $right['interface'], $right['order']];
-        });
-
-        return $matches[0]['mapping'];
+        return $best;
     }
 
     /**
@@ -166,13 +176,13 @@ final class ExceptionMapper
         return $this->distanceCache[$class] = $result;
     }
 
-    private function isFailureCode(int|\BackedEnum $code): bool
+    private function isFailureCode(int|BackedEnum $code): bool
     {
         return Code::isValid(Code::value($code))
             && Code::status($code) !== ResponseStatus::SUCCESS;
     }
 
-    private function resolveCode(int|\BackedEnum $code): Code
+    private function resolveCode(int|BackedEnum $code): Code
     {
         $resolved = Code::parse($code, $this->codePolicy);
 

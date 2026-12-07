@@ -171,9 +171,10 @@ public static function fromArray(array $config = []): self;
 
 ```php
 public static function all(): array;
+public static function flush(): void;
 ```
 
-包内默认配置来源，进程内只解析一次并缓存；返回的是只读快照，调用方修改返回值不会影响缓存内容。
+包内默认配置来源，进程内只解析一次并缓存；返回的是只读快照，调用方修改返回值不会影响缓存内容。`flush()` 清除进程内缓存，供 Swoole/Workerman 等常驻进程在配置变更后调用。
 
 ### ExceptionConfig
 

@@ -39,11 +39,7 @@ final readonly class ResponseConfig
      */
     public static function fromArray(array $config = []): self
     {
-        foreach ($config as $key => $_) {
-            if (!in_array($key, self::ALLOWED_KEYS, true)) {
-                throw new ResponseException(sprintf('Unknown response config key: %s', $key));
-            }
-        }
+        ConfigArray::assertAllowedKeys($config, self::ALLOWED_KEYS, 'response config');
 
         $defaults = DefaultConfig::all();
 
@@ -125,13 +121,11 @@ final readonly class ResponseConfig
             return [];
         }
 
-        $classes = is_array($configured) && array_is_list($configured)
-            ? $configured
-            : (is_array($configured) ? [] : [$configured]);
-
         if (is_array($configured) && !array_is_list($configured)) {
             throw new ResponseException('response.enum must be a list of backed enum classes.');
         }
+
+        $classes = is_array($configured) ? $configured : [$configured];
 
         foreach ($classes as $class) {
             if (!is_string($class) || !enum_exists($class) || !is_subclass_of($class, BackedEnum::class)) {

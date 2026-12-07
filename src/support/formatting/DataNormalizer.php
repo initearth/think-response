@@ -25,14 +25,28 @@ final class DataNormalizer
 
     /**
      * @param array<array-key, mixed>|object|bool|int|float|string|null $value
+     * @param array<int, true>|null $visited  当前递归路径上已访问的对象 ID 集合，用于检测循环引用
      * @return array<array-key, mixed>|object|bool|int|float|string|null
      */
     public function normalize(
         array|object|bool|int|float|string|null $value,
-        int $depth = 0
+        int $depth = 0,
+        ?array $visited = null
     ): array|object|bool|int|float|string|null {
         if ($depth > self::MAX_DEPTH) {
             throw new ResponseException('Maximum normalization depth exceeded.');
+        }
+
+        $visited ??= [];
+
+        if (is_object($value)) {
+            $id = spl_object_id($value);
+            if (isset($visited[$id])) {
+                // 循环引用：对象出现在当前递归路径上，返回 null 打破循环，
+                // 行为与 json_encode() 对循环引用的处理一致。
+                return null;
+            }
+            $visited[$id] = true;
         }
 
         if ($value instanceof BackedEnum) {
@@ -40,14 +54,14 @@ final class DataNormalizer
         }
 
         if ($value instanceof Arrayable) {
-            return $this->normalize($value->toArray(), $depth + 1);
+            return $this->normalize($value->toArray(), $depth + 1, $visited);
         }
 
         if ($value instanceof JsonSerializable) {
             $serialized = $value->jsonSerialize();
 
             if (is_array($serialized) || is_object($serialized) || is_scalar($serialized) || $serialized === null) {
-                return $this->normalize($serialized, $depth + 1);
+                return $this->normalize($serialized, $depth + 1, $visited);
             }
 
             throw new ResponseException('Unsupported JSON serialization result.');
@@ -59,7 +73,7 @@ final class DataNormalizer
                 throw new ResponseException('toArray() must return an array.');
             }
 
-            return $this->normalize($array, $depth + 1);
+            return $this->normalize($array, $depth + 1, $visited);
         }
 
         if (is_array($value)) {
@@ -68,7 +82,7 @@ final class DataNormalizer
                     throw new ResponseException('Unsupported value in payload.');
                 }
 
-                $value[$key] = $this->normalize($item, $depth + 1);
+                $value[$key] = $this->normalize($item, $depth + 1, $visited);
             }
         }
 

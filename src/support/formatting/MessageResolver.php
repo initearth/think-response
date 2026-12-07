@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Initearth\ThinkResponse\support\formatting;
 
 use BackedEnum;
+use Initearth\ThinkEnums\enums\HttpStatusCode;
 use Initearth\ThinkResponse\contract\EnumLabeler;
 use Initearth\ThinkResponse\enums\ResponseStatus;
 use Initearth\ThinkResponse\support\EnumLookup;
-use Initearth\ThinkResponse\support\Status;
 use Initearth\ThinkResponse\value\Code;
 use Initearth\ThinkResponse\value\ResponseConfig;
 
@@ -58,7 +58,7 @@ final readonly class MessageResolver
         $fallback = ResponseStatus::MESSAGES[$code->status->name];
         $default  = is_string($defaults[$key] ?? null) && $defaults[$key] !== '' ? $defaults[$key] : $fallback;
 
-        $httpStatus = Status::httpPrefix($code->value);
+        $httpStatus = Code::httpStatus($code->value);
 
         // 1xx 是协议级状态码，不承载业务语义，不作为提示语来源；
         // 否则 100001 这类业务码会返回「继续」。
@@ -66,11 +66,30 @@ final readonly class MessageResolver
             return $default;
         }
 
-        return Status::message(
-            $httpStatus,
-            $this->labels,
-            $default,
-            $this->config->locale
-        );
+        return $this->message($httpStatus, $default);
+    }
+
+    /**
+     * 按 HTTP 状态码解析提示语。
+     *
+     * 优先级：语言包文案 > 上游 HttpStatusCode 内置文案 > 默认兜底。
+     */
+    private function message(int $httpStatus, string $default): string
+    {
+        $status = HttpStatusCode::tryFrom($httpStatus);
+        if ($status !== null) {
+            $translated = EnumLookup::label($status, $this->labels, $this->config->locale);
+            if ($translated !== null && trim($translated) !== '') {
+                return $translated;
+            }
+
+            // 内置文案直接取自上游 HttpStatusCode::MESSAGES，本包不再维护副本。
+            $builtIn = HttpStatusCode::MESSAGES[$status->name] ?? null;
+            if ($builtIn !== null) {
+                return $builtIn;
+            }
+        }
+
+        return $default !== '' ? $default : '请求处理失败';
     }
 }

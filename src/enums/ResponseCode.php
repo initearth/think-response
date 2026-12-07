@@ -25,6 +25,31 @@ enum ResponseCode: int implements EnhancedEnum
 {
     use EnumEnhance;
 
+    // 2xx 成功
+    case SUCCESS                = 200000;
+    case CREATED                = 201000;
+    case ACCEPTED               = 202000;
+
+    // 4xx 客户端错误
+    case BAD_REQUEST            = 400000;
+    case PARAM_ERROR            = 400001;
+    case UNAUTHORIZED           = 401000;
+    case TOKEN_INVALID          = 401001;
+    case TOKEN_EXPIRED          = 401002;
+    case FORBIDDEN              = 403000;
+    case NOT_FOUND              = 404000;
+    case METHOD_NOT_ALLOWED     = 405000;
+    case CONFLICT               = 409000;
+    case UNSUPPORTED_MEDIA_TYPE = 415000;
+    case VALIDATION_FAILED      = 422000;
+    case TOO_MANY_REQUESTS      = 429000;
+
+    // 5xx 服务端错误
+    case SERVER_ERROR           = 500000;
+    case BAD_GATEWAY            = 502000;
+    case SERVICE_UNAVAILABLE    = 503000;
+    case GATEWAY_TIMEOUT        = 504000;
+
     /**
      * 内置中文文案，按 case name 索引。
      *
@@ -51,31 +76,6 @@ enum ResponseCode: int implements EnhancedEnum
         'SERVICE_UNAVAILABLE'    => '服务暂不可用',
         'GATEWAY_TIMEOUT'        => '网关超时',
     ];
-
-    // 2xx 成功
-    case SUCCESS                = 200000;
-    case CREATED                = 201000;
-    case ACCEPTED               = 202000;
-
-    // 4xx 客户端错误
-    case BAD_REQUEST            = 400000;
-    case PARAM_ERROR            = 400001;
-    case UNAUTHORIZED           = 401000;
-    case TOKEN_INVALID          = 401001;
-    case TOKEN_EXPIRED          = 401002;
-    case FORBIDDEN              = 403000;
-    case NOT_FOUND              = 404000;
-    case METHOD_NOT_ALLOWED     = 405000;
-    case CONFLICT               = 409000;
-    case UNSUPPORTED_MEDIA_TYPE = 415000;
-    case VALIDATION_FAILED      = 422000;
-    case TOO_MANY_REQUESTS      = 429000;
-
-    // 5xx 服务端错误
-    case SERVER_ERROR           = 500000;
-    case BAD_GATEWAY            = 502000;
-    case SERVICE_UNAVAILABLE    = 503000;
-    case GATEWAY_TIMEOUT        = 504000;
 
     /**
      * 内置文案，按 case name 索引；语言包按 case 名覆盖，优先级更高。

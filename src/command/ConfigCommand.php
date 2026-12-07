@@ -14,12 +14,6 @@ final class ConfigCommand extends Command
         parent::__construct();
     }
 
-    protected function configure(): void
-    {
-        $this->setName('response:config')
-            ->setDescription('Show the resolved think-response configuration.');
-    }
-
     public function handle(): void
     {
         $rows = [
@@ -38,5 +32,11 @@ final class ConfigCommand extends Command
         foreach ($rows as $key => $value) {
             $this->output->writeln(sprintf('%-' . $width . 's : %s', $key, $value));
         }
+    }
+
+    protected function configure(): void
+    {
+        $this->setName('response:config')
+            ->setDescription('Show the resolved think-response configuration.');
     }
 }
