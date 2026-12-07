@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [8.0.0] - 2026-12-07
+
 ### Added
 
 - `composer check` 聚合门禁：一次跑完 `composer validate --strict`、`changelog:check`、`test`、`analyse` 与 `cs-check`。
@@ -45,10 +47,13 @@
 - 文档站工作流新增 PR 与 main 构建校验；tag 推送时构建产物经 artifact 传递给部署任务，部署内容与校验内容一致。
 - CI 依赖安装由 `composer install` 改为 `composer update`：本包是库，`composer.lock` 不纳入版本库（遵循 Composer 官方约定），显式声明解析行为；依赖审计针对当次解析结果执行。
 - npm 依赖审计由 `npm audit` 改为策略化审计：VitePress 依赖链上的 vite / esbuild 开发服务器类公告当前没有可用修复版本，按公告 ID 登记白名单并定期复核；未登记的高危公告、以及 strict 模式下的中危公告直接失败。
+- PHP-CS-Fixer 规则补充 `strict_comparison`、`strict_param`、`no_superfluous_phpdoc_tags`、`ordered_class_elements`，并启用 risky 规则；覆盖率门禁的条件覆盖率门槛由 40% 提升至 50%。
+- `composer archive` 通过 `.gitattributes` 排除 `vendor`：此前本地打包会把整个依赖树一并打进归档（4202 文件 / 112MB），现在归档仅含源码、配置、模板、文档与示例（78 文件 / 约 317KB）。
 
 ### Removed
 
 - 移除 `Initearth\ThinkResponse\support\Status::MESSAGES` 常量（25 条 HTTP 状态码中文文案副本）：内置文案改由上游 `HttpStatusCode::MESSAGES` 提供。该类不在公开 API 清单内。
+- 移除 `Initearth\ThinkResponse\support\Status` 类：三个方法是对 `Code` 的透传，唯一的 `message()` 逻辑已并入 `MessageResolver`。该类不在公开 API 清单内。
 
 ### Fixed
 
@@ -62,11 +67,19 @@
 - `PaginationFormatter` 读取「是否还有下一页」改为带兜底：老版本分页器（`topthink/think-orm` v3）没有 `hasMore()`，此前会直接抛致命错误；现在降级为按当前页与末页比较推导，两者都不可用时回落为 `false`。该问题由新增的最低依赖门禁发现。
 - `PaginationFormatter` 读取分页器各项指标改为逐项兜底：`lastPage()` 在 `topthink/think-orm` v3 / v4 的简洁模式下直接抛 `DomainException`，此前会让整个响应失败；现在 `last_page` 与 `total_pages` 降级为 `null`，`count()` / `listRows()` / `currentPage()` 不可用时分别回落为 `0` / `0` / `1`，主体数据照常输出。
 - `tools/check-coverage.php` 解析 Clover 报告时改为读取项目级汇总指标：此前取到的是首个文件的指标（如 41/41），会让覆盖率门禁形同虚设；没有采集到数据的指标（如驱动不提供分支覆盖时的条件覆盖率）现在显式标记为「未采集（跳过）」，不再按 100% 蒙混过关。
+- `ResponseFactory` 不再缓存 `TemplateView` 实例：上游 `think\Template::fetch()` 以 `array_merge` 累积模板变量且从不清理，复用视图会让上一次渲染的变量泄漏到后续响应，并在常驻进程中持续增长。
+- `exception.map` 显式配置 `error => null` 现在会抑制 `ValidateException` 的原始错误详情，不再被 `getError()` 覆盖，避免意外暴露校验信息。
+- 异常映射的接口继承距离改为按直接接口计算：此前 `class_implements()` 把所有祖先接口放在同一距离，导致更具体的子接口映射输给父接口；现在子接口优先命中。
+- `DataNormalizer` 对普通对象的公开属性递归归一化：此前对象内的枚举实例绕过 `enum_output` 策略，始终按 backing value 输出；现在与数组中的枚举输出一致。
+- 响应对象改由 `ResponseFactory` 直接构造，`Cookie` 延迟解析并复用，不再每次通过容器反射 `invokeClass()` 创建；`Error` 场景下 `Cookie` 尚未注入配置时也不会在注册阶段失败。
 
 ### Performance
 
 - 业务码前缀 → HTTP 状态码、HTTP 状态码 → 响应状态的映射改为进程内缓存：对应关系是纯函数，解析一次后复用，`Code::parse()` 不再每次回访上游枚举索引。实测 20 万次解析耗时由 0.25s 降至 0.10s（约 2.4 倍）；`isValid()`、`httpStatus()`、`status()` 复用同一份缓存。非法前缀不写入缓存，缓存条目数有界，不会被异常输入撑大。
 - `EnumLookup::case()` 的枚举类探测结果改为进程内缓存：是否为可用枚举、是否提供 `tryFromValue` 只探测一次，之后复用绑定好的调用器，不再逐次回访类反射。实测该函数本身耗时基本持平（PHP 的类探测本就是廉价哈希查找），收益在于消除重复反射调用并与包内其它缓存策略保持一致。
+- `EnumLabelerAdapter` 对成功解析的文案做实例内缓存（null 不缓存，避免语言包运行期补齐后被永久判为无文案），消除同一 case 在消息解析与数据格式化链路中的重复翻译；`EnumLookup::fallback()` 的 case 名标题化结果也纳入缓存，并随 `flush()` 一并失效。
+- `PaginationFormatter` 在 `format()` 入口一次性解析当前页、末页与 `hasMore()` 并向下复用：此前这些指标在元数据、`hasMore()` 降级与链接生成中被重复查询，实测单次格式化对分页器的每项方法调用由多次降为 1 次。
+- `ExceptionMapper::matchException()` 改用单次遍历取最优匹配替代 `usort` 排序，映射数较多时由 O(n log n) 降为 O(n)，排序语义（继承距离 → 类优先于接口 → 注册顺序）保持不变。
 
 ## [7.1.0] - 2026-12-07
 
@@ -260,7 +273,8 @@
 - `config/response.php` 默认配置与 `helper.php` 辅助函数。
 - README 使用说明与 Apache-2.0 许可证。
 
-[Unreleased]: https://github.com/initearth/think-response/compare/v7.1.0...HEAD
+[Unreleased]: https://github.com/initearth/think-response/compare/v8.0.0...HEAD
+[8.0.0]: https://github.com/initearth/think-response/releases/tag/v8.0.0
 [7.1.0]: https://github.com/initearth/think-response/releases/tag/v7.1.0
 [7.0.1]: https://github.com/initearth/think-response/releases/tag/v7.0.1
 [7.0.0]: https://github.com/initearth/think-response/releases/tag/v7.0.0
