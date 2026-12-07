@@ -6,9 +6,9 @@ namespace tests\core;
 
 use Initearth\ThinkResponse\command\ConfigCommand;
 use Initearth\ThinkResponse\value\ResponseConfig;
-use ReflectionProperty;
 use tests\TestCase;
-use think\console\Command;
+use think\App;
+use think\console\Input;
 use think\console\Output;
 
 final class ConfigCommandTest extends TestCase
@@ -56,12 +56,10 @@ final class ConfigCommandTest extends TestCase
     private function render(ResponseConfig $config): string
     {
         $command = new ConfigCommand($config);
-        $output  = new Output('buffer');
+        $command->setApp(new App(sys_get_temp_dir()));
+        $output = new Output('buffer');
 
-        $property = new ReflectionProperty(Command::class, 'output');
-        $property->setValue($command, $output);
-
-        $command->handle();
+        $command->run(new Input([]), $output);
 
         return $output->fetch();
     }

@@ -57,13 +57,12 @@ final class ResponseTest extends TestCase
 
     public function testHtmlRendersTemplateFromConfiguredPath(): void
     {
-        $directory = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'think_response_' . bin2hex(random_bytes(6));
-        mkdir($directory, 0777, true);
-        $template = $directory . DIRECTORY_SEPARATOR . 'maintenance.html';
-        file_put_contents($template, '<h1>{$message}</h1>');
+        $directory = $this->tempRoot('response', 'templates');
+        $template  = $directory . '/templates/maintenance.html';
+        $this->writeTempFile($template, '<h1>{$message}</h1>');
 
         try {
-            $response = api_response(['template_path' => $directory])->html(
+            $response = api_response(['template_path' => $directory . '/templates'])->html(
                 'maintenance',
                 ['message' => '维护中'],
                 503,
@@ -76,8 +75,7 @@ final class ResponseTest extends TestCase
             self::assertSame('text/html; charset=utf-8', $response->getHeader('Content-Type'));
             self::assertSame('1', $response->getHeader('X-Page'));
         } finally {
-            @unlink($template);
-            @rmdir($directory);
+            $this->removeTempRoot($directory);
         }
     }
 

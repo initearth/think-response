@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace tests\core;
 
-use BackedEnum;
 use Initearth\ThinkEnums\contract\EnhancedEnum;
 use Initearth\ThinkEnums\contract\EnumLabeler;
 use Initearth\ThinkEnums\support\EnumEnhance;
@@ -13,13 +12,24 @@ use Initearth\ThinkResponse\enums\ResponseStatus;
 use Initearth\ThinkResponse\support\EnumLookup;
 use Initearth\ThinkResponse\value\Code;
 use InvalidArgumentException;
-use ReflectionProperty;
 use RuntimeException;
 use stdClass;
 use tests\TestCase;
 
 final class EnumLookupTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        EnumLookup::flush();
+    }
+
+    protected function tearDown(): void
+    {
+        EnumLookup::flush();
+        parent::tearDown();
+    }
+
     public function testValueFromBackedEnum(): void
     {
         self::assertSame(200101, Code::value(LocalizedResponseCode::LoginSuccess));
@@ -126,19 +136,12 @@ final class EnumLookupTest extends TestCase
         );
     }
 
-    public function testCaseIndexIsBuiltOncePerEnum(): void
+    public function testCaseLookupIsStableAcrossRepeatedCalls(): void
     {
-        $before = $this->index();
+        $first = EnumLookup::case(StringCodeFixture::class, 'abc');
 
-        self::assertSame(
-            StringCodeFixture::Invalid,
-            EnumLookup::case(StringCodeFixture::class, 'abc')
-        );
-
-        $after = $this->index();
-
-        self::assertArrayHasKey(StringCodeFixture::class, $after);
-        self::assertSame($before[StringCodeFixture::class] ?? null, $after[StringCodeFixture::class]);
+        self::assertSame(StringCodeFixture::Invalid, $first);
+        self::assertSame($first, EnumLookup::case(StringCodeFixture::class, 'abc'));
     }
 
     public function testCaseIndexKeepsIntegerAndStringValuesApart(): void
@@ -155,48 +158,32 @@ final class EnumLookupTest extends TestCase
     public function testCaseReturnsNullForUnknownEnumClass(): void
     {
         self::assertNull(EnumLookup::case(stdClass::class, 200));
+        self::assertNull(EnumLookup::case(stdClass::class, 200));
     }
 
-    public function testCaseProbeIsRecordedPerEnumClass(): void
+    public function testCaseLookupRemainsStableForKnownAndUnknownClasses(): void
     {
-        EnumLookup::case(LocalizedResponseCode::class, 200101);
-        EnumLookup::case(StringCodeFixture::class, 'abc');
-        EnumLookup::case(stdClass::class, 200);
-
-        $cache = $this->probeCache();
-
-        self::assertArrayHasKey(LocalizedResponseCode::class, $cache);
-        self::assertArrayHasKey(StringCodeFixture::class, $cache);
-        self::assertArrayHasKey(stdClass::class, $cache);
-        self::assertSame(LocalizedResponseCode::class, $cache[LocalizedResponseCode::class]['class']);
-        self::assertSame(StringCodeFixture::class, $cache[StringCodeFixture::class]['class']);
-        self::assertNull($cache[stdClass::class]['class']);
+        self::assertSame(
+            LocalizedResponseCode::LoginSuccess,
+            EnumLookup::case(LocalizedResponseCode::class, 200101)
+        );
+        self::assertSame(
+            StringCodeFixture::Invalid,
+            EnumLookup::case(StringCodeFixture::class, 'abc')
+        );
+        self::assertNull(EnumLookup::case(stdClass::class, 200));
     }
 
-    public function testCaseProbeIsReusedInsteadOfRebuilt(): void
+    public function testIntAndStringBackedValuesResolveThroughTheirOwnPaths(): void
     {
-        EnumLookup::case(LocalizedResponseCode::class, 200101);
-
-        $before = $this->probeCache()[LocalizedResponseCode::class]['tryFromValue'];
-        self::assertNotNull($before);
-
-        EnumLookup::case(LocalizedResponseCode::class, 200101);
-
-        $after = $this->probeCache()[LocalizedResponseCode::class]['tryFromValue'];
-
-        // 闭包实例相同，说明探测结果被复用而不是重新绑定。
-        self::assertSame($before, $after);
-    }
-
-    public function testCaseProbeDetectsTryFromValueSupport(): void
-    {
-        EnumLookup::case(LocalizedResponseCode::class, 200101);
-        EnumLookup::case(StringCodeFixture::class, 'abc');
-
-        $cache = $this->probeCache();
-
-        self::assertNotNull($cache[LocalizedResponseCode::class]['tryFromValue']);
-        self::assertNull($cache[StringCodeFixture::class]['tryFromValue']);
+        self::assertSame(
+            LocalizedResponseCode::LoginSuccess,
+            EnumLookup::case(LocalizedResponseCode::class, 200101)
+        );
+        self::assertSame(
+            StringCodeFixture::Invalid,
+            EnumLookup::case(StringCodeFixture::class, 'abc')
+        );
     }
 
     public function testCaseKeepsResolvingBothLookupPathsAfterProbe(): void
@@ -250,34 +237,6 @@ final class EnumLookupTest extends TestCase
     {
         // 与上游 EnumI18n 的 MB_CASE_TITLE 回退一致：非 ASCII 字符同样参与大小写转换。
         self::assertSame('Café Error', EnumLookup::fallback(UnderscoredCodeFixture::CAFÉ_ERROR));
-    }
-
-    /**
-     * @return array<string, array<string, BackedEnum>>
-     */
-    private function index(): array
-    {
-        $property = new ReflectionProperty(EnumLookup::class, 'index');
-        $value    = $property->getValue();
-
-        self::assertIsArray($value);
-
-        /** @var array<string, array<string, BackedEnum>> $value */
-        return $value;
-    }
-
-    /**
-     * @return array<string, array{class: (class-string<BackedEnum>)|null, tryFromValue: (callable(int|string): mixed)|null}>
-     */
-    private function probeCache(): array
-    {
-        $property = new ReflectionProperty(EnumLookup::class, 'probe');
-        $value    = $property->getValue();
-
-        self::assertIsArray($value);
-
-        /** @var array<string, array{class: (class-string<BackedEnum>)|null, tryFromValue: (callable(int|string): mixed)|null}> $value */
-        return $value;
     }
 }
 

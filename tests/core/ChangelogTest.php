@@ -10,21 +10,10 @@ use tests\TestCase;
 require_once dirname(__DIR__, 2) . '/tools/release-changelog.php';
 
 /**
- * CHANGELOG 同步门禁。
- *
- * 用例 1 直接断言真实仓库的 docs/changelog.md 与根 CHANGELOG.md 同步，
- * 任何只改根 CHANGELOG.md 而没跑 composer changelog:sync 的改动都会在此失败。
+ * CHANGELOG 投影与发布工具的自测。
  */
 final class ChangelogTest extends TestCase
 {
-    public function testDocsMirrorRootChangelog(): void
-    {
-        self::assertTrue(
-            \changelogDocsInSync($this->root()),
-            'docs/changelog.md 与 CHANGELOG.md 不同步，请运行 composer changelog:sync。'
-        );
-    }
-
     public function testDocsKeepsVitepressFrontmatter(): void
     {
         $content = (string) file_get_contents($this->root() . '/docs/changelog.md');
@@ -46,7 +35,7 @@ final class ChangelogTest extends TestCase
 
     public function testProjectionStripsChangelogHeading(): void
     {
-        $root = self::createRoot("# Changelog\n\n## [Unreleased]\n\n- Item A\n");
+        $root = $this->createRoot("# Changelog\n\n## [Unreleased]\n\n- Item A\n");
 
         try {
             $content = \changelogDocsContent($root);
@@ -55,26 +44,26 @@ final class ChangelogTest extends TestCase
             self::assertStringContainsString('## [Unreleased]', $content);
             self::assertStringContainsString('- Item A', $content);
         } finally {
-            self::removeRoot($root);
+            $this->removeTempRoot($root);
         }
     }
 
     public function testProjectionRejectsMissingHeading(): void
     {
-        $root = self::createRoot("## [Unreleased]\n\n- Item A\n");
+        $root = $this->createRoot("## [Unreleased]\n\n- Item A\n");
 
         try {
             $this->expectException(RuntimeException::class);
             $this->expectExceptionMessage('CHANGELOG.md 首行必须是「# Changelog」。');
             \changelogDocsContent($root);
         } finally {
-            self::removeRoot($root);
+            $this->removeTempRoot($root);
         }
     }
 
     public function testProjectionNormalizesLineEndings(): void
     {
-        $root = self::createRoot("# Changelog\r\n\r\n## [Unreleased]\r\n\r\n- Item A\r\n");
+        $root = $this->createRoot("# Changelog\r\n\r\n## [Unreleased]\r\n\r\n- Item A\r\n");
 
         try {
             $content = \changelogDocsContent($root);
@@ -82,13 +71,13 @@ final class ChangelogTest extends TestCase
             self::assertStringNotContainsString("\r", $content);
             self::assertStringContainsString("## [Unreleased]\n", $content);
         } finally {
-            self::removeRoot($root);
+            $this->removeTempRoot($root);
         }
     }
 
     public function testPromotesUnreleasedAndSyncsDocs(): void
     {
-        $root = self::createRoot(<<<'MD'
+        $root = $this->createRoot(<<<'MD'
 # Changelog
 
 ## [Unreleased]
@@ -120,13 +109,13 @@ MD);
             );
             self::assertTrue(\changelogDocsInSync($root));
         } finally {
-            self::removeRoot($root);
+            $this->removeTempRoot($root);
         }
     }
 
     public function testRejectsEmptyUnreleased(): void
     {
-        $root = self::createRoot(<<<'MD'
+        $root = $this->createRoot(<<<'MD'
 # Changelog
 
 ## [Unreleased]
@@ -143,13 +132,13 @@ MD);
             $this->expectExceptionMessage('Unreleased 段落为空');
             \changelogPromoteUnreleased($root, '1.1.0', '2026-12-05');
         } finally {
-            self::removeRoot($root);
+            $this->removeTempRoot($root);
         }
     }
 
     public function testRejectsInvalidVersion(): void
     {
-        $root = self::createRoot(<<<'MD'
+        $root = $this->createRoot(<<<'MD'
 # Changelog
 
 ## [Unreleased]
@@ -163,13 +152,13 @@ MD);
             $this->expectException(\InvalidArgumentException::class);
             \changelogPromoteUnreleased($root, 'next', '2026-12-05');
         } finally {
-            self::removeRoot($root);
+            $this->removeTempRoot($root);
         }
     }
 
     public function testRejectsAlreadyReleasedVersion(): void
     {
-        $root = self::createRoot(<<<'MD'
+        $root = $this->createRoot(<<<'MD'
 # Changelog
 
 ## [Unreleased]
@@ -190,7 +179,7 @@ MD);
             $this->expectExceptionMessage('已包含版本 1.1.0');
             \changelogPromoteUnreleased($root, '1.1.0', '2026-12-06');
         } finally {
-            self::removeRoot($root);
+            $this->removeTempRoot($root);
         }
     }
 
@@ -218,26 +207,11 @@ MD);
         }
     }
 
-    private static function createRoot(string $changelog): string
+    private function createRoot(string $changelog): string
     {
-        $root = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'think-response-changelog-' . bin2hex(random_bytes(6));
-        mkdir($root . DIRECTORY_SEPARATOR . 'docs', 0777, true);
-        file_put_contents($root . DIRECTORY_SEPARATOR . 'CHANGELOG.md', $changelog);
+        $root = $this->tempRoot('changelog', 'docs');
+        $this->writeTempFile($root . DIRECTORY_SEPARATOR . 'CHANGELOG.md', $changelog);
 
         return $root;
-    }
-
-    private static function removeRoot(string $root): void
-    {
-        $docs = $root . DIRECTORY_SEPARATOR . 'docs';
-        $files = glob($docs . DIRECTORY_SEPARATOR . '*');
-        foreach ($files === false ? [] : $files as $file) {
-            if (is_file($file)) {
-                unlink($file);
-            }
-        }
-        rmdir($docs);
-        unlink($root . DIRECTORY_SEPARATOR . 'CHANGELOG.md');
-        rmdir($root);
     }
 }

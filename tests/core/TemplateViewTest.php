@@ -5,73 +5,46 @@ declare(strict_types=1);
 namespace tests\core;
 
 use Initearth\ThinkResponse\support\TemplateView;
-use ReflectionMethod;
 use tests\TestCase;
 use think\App;
 
 final class TemplateViewTest extends TestCase
 {
-    public function testHostViewConfigIsPreserved(): void
+    public function testHostViewConfigAppliesToRealRendering(): void
     {
-        $view   = new TemplateView(
-            $this->app(['view_dir_name' => 'templates', 'view_suffix' => 'tpl']),
-            ['view_path' => '/pkg/']
-        );
-        $config = $this->resolve($view);
+        $root = $this->tempRoot('template-view', 'templates');
+        $this->writeTempFile($root . '/templates/notice.tpl', '<h1>{$message}</h1>');
 
-        self::assertSame('templates', $config['view_dir_name']);
-        self::assertSame('tpl', $config['view_suffix']);
+        try {
+            $app = new App($root);
+            $app->config->set(['view' => ['type' => 'php', 'view_suffix' => 'tpl']]);
+            $view = new TemplateView($app, ['view_path' => $root . '/templates' . DIRECTORY_SEPARATOR]);
+
+            self::assertSame('<h1>合并生效</h1>', trim($view->fetch('notice', ['message' => '合并生效'])));
+        } finally {
+            $this->removeTempRoot($root);
+        }
     }
 
     public function testPackageViewPathOverridesHostConfig(): void
     {
-        $view   = new TemplateView($this->app(['view_path' => '/host/']), ['view_path' => '/pkg/']);
-        $config = $this->resolve($view);
+        $root = $this->tempRoot('template-view-override', 'host');
+        $this->writeTempFile($root . '/host/notice.tpl', '<h1>宿主</h1>');
+        $this->writeTempFile($root . '/package/notice.tpl', '<h1>包内</h1>');
 
-        self::assertSame('/pkg/', $config['view_path']);
-    }
+        try {
+            $app = new App($root);
+            $app->config->set([
+                'view' => [
+                    'view_path'   => $root . '/host' . DIRECTORY_SEPARATOR,
+                    'view_suffix' => 'tpl',
+                ],
+            ]);
+            $view = new TemplateView($app, ['view_path' => $root . '/package' . DIRECTORY_SEPARATOR]);
 
-    public function testDriverTypeIsRemoved(): void
-    {
-        $view   = new TemplateView($this->app(['type' => 'php']), ['view_path' => '/pkg/']);
-        $config = $this->resolve($view);
-
-        self::assertArrayNotHasKey('type', $config);
-    }
-
-    public function testFallsBackToPackageConfigWithoutHostViewConfig(): void
-    {
-        $view   = new TemplateView($this->app(null), ['view_path' => '/pkg/']);
-        $config = $this->resolve($view);
-
-        self::assertSame(['view_path' => '/pkg/'], $config);
-    }
-
-    /**
-     * @param array<string, mixed>|null $viewConfig
-     */
-    private function app(?array $viewConfig): App
-    {
-        $app = new App(sys_get_temp_dir());
-        if ($viewConfig !== null) {
-            $app->config->set(['view' => $viewConfig]);
+            self::assertSame('<h1>包内</h1>', trim($view->fetch('notice')));
+        } finally {
+            $this->removeTempRoot($root);
         }
-
-        return $app;
-    }
-
-    /**
-     * 框架在创建驱动时以驱动类型调用 resolveConfig()，配置分组固定为 view。
-     *
-     * @return array<string, mixed>
-     */
-    private function resolve(TemplateView $view): array
-    {
-        $method = new ReflectionMethod(TemplateView::class, 'resolveConfig');
-        $result = $method->invoke($view, 'think');
-
-        self::assertIsArray($result);
-
-        return $result;
     }
 }

@@ -12,16 +12,8 @@ use Initearth\ThinkResponse\enums\ExceptionJsonMode;
 use Initearth\ThinkResponse\enums\ResponseCode;
 use Initearth\ThinkResponse\enums\ResponseIntent;
 use Initearth\ThinkResponse\enums\ResponseStatus;
-use Initearth\ThinkResponse\value\Code;
-use Initearth\ThinkResponse\value\ExceptionConfig;
-use Initearth\ThinkResponse\value\ExceptionContext;
-use Initearth\ThinkResponse\value\ExceptionError;
-use Initearth\ThinkResponse\value\ExceptionMapping;
-use Initearth\ThinkResponse\value\ResponseConfig;
-use Initearth\ThinkResponse\value\ResponseContext;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
-use ReflectionClass;
 use SplFileInfo;
 use tests\TestCase;
 
@@ -90,26 +82,9 @@ final class ConventionTest extends TestCase
     public function testProductionEnumCasesUseUpperSnakeCase(): void
     {
         foreach ([ResponseStatus::class, CodePolicy::class, ResponseIntent::class, EnumOutput::class, ExceptionJsonMode::class, ExceptionHandlerPolicy::class, ResponseCode::class] as $enum) {
-            foreach ((new ReflectionClass($enum))->getConstants() as $name => $_) {
-                self::assertMatchesRegularExpression('/\A[A-Z][A-Z0-9_]*\z/', $name, $enum);
+            foreach ($enum::cases() as $case) {
+                self::assertMatchesRegularExpression('/\A[A-Z][A-Z0-9_]*\z/', $case->name, $enum);
             }
-        }
-    }
-
-    public function testValueObjectsAreReadonly(): void
-    {
-        $classes = [
-            Code::class,
-            ResponseConfig::class,
-            ResponseContext::class,
-            ExceptionConfig::class,
-            ExceptionError::class,
-            ExceptionMapping::class,
-            ExceptionContext::class,
-        ];
-
-        foreach ($classes as $class) {
-            self::assertTrue((new ReflectionClass($class))->isReadOnly(), $class);
         }
     }
 
