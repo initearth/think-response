@@ -8,7 +8,6 @@ return [
     'enum'          => [
         \app\enum\BizCode::class,
     ],
-    'locale'        => 'enums',
     'code_policy'   => 'strict',
     'enum_output'   => 'value',
     'template_path' => '',

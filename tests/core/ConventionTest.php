@@ -17,6 +17,7 @@ use Initearth\ThinkResponse\value\ExceptionConfig;
 use Initearth\ThinkResponse\value\ExceptionContext;
 use Initearth\ThinkResponse\value\ExceptionMapping;
 use Initearth\ThinkResponse\value\ResponseConfig;
+use Initearth\ThinkResponse\value\ResponseContext;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use ReflectionClass;
@@ -99,6 +100,7 @@ final class ConventionTest extends TestCase
         $classes = [
             Code::class,
             ResponseConfig::class,
+            ResponseContext::class,
             ExceptionConfig::class,
             ExceptionMapping::class,
             ExceptionContext::class,

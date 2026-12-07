@@ -10,6 +10,7 @@ use Initearth\ThinkResponse\support\formatting\MessageResolver;
 use Initearth\ThinkResponse\support\NullEnumLabeler;
 use Initearth\ThinkResponse\value\Code;
 use Initearth\ThinkResponse\value\ResponseConfig;
+use Initearth\ThinkResponse\value\ResponseContext;
 use tests\TestCase;
 
 final class StatusTest extends TestCase
@@ -94,7 +95,7 @@ final class StatusTest extends TestCase
             'default_message' => ['success' => $default, 'error' => $default, 'fail' => $default],
         ]);
 
-        $resolver = new MessageResolver($config, $labeler);
+        $resolver = new MessageResolver($config, $labeler, new ResponseContext());
 
         return $resolver->resolve(Code::parse($httpCode), '');
     }

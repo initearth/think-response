@@ -10,6 +10,7 @@ use Initearth\ThinkResponse\enums\EnumOutput;
 use Initearth\ThinkResponse\exception\ResponseException;
 use Initearth\ThinkResponse\support\EnumLookup;
 use Initearth\ThinkResponse\value\ResponseConfig;
+use Initearth\ThinkResponse\value\ResponseContext;
 use JsonSerializable;
 use think\contract\Arrayable;
 
@@ -19,7 +20,8 @@ final class DataNormalizer
 
     public function __construct(
         private readonly EnumLabeler $labels,
-        private readonly ResponseConfig $config
+        private readonly ResponseConfig $config,
+        private readonly ResponseContext $context
     ) {
     }
 
@@ -114,7 +116,7 @@ final class DataNormalizer
             return $enum->value;
         }
 
-        $label = EnumLookup::enumDescription($enum, $this->labels, $this->config->locale)
+        $label = EnumLookup::enumDescription($enum, $this->labels, $this->context->locale)
             ?? EnumLookup::fallback($enum);
 
         if ($this->config->enumOutput === EnumOutput::DESCRIPTION) {

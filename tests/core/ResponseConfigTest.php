@@ -9,6 +9,7 @@ use Initearth\ThinkResponse\enums\ExceptionJsonMode;
 use Initearth\ThinkResponse\value\ExceptionConfig;
 use Initearth\ThinkResponse\value\ExceptionMapping;
 use Initearth\ThinkResponse\value\ResponseConfig;
+use Initearth\ThinkResponse\value\ResponseContext;
 use InvalidArgumentException;
 use tests\TestCase;
 use think\exception\ValidateException;
@@ -173,7 +174,7 @@ final class ResponseConfigTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('response.locale must be a non-empty string.');
 
-        ResponseConfig::fromArray(['locale' => '']);
+        ResponseContext::fromArray(['locale' => '']);
     }
 
     public function testEnumOutputRejectsUnknownValue(): void

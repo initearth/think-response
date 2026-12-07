@@ -11,7 +11,7 @@ description: think-response 全部配置项、类型、默认值与含义。
 | 配置 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `enum` | `string` 或 `array` | `null` | 业务码枚举类名或类名数组；可登记内置 `Initearth\ThinkResponse\enums\ResponseCode` |
-| `locale` | `string` | `enums` | 语言包分组名 |
+| `ResponseContext` | 请求级 | `enums` | 语言包分组由请求参数 `locale` 或请求头 `X-Response-Locale` 指定 |
 | `code_policy` | `string` | `strict` | `strict` / `coerce` |
 | `enum_output` | `string` | `value` | `value` / `description` / `label_value` |
 | `template_path` | `string` | `''` | `html()` 模板根目录，留空使用包内置 `resources`；宿主 `config/view.php` 的其余视图配置继续生效 |
@@ -29,7 +29,7 @@ description: think-response 全部配置项、类型、默认值与含义。
 php think response:config
 ```
 
-命令会打印 `code_policy`、`locale`、`enum_output`、`enums` 数量、异常处理开关、接管策略与映射条数；键名按列对齐，冒号落在同一列，便于逐行比对。
+命令会打印 `code_policy`、`enum_output`、`enums` 数量、异常处理开关、接管策略与映射条数；键名按列对齐，冒号落在同一列，便于逐行比对。
 
 ## 校验规则
 

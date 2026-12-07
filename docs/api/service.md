@@ -21,11 +21,16 @@ public function boot(): void;
 | 契约 | 实现 |
 | --- | --- |
 | `ResponseConfig` | 由配置解析出的只读实例 |
+| `ResponseContext` | 每次解析时按请求参数/请求头构造的只读实例 |
 | `ResponseFactory` | 由配置解析出的只读实例（单例，模板视图实例在进程内复用） |
 | `EnumLabeler` | think-enums 的 `EnumI18n` 直接实现；不可用时降级为 `NullEnumLabeler` |
 | `Formatter` | `Initearth\ThinkResponse\support\Formatter` |
 | `ArrayFormatter` | 同上 |
 | `Response` | `Initearth\ThinkResponse\Response` |
+
+## 消息解析
+
+显式传入的 `message` 优先于一切来源；留空时按三层链依次为：已登记枚举的语言包标签、业务码配置消息、枚举描述与默认语言包数据。内置状态文案通过枚举的 `defaultMessages()` 注册为默认语言包数据，`locale` 由当前请求的 `ResponseContext` 提供。
 
 ## 异常处理
 

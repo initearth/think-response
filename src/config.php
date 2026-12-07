@@ -11,7 +11,7 @@ return [
     |--------------------------------------------------------------------------
     | enum       ：业务码枚举类或枚举类数组，需为 BackedEnum，按顺序查找消息
     |             例如 App\Enums\ResponseCode::class 或 [App\Enums\ResponseCode::class, JwtErrorCode::class]
-    | locale     ：语言包分组名，键格式为 <枚举短类名> => [<case name> => 文案]
+    | 语言包分组由请求级 ResponseContext 提供，默认 enums
     | code_policy：业务码策略，strict（默认）直接抛异常，coerce 归一化到本意图默认码
     | enum_output：data/error 中枚举实例的输出策略，默认 value
     |              value：输出 backing value
@@ -20,7 +20,6 @@ return [
     | template_path：html() 模板根目录，留空使用包内置模板目录
     */
     'enum'          => null,
-    'locale'        => 'enums',
     'code_policy'   => 'strict',
     'enum_output'   => 'value',
     'template_path' => '',
@@ -31,7 +30,7 @@ return [
     |--------------------------------------------------------------------------
     | 未指定 message 时按以下优先级读取：
     | 1. 调用时显式传入的 message
-    | 2. 语言包中的消息（见 locale 配置）
+    | 2. 请求级语言包中的消息（见 ResponseContext）
     | 3. 此处配置的消息
     | 4. 枚举实现的 DescribedEnum::responseDescription()
     | 5. 内置 HTTP 状态码描述或 default_message 兜底

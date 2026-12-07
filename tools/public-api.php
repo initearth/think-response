@@ -26,6 +26,7 @@ use Initearth\ThinkResponse\value\ExceptionConfig;
 use Initearth\ThinkResponse\value\ExceptionContext;
 use Initearth\ThinkResponse\value\ExceptionMapping;
 use Initearth\ThinkResponse\value\ResponseConfig;
+use Initearth\ThinkResponse\value\ResponseContext;
 
 require_once dirname(__DIR__) . '/vendor/autoload.php';
 
@@ -150,6 +151,12 @@ function publicApiTypes(): array
             'class'   => ResponseConfig::class,
             'doc'     => 'docs/api/types.md',
             'summary' => '校验后的完整配置',
+            'link'    => './types.md',
+        ],
+        [
+            'class'   => ResponseContext::class,
+            'doc'     => 'docs/api/types.md',
+            'summary' => '请求级响应上下文',
             'link'    => './types.md',
         ],
         [

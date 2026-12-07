@@ -173,6 +173,7 @@ Facade 只委托容器中的 `Response`，`@method static` 文档块由测试保
 | `ResponseCode` | `Initearth\ThinkResponse\enums\ResponseCode` |
 | `Code` | `Initearth\ThinkResponse\value\Code` |
 | `ResponseConfig` | `Initearth\ThinkResponse\value\ResponseConfig` |
+| `ResponseContext` | `Initearth\ThinkResponse\value\ResponseContext` |
 | `DefaultConfig` | `Initearth\ThinkResponse\value\DefaultConfig` |
 | `ExceptionConfig` | `Initearth\ThinkResponse\value\ExceptionConfig` |
 | `ExceptionMapping` | `Initearth\ThinkResponse\value\ExceptionMapping` |
@@ -248,7 +249,7 @@ $this->response->fail(null, '', ResponseCode::SERVER_ERROR);
 | 配置 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `enum` | `string` 或 `array` | `null` | 业务码枚举类名或类名数组 |
-| `locale` | `string` | `enums` | 语言包分组名 |
+| `ResponseContext` | 请求级 | `enums` | 语言包分组由请求参数 `locale` 或请求头 `X-Response-Locale` 指定 |
 | `code_policy` | `string` | `strict` | `strict` / `coerce` |
 | `enum_output` | `string` | `value` | `value` / `description` / `label_value` |
 | `template_path` | `string` | `''` | `html()` 模板根目录，留空使用包内置 `resources` |

@@ -13,7 +13,7 @@ use Initearth\ThinkResponse\support\ConfigArray;
 final readonly class ResponseConfig
 {
     private const array ALLOWED_KEYS = [
-        'enum', 'locale', 'code_policy', 'enum_output', 'template_path',
+        'enum', 'code_policy', 'enum_output', 'template_path',
         'messages', 'default_message', 'exception',
     ];
 
@@ -25,7 +25,6 @@ final readonly class ResponseConfig
     private function __construct(
         public CodePolicy $codePolicy,
         public array $enums,
-        public string $locale,
         public EnumOutput $enumOutput,
         public string $templatePath,
         public array $messages,
@@ -69,12 +68,6 @@ final readonly class ResponseConfig
         }
         $enums = self::enums($enumConfig);
 
-        $configuredLocale = $source['locale'] ?? '';
-        if (!is_string($configuredLocale) || trim($configuredLocale) === '') {
-            throw new ResponseException('response.locale must be a non-empty string.');
-        }
-        $locale = trim($configuredLocale);
-
         $outputValue = $source['enum_output'] ?? 'value';
         $enumOutput = EnumOutput::tryFrom(is_string($outputValue) ? $outputValue : '');
         if ($enumOutput === null) {
@@ -98,7 +91,6 @@ final readonly class ResponseConfig
         return new self(
             $codePolicy,
             $enums,
-            $locale,
             $enumOutput,
             $templatePath,
             $messages,

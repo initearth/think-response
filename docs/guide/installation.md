@@ -20,7 +20,7 @@ composer show initearth/think-response
 php think response:config
 ```
 
-`response:config` 会打印解析后的配置，包括 `code_policy`、`locale`、`enum_output`、注册的枚举与异常处理状态。
+`response:config` 会打印解析后的配置，包括 `code_policy`、`enum_output`、注册的枚举与异常处理状态；请求级语言包分组不在该命令输出中。
 
 ## 可选：发布配置
 

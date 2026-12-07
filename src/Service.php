@@ -16,9 +16,11 @@ use Initearth\ThinkResponse\support\Formatter;
 use Initearth\ThinkResponse\support\formatting\ResponseFactory;
 use Initearth\ThinkResponse\support\NullEnumLabeler;
 use Initearth\ThinkResponse\value\ResponseConfig;
+use Initearth\ThinkResponse\value\ResponseContext;
 use think\App;
 use think\exception\Handle as ThinkHandle;
 use think\facade\Log;
+use think\Request;
 use think\Service as BaseService;
 use Throwable;
 
@@ -46,6 +48,20 @@ final class Service extends BaseService
             $this->warn('[think-response] ' . EnumI18n::class . ' 绑定缺失或无效，已降级为内置兜底文案。');
 
             return new NullEnumLabeler();
+        });
+        $this->app->bind(ResponseContext::class, function (App $app): ResponseContext {
+            try {
+                $request = $app->make('request');
+                if (!$request instanceof Request) {
+                    return new ResponseContext();
+                }
+
+                $locale = $request->param('locale') ?? $request->header('X-Response-Locale');
+
+                return ResponseContext::fromArray(is_string($locale) ? ['locale' => $locale] : []);
+            } catch (Throwable) {
+                return new ResponseContext();
+            }
         });
         $this->app->bind(FormatterContract::class, Formatter::class);
         $this->app->bind(ArrayFormatterContract::class, Formatter::class);

@@ -18,7 +18,6 @@ final class ConfigCommand extends Command
     {
         $rows = [
             'code_policy'       => $this->config->codePolicy->value,
-            'locale'            => $this->config->locale,
             'enum_output'       => $this->config->enumOutput->value,
             'enums'             => $this->config->enums === [] ? '-' : implode(', ', $this->config->enums),
             'exception'         => $this->config->exception->enable ? 'enabled' : 'disabled',

@@ -11,6 +11,7 @@ use Initearth\ThinkResponse\value\Code;
 use Initearth\ThinkResponse\value\DefaultConfig;
 use Initearth\ThinkResponse\value\ExceptionConfig;
 use Initearth\ThinkResponse\value\ResponseConfig;
+use Initearth\ThinkResponse\value\ResponseContext;
 use tests\TestCase;
 
 final class ValueObjectsTest extends TestCase
@@ -86,7 +87,7 @@ final class ValueObjectsTest extends TestCase
 
         self::assertSame('登录成功', $config->messages[200101]);
         self::assertSame('默认成功', $config->defaultMessages['success']);
-        self::assertSame('enums', $config->locale);
+        self::assertSame('enums', (new ResponseContext())->locale);
     }
 
     public function testDefaultConfigIsResolvedOnceAndCached(): void
@@ -95,23 +96,22 @@ final class ValueObjectsTest extends TestCase
         $second = DefaultConfig::all();
 
         self::assertSame($first, $second);
-        self::assertSame('enums', $first['locale']);
         self::assertIsArray($first['exception']);
     }
 
     public function testDefaultConfigSnapshotIsNotAffectedByCallerChanges(): void
     {
         $snapshot = DefaultConfig::all();
-        $snapshot['locale'] = 'changed';
+        $snapshot['code_policy'] = 'coerce';
 
-        self::assertSame('enums', DefaultConfig::all()['locale']);
+        self::assertSame('strict', DefaultConfig::all()['code_policy']);
     }
 
     public function testResponseConfigReadsFromCachedDefaults(): void
     {
         $config = ResponseConfig::fromArray();
 
-        self::assertSame('enums', $config->locale);
+        self::assertSame('enums', ResponseContext::fromArray()->locale);
         self::assertSame('操作成功', $config->messages[200]);
         self::assertSame('strict', $config->codePolicy->value);
     }

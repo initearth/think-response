@@ -15,6 +15,7 @@ use Initearth\ThinkResponse\support\formatting\ResponseFactory;
 use Initearth\ThinkResponse\support\TemplateView;
 use Initearth\ThinkResponse\value\Code;
 use Initearth\ThinkResponse\value\ResponseConfig;
+use Initearth\ThinkResponse\value\ResponseContext;
 use think\App;
 use think\Config;
 use think\Container;
@@ -75,8 +76,9 @@ if (!function_exists('make_formatter')) {
     {
         $responseConfig = ResponseConfig::fromArray($config);
         $labels         = make_labels($labeler);
-        $normalizer     = new DataNormalizer($labels, $responseConfig);
-        $messages       = new MessageResolver($responseConfig, $labels);
+        $context        = new ResponseContext();
+        $normalizer     = new DataNormalizer($labels, $responseConfig, $context);
+        $messages       = new MessageResolver($responseConfig, $labels, $context);
         $pagination     = new PaginationFormatter($normalizer);
 
         return new Formatter($messages, $normalizer, $pagination);
@@ -89,8 +91,9 @@ if (!function_exists('api_response')) {
     {
         $responseConfig = ResponseConfig::fromArray($config);
         $labels         = make_labels($labeler);
-        $normalizer     = new DataNormalizer($labels, $responseConfig);
-        $messages       = new MessageResolver($responseConfig, $labels);
+        $context        = new ResponseContext();
+        $normalizer     = new DataNormalizer($labels, $responseConfig, $context);
+        $messages       = new MessageResolver($responseConfig, $labels, $context);
         $pagination     = new PaginationFormatter($normalizer);
 
         return new Response(

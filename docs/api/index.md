@@ -26,6 +26,7 @@ description: think-response 公开类型与 API 文档导航。
 | [ResponseCode](./types.md) | `Initearth\ThinkResponse\enums\ResponseCode` | 开箱即用的基础业务码枚举 |
 | [Code](./types.md) | `Initearth\ThinkResponse\value\Code` | 业务码解析结果 |
 | [ResponseConfig](./types.md) | `Initearth\ThinkResponse\value\ResponseConfig` | 校验后的完整配置 |
+| [ResponseContext](./types.md) | `Initearth\ThinkResponse\value\ResponseContext` | 请求级响应上下文 |
 | [DefaultConfig](./types.md) | `Initearth\ThinkResponse\value\DefaultConfig` | 包内默认配置来源 |
 | [ExceptionConfig](./types.md) | `Initearth\ThinkResponse\value\ExceptionConfig` | 异常响应配置 |
 | [ExceptionMapping](./types.md) | `Initearth\ThinkResponse\value\ExceptionMapping` | 单条异常映射规则 |

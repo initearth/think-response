@@ -147,6 +147,7 @@ $this->response->fail(null, '', ResponseCode::SERVER_ERROR);
 | --- | --- |
 | `Code` | 业务码、HTTP 状态与响应状态的解析结果 |
 | `ResponseConfig` | 校验后的完整配置 |
+| `ResponseContext` | 请求级响应上下文，携带语言包分组 |
 | `DefaultConfig` | 包内默认配置来源，进程内只解析一次 |
 | `ExceptionConfig` | 异常响应配置，含 `handler` 接管策略 |
 | `ExceptionMapping` | 单条异常映射规则 |
@@ -179,6 +180,15 @@ public static function fromArray(array $config = []): self;
 ```
 
 校验默认配置并按整块替换语义合并：宿主给出的 `messages`、`default_message` 与 `exception` 节点整体覆盖包内默认值，其余顶层键按键覆盖。未知配置键、类型不符的字段与非法业务码枚举都在此处抛 `ResponseException`。
+
+### ResponseContext
+
+```php
+public function __construct(string $locale = 'enums');
+public static function fromArray(array $context = []): self;
+```
+
+请求级响应上下文，`locale` 表示语言包分组名而非语言集。常量 `DEFAULT_LOCALE` 提供默认值 `enums`。服务每次解析时从请求参数 `locale` 或请求头 `X-Response-Locale` 构造；两者均缺失时使用该默认值。
 
 ### DefaultConfig
 

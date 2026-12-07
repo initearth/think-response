@@ -113,7 +113,7 @@ $this->response->error(null, '', BizCode::INVALID_TOKEN);
 
 业务码枚举注册后，`message` 留空即可按业务码查找对应 case，并从当前语言集读取描述。
 
-语言包文件位于项目根目录 `lang/<语言集>/<locale>.php`，`locale` 默认为 `enums`：
+语言包文件位于项目根目录 `lang/<语言集>/<locale>.php`，`locale` 由请求级 `ResponseContext` 提供，默认为 `enums`：
 
 ```php
 <?php
