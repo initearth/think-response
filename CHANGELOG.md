@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [8.0.1] - 2026-12-07
+
 ### Fixed
 
 - `ResponseFactory` 不再跨响应复用 `Cookie` 实例：容器 `make()` 会缓存实例，而 `Cookie` 持有当前 `Request` 与待发送 cookie 包，复用会让先前设置的 cookie 随后续响应重复下发；现在每次响应独立构造。
@@ -278,7 +280,8 @@
 - `config/response.php` 默认配置与 `helper.php` 辅助函数。
 - README 使用说明与 Apache-2.0 许可证。
 
-[Unreleased]: https://github.com/initearth/think-response/compare/v8.0.0...HEAD
+[Unreleased]: https://github.com/initearth/think-response/compare/v8.0.1...HEAD
+[8.0.1]: https://github.com/initearth/think-response/releases/tag/v8.0.1
 [8.0.0]: https://github.com/initearth/think-response/releases/tag/v8.0.0
 [7.1.0]: https://github.com/initearth/think-response/releases/tag/v7.1.0
 [7.0.1]: https://github.com/initearth/think-response/releases/tag/v7.0.1
