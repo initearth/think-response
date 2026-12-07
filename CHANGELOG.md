@@ -26,6 +26,7 @@
 - `docs/api/types.md` 补齐枚举与值对象的公开方法签名，`docs/api/response.md` 补 `JsonResponse` 签名，`docs/api/exception.md` 补 `Handle::__construct()` 与 `render()` 返回类型。
 - README 新增「公开 API」类型表与构造函数签名；签名统一按类型短名书写，并注明短名对应的完整类名。
 - PHPStan 分析范围新增 `examples/` 目录：示例代码同样受 level 9 与 strict-rules 约束。
+- API 文档守卫把 `self` / `static` / `parent` 返回类型归一为声明类短名：PHP 8.5 起 `ReflectionMethod::getReturnType()` 会把 `self` 解析为真实类名，归一后门禁结果不随 PHP 版本漂移。
 - `examples/controller/UserController.php` 的三个意图方法补齐返回类型；`examples/exception/BusinessException.php` 的 `responseMessage()` 收窄为 `string`。
 
 ### Fixed
