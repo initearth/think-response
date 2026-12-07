@@ -151,15 +151,53 @@ Facade 只委托容器中的 `Response`，`@method static` 文档块由测试保
 
 ## API
 
+### 公开 API
+
+| 类型 | FQCN |
+| --- | --- |
+| `Response` | `Initearth\ThinkResponse\Response` |
+| `facade\Response` | `Initearth\ThinkResponse\facade\Response` |
+| `JsonResponse` | `Initearth\ThinkResponse\http\JsonResponse` |
+| `Service` | `Initearth\ThinkResponse\Service` |
+| `Formatter` | `Initearth\ThinkResponse\contract\Formatter` |
+| `ArrayFormatter` | `Initearth\ThinkResponse\contract\ArrayFormatter` |
+| `EnumLabeler` | `Initearth\ThinkResponse\contract\EnumLabeler` |
+| `DescribedEnum` | `Initearth\ThinkResponse\contract\DescribedEnum` |
+| `ResponsiveException` | `Initearth\ThinkResponse\contract\ResponsiveException` |
+| `CodePolicy` | `Initearth\ThinkResponse\enums\CodePolicy` |
+| `EnumOutput` | `Initearth\ThinkResponse\enums\EnumOutput` |
+| `ExceptionHandlerPolicy` | `Initearth\ThinkResponse\enums\ExceptionHandlerPolicy` |
+| `ExceptionJsonMode` | `Initearth\ThinkResponse\enums\ExceptionJsonMode` |
+| `ResponseIntent` | `Initearth\ThinkResponse\enums\ResponseIntent` |
+| `ResponseStatus` | `Initearth\ThinkResponse\enums\ResponseStatus` |
+| `ResponseCode` | `Initearth\ThinkResponse\enums\ResponseCode` |
+| `Code` | `Initearth\ThinkResponse\value\Code` |
+| `ResponseConfig` | `Initearth\ThinkResponse\value\ResponseConfig` |
+| `DefaultConfig` | `Initearth\ThinkResponse\value\DefaultConfig` |
+| `ExceptionConfig` | `Initearth\ThinkResponse\value\ExceptionConfig` |
+| `ExceptionMapping` | `Initearth\ThinkResponse\value\ExceptionMapping` |
+| `ExceptionContext` | `Initearth\ThinkResponse\value\ExceptionContext` |
+| `ResponseException` | `Initearth\ThinkResponse\exception\ResponseException` |
+| `Handle` | `Initearth\ThinkResponse\exception\Handle` |
+
+### 方法签名
+
 四个意图方法参数顺序一致：`(mixed $payload, string $message, BackedEnum|int $code, array $headers, array $options)`。`html()` 为模板入口：`(string $template, array $vars, BackedEnum|int $code, array $headers, array $options)`，通过 `think-view` 渲染 `text/html` 响应，不套用五字段结构；`$template` 留空时渲染内置默认模板。
 
 ```php
+public function __construct(
+    public private(set) Formatter $formatter,
+    private readonly ResponseFactory $responses,
+    private readonly ResponseConfig $config
+);
 public function success(mixed $data = null, string $message = '', BackedEnum|int $code = 200, array $headers = [], array $options = []): JsonResponse;
 public function redirect(mixed $data = null, string $message = '', BackedEnum|int $code = 302, array $headers = [], array $options = []): JsonResponse;
 public function error(mixed $errors = null, string $message = '', BackedEnum|int $code = 400, array $headers = [], array $options = []): JsonResponse;
 public function fail(mixed $errors = null, string $message = '', BackedEnum|int $code = 500, array $headers = [], array $options = []): JsonResponse;
-public function html(string $template = '', array<string, mixed> $vars = [], BackedEnum|int $code = 200, array<string, mixed> $headers = [], array<string, mixed> $options = []): ViewResponse;
+public function html(string $template = '', array<string, mixed> $vars = [], BackedEnum|int $code = 200, array<string, mixed> $headers = [], array<string, mixed> $options = []): View;
 ```
+
+签名按类型短名书写：`Formatter` 指 `Initearth\ThinkResponse\contract\Formatter`，`ResponseFactory` 指 `Initearth\ThinkResponse\support\formatting\ResponseFactory`，`ResponseConfig` 指 `Initearth\ThinkResponse\value\ResponseConfig`，`JsonResponse` 指 `Initearth\ThinkResponse\http\JsonResponse`，`View` 指 `think\response\View`。完整签名见 [文档站 · API 参考](https://initearth.github.io/think-response/api/)。
 
 ```php
 $this->response->success(User::select(), '获取成功', 200000);

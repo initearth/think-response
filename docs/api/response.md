@@ -10,13 +10,15 @@ description: Response 服务的公开方法、参数与返回类型。
 
 ```php
 public function __construct(
-    public private(set) FormatterContract $formatter,
+    public private(set) Formatter $formatter,
     private readonly ResponseFactory $responses,
     private readonly ResponseConfig $config
 )
 ```
 
 服务由容器自动解析。手动构造时建议通过 `ResponseFactory` 与 `ResponseConfig` 完成，避免直接 new。
+
+`Formatter` 指 `Initearth\ThinkResponse\contract\Formatter`，`ResponseFactory` 指 `Initearth\ThinkResponse\support\formatting\ResponseFactory`。
 
 ## 意图方法
 
@@ -65,10 +67,21 @@ public function html(
     BackedEnum|int $code = 200,
     array $headers = [],
     array $options = []
-): ViewResponse;
+): View;
 ```
 
 返回 `think\response\View`，不套用五字段结构。`$template` 留空时渲染包内置模板。
+
+## JsonResponse
+
+`Initearth\ThinkResponse\http\JsonResponse` 是四个意图方法的返回类型：
+
+```php
+public function __construct(Cookie $cookie, array $payload, int $code = 200);
+public function getContent(): string;
+```
+
+`Cookie` 指 `think\Cookie`。
 
 ## 状态码与响应体
 

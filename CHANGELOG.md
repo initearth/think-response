@@ -13,11 +13,20 @@
 - `tools/validate-version.php`：版本号格式校验入口，供发版工具复用。
 - CI 门禁：PR 必须补充 `CHANGELOG.md` 的 `Unreleased` 条目（或打 `skip-changelog` 标签），并新增 `changelog:check` 校验步骤。
 - 新增 `Initearth\ThinkResponse\support\NullEnumLabeler`：枚举文案服务不可用时的降级适配器，恒返回 `null`，让响应链路回落到内置 HTTP 状态码描述与 `default_message` 兜底。
+- 新增 `tools/public-api.php`：公开类型清单，列出对外稳定契约的 24 个类型、文档位置与说明。
+- 新增 `tools/check-public-api.php`：README 与文档站「公开类型」表必须与清单一致，支持 `--sync` 自动改写。
+- 新增 `tools/check-api-docs.php`：API 文档中的公开方法签名必须与代码一致，拦截签名漂移、默认值漂移、缺失签名、未知枚举成员与公开常量缺失。
+- 新增 `tests/core/ExamplesTest.php`：`examples/` 目录示例烟测，覆盖语法校验、分类完备性，以及枚举、异常、配置、语言包、控制器与自定义格式化器的可执行断言。
 
 ### Changed
 
 - 配置校验更严格：`think_response` 顶层出现数字键等非字符串键时抛出 `ResponseException`，此前会被静默丢弃。
 - 移除 `Service::register()` 中无效的 `bind(Response::class, Response::class)`：容器在 abstract 与 concrete 相同时本就跳过绑定，该调用不产生任何效果。
+- `composer check` 聚合门禁新增 `public-api:check` 与 `api:check` 两步；CI 同步新增「Public API check」与「API docs check」两个步骤。
+- `docs/api/types.md` 补齐枚举与值对象的公开方法签名，`docs/api/response.md` 补 `JsonResponse` 签名，`docs/api/exception.md` 补 `Handle::__construct()` 与 `render()` 返回类型。
+- README 新增「公开 API」类型表与构造函数签名；签名统一按类型短名书写，并注明短名对应的完整类名。
+- PHPStan 分析范围新增 `examples/` 目录：示例代码同样受 level 9 与 strict-rules 约束。
+- `examples/controller/UserController.php` 的三个意图方法补齐返回类型；`examples/exception/BusinessException.php` 的 `responseMessage()` 收窄为 `string`。
 
 ### Fixed
 

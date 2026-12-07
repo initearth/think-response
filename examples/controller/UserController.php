@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace app\controller;
 
 use app\enum\BizCode;
+use Initearth\ThinkResponse\http\JsonResponse;
 use Initearth\ThinkResponse\Response;
+use think\response\View as ViewResponse;
 
 final class UserController
 {
@@ -13,7 +15,7 @@ final class UserController
     {
     }
 
-    public function index()
+    public function index(): JsonResponse
     {
         return $this->response->success(
             ['id' => 1, 'name' => 'Alice'],
@@ -22,7 +24,7 @@ final class UserController
         );
     }
 
-    public function show()
+    public function show(): JsonResponse
     {
         return $this->response->error(
             ['token' => ['登录状态已失效']],
@@ -31,7 +33,7 @@ final class UserController
         );
     }
 
-    public function html()
+    public function html(): ViewResponse
     {
         return $this->response->html(
             '',

@@ -67,7 +67,9 @@
     "check": [
       "@composer validate --strict",
       "@changelog:check",
+      "@public-api:check",
       "@test",
+      "@api:check",
       "@analyse",
       "@cs-check"
     ],
@@ -77,6 +79,9 @@
     "cs-fix": "php-cs-fixer fix",
     "changelog:sync": "php tools/sync-changelog.php",
     "changelog:check": "php tools/sync-changelog.php --check",
-    "changelog:release": "php tools/release-changelog.php"
+    "changelog:release": "php tools/release-changelog.php",
+    "public-api:sync": "php tools/check-public-api.php --sync",
+    "public-api:check": "php tools/check-public-api.php",
+    "api:check": "php tools/check-api-docs.php"
   }
 }

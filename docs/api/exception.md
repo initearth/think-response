@@ -28,8 +28,11 @@ throw new ResponseException('Invalid response config.');
 `Initearth\ThinkResponse\exception\Handle` 继承 `think\exception\Handle`，仅在 `exception.enable => true` 且接管策略允许时接管默认处理器；策略语义见 [Service · 异常处理](./service.md#异常处理)。
 
 ```php
-public function render($request, Throwable $e): ThinkResponse;
+public function __construct(App $app, ResponseConfig $config, Response $response);
+public function render($request, Throwable $e): Response;
 ```
+
+`App` 指 `think\App`，构造函数中的 `Response` 指 `Initearth\ThinkResponse\Response`；`render()` 的返回类型 `Response` 指框架基类 `think\Response`。
 
 处理顺序：
 
