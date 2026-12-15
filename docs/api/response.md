@@ -58,6 +58,14 @@ public function fail(
 
 四个方法参数顺序一致，返回 `Initearth\ThinkResponse\http\JsonResponse`。`$code` 支持 `int` 与 `int` backed enum；默认 `strict` 策略下与意图不匹配会抛 `ResponseException`。
 
+## 原始数据
+
+```php
+public function json(mixed $data = null, BackedEnum|int $code = 200, array $headers = [], array $options = []): JsonResponse;
+```
+
+直接把 `$data` 编码为 JSON 响应体，不经过 `Formatter`，因此没有 `status`、`code`、`message`、`data`、`error` 五字段。`$code` 与 HTML 入口一致：支持 `int` 与 `int` backed enum，6 位业务码取其 HTTP 状态部分，默认 `strict` 策略下非法码会抛 `ResponseException`。适用于第三方回调等必须使用原始负载的场景。
+
 ## HTML 模板
 
 ```php
@@ -74,10 +82,10 @@ public function html(
 
 ## JsonResponse
 
-`Initearth\ThinkResponse\http\JsonResponse` 是四个意图方法的返回类型：
+`Initearth\ThinkResponse\http\JsonResponse` 是四个意图方法与 `json()` 的返回类型：
 
 ```php
-public function __construct(Cookie $cookie, array $payload, int $code = 200);
+public function __construct(Cookie $cookie, mixed $payload, int $code = 200);
 public function getContent(): string;
 ```
 

@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- 新增 `Response::json()` 原始数据入口：跳过 `Formatter` 直接编码 `$data`，供第三方回调等需要原始 JSON 负载的场景使用；`JsonResponse` 的负载类型放宽为 `mixed`。
+
 ## [9.0.0] - 2026-12-07
 
 ### Added

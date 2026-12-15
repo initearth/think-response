@@ -38,6 +38,30 @@ final class ResponseTest extends TestCase
         self::assertSame([], $payload['data']);
     }
 
+    public function testJsonReturnsRawPayloadWithoutEnvelope(): void
+    {
+        $payload = ['ticket' => 'wx123', 'nested' => ['ok' => true]];
+        $response = api_response()->json($payload, 201, ['X-Source' => 'raw']);
+
+        self::assertSame(201, $response->getCode());
+        self::assertSame('raw', $response->getHeader('X-Source'));
+        self::assertSame($payload, json_decode($response->getContent(), true));
+    }
+
+    public function testJsonEncodesScalarPayload(): void
+    {
+        $response = api_response()->json('pong');
+
+        self::assertSame('"pong"', $response->getContent());
+    }
+
+    public function testJsonUsesHttpStatusFromBusinessCode(): void
+    {
+        $response = api_response()->json(['missing' => true], 404001);
+
+        self::assertSame(404, $response->getCode());
+    }
+
     public function testBackedEnumCodeIsAccepted(): void
     {
         $response = api_response()->success(null, '', TestResponseCode::LoginSuccess);

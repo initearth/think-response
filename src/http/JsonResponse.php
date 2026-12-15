@@ -9,10 +9,7 @@ use think\response\Json;
 
 final class JsonResponse extends Json
 {
-    /**
-     * @param array<string, mixed> $payload
-     */
-    public function __construct(Cookie $cookie, array $payload, int $code = 200)
+    public function __construct(Cookie $cookie, mixed $payload, int $code = 200)
     {
         parent::__construct($cookie, $payload, $code);
     }

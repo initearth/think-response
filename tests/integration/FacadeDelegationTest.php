@@ -70,16 +70,33 @@ final class FacadeDelegationTest extends TestCase
 
                 return create_html_response();
             }
+
+            /**
+             * @param array<string, mixed> $headers
+             * @param array<string, mixed> $options
+             */
+            public function json(
+                mixed $data = null,
+                BackedEnum|int $code = 200,
+                array $headers = [],
+                array $options = []
+            ): JsonResponse {
+                $this->calls[] = ['json', $data, $code, $headers, $options];
+
+                return create_json_response();
+            }
         };
 
         Container::getInstance()->instance(Response::class, $service);
 
         ResponseFacade::success(['id' => 1], 'created', 201);
         ResponseFacade::fail(['boom'], 'failed');
+        ResponseFacade::json(['raw' => 1], 202, ['X-Raw' => '1']);
         ResponseFacade::html('notice', ['message' => 'delegated'], 202);
 
         self::assertSame(['success', ['id' => 1], 'created', 201, [], []], $service->calls[0]);
         self::assertSame(['fail', ['boom'], 'failed', 500, [], []], $service->calls[1]);
-        self::assertSame(['html', 'notice', ['message' => 'delegated'], 202, [], []], $service->calls[2]);
+        self::assertSame(['json', ['raw' => 1], 202, ['X-Raw' => '1'], []], $service->calls[2]);
+        self::assertSame(['html', 'notice', ['message' => 'delegated'], 202, [], []], $service->calls[3]);
     }
 }

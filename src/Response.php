@@ -125,6 +125,26 @@ final class Response
     }
 
     /**
+     * 返回未经格式化器包装的原始 JSON 数据，供第三方回调等特殊场景使用。
+     *
+     * @param array<string, mixed> $headers
+     * @param array<string, mixed> $options
+     */
+    public function json(
+        mixed $data = null,
+        BackedEnum|int $code = HttpStatusCode::OK->value,
+        array $headers = [],
+        array $options = []
+    ): JsonResponse {
+        return $this->responses->createRaw(
+            $data,
+            Code::parse($code, $this->config->codePolicy),
+            $headers,
+            $options
+        );
+    }
+
+    /**
      * @param array<string, mixed> $headers
      * @param array<string, mixed> $options
      */

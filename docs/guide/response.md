@@ -1,5 +1,5 @@
 ---
-description: 统一响应结构的五个字段、四个意图入口与状态码语义。
+description: 统一响应结构的五个字段、四个意图入口、原始数据入口与状态码语义。
 ---
 
 # 响应结构
@@ -45,6 +45,21 @@ $this->response->redirect(['url' => '/users/1'], '已迁移', 302, ['Location' =
 $this->response->error(['email' => ['邮箱格式不正确']], '验证失败', 422001);
 $this->response->fail(null, '删除失败', 500001);
 ```
+
+## 原始数据入口
+
+第三方回调等场景要求响应体就是原始负载，此时用 `json()`，不经过 `Formatter`，不套用五字段结构：
+
+```php
+public function json(mixed $data = null, BackedEnum|int $code = 200, array $headers = [], array $options = []): JsonResponse;
+```
+
+```php
+$this->response->json(['ticket' => 'wx123']);          // {"ticket":"wx123"}
+$this->response->json(['ok' => true], 202, ['X-Sign' => 'abc']);
+```
+
+`$code` 只决定 HTTP 状态，规则与 `html()` 相同：支持 3 位状态码、6 位业务码与 `int` backed enum，默认 `strict` 策略下非法码会抛 `ResponseException`。
 
 ## HTML 模板入口
 

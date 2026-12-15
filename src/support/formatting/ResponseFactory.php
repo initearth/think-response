@@ -38,6 +38,17 @@ final class ResponseFactory
     }
 
     /**
+     * @param array<string, mixed> $headers
+     * @param array<string, mixed> $options
+     */
+    public function createRaw(mixed $payload, Code $code, array $headers, array $options): JsonResponse
+    {
+        $response = new JsonResponse($this->cookie(), $payload, $code->httpStatus);
+
+        return $response->header($headers)->options($options);
+    }
+
+    /**
      * @param array<string, mixed> $vars
      * @param array<string, mixed> $headers
      * @param array<string, mixed> $options
