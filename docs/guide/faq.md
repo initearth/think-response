@@ -38,9 +38,9 @@ description: 安装、配置、异常、模板与常驻进程相关的常见问�
 
 ## 模板
 
-**Q：`html()` 提示模板不存在？**
+**Q：跳转页提示模板不存在？**
 
-相对模板从 `template_path` 解析，留空时从包内 `resources` 解析；传绝对路径可绕过该规则。模板文件需保持 `.html` 后缀。
+宿主可在 `template_path` 目录放 `dispatch_jump.html` 覆盖内置模板；未找到时回退到包内 `src/tpl/dispatch_jump.html`。模板文件需保持 `.html` 后缀。
 
 **Q：宿主 `config/view.php` 的视图配置还生效吗？**
 

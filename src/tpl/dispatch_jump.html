@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{$msg|default="提示"}</title>
+</head>
+<body>
+    <h1>{$msg|default="提示"}</h1>
+    {if $hint}<p>{$hint}</p>{/if}
+    <script>
+    (function () {
+        var config = {$jump|raw};
+        if (config.wait > 0) {
+            window.setTimeout(function () {
+                if (config.back) {
+                    window.history.back();
+                } else if (config.url !== '') {
+                    window.location.href = config.url;
+                }
+            }, config.wait * 1000);
+        }
+    }());
+    </script>
+</body>
+</html>

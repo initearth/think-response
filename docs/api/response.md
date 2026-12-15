@@ -66,19 +66,16 @@ public function json(mixed $data = null, BackedEnum|int $code = 200, array $head
 
 直接把 `$data` 编码为 JSON 响应体，不经过 `Formatter`，因此没有 `status`、`code`、`message`、`data`、`error` 五字段。`$code` 与 HTML 入口一致：支持 `int` 与 `int` backed enum，6 位业务码取其 HTTP 状态部分，默认 `strict` 策略下非法码会抛 `ResponseException`。适用于第三方回调等必须使用原始负载的场景。
 
-## HTML 模板
+## 跳转页入口
 
 ```php
-public function html(
-    string $template = '',
-    array $vars = [],
-    BackedEnum|int $code = 200,
-    array $headers = [],
-    array $options = []
-): View;
+public function jumpSuccess(string $message = '操作成功', ?string $url = null, int $wait = 3, array $headers = [], array $options = []): View;
+public function jumpError(string $message = '操作失败', ?string $url = null, int $wait = 3, array $headers = [], array $options = []): View;
 ```
 
-返回 `think\response\View`，不套用五字段结构。`$template` 留空时渲染包内置模板。
+返回 `think\response\View`，渲染内置 `src/tpl/dispatch_jump.html`（宿主配置了 `template_path` 且该目录存在 `dispatch_jump.html` 时优先使用宿主模板）。模板变量为 `code`（1 成功 / 0 失败）、`msg`、`url`、`wait`、`back`、`hint` 与 `jump`。
+
+`$url` 为 `null` 时：成功入口优先使用同源 `Referer`，无可用 `Referer` 则不跳转；失败入口不跳转并调用 `history.back()`。`$url` 传空字符串表示只显示提示。`$wait` 小于 0 时按 0 处理。危险协议、协议相对地址、控制字符会被过滤为“不跳转”；同源 `Referer` 还要求协议、主机与端口一致。
 
 ## JsonResponse
 

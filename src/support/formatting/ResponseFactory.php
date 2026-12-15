@@ -11,6 +11,7 @@ use Initearth\ThinkResponse\value\Code;
 use Initearth\ThinkResponse\value\ResponseConfig;
 use think\App;
 use think\Cookie;
+use think\Request;
 use think\response\View as ViewResponse;
 
 final class ResponseFactory
@@ -63,11 +64,53 @@ final class ResponseFactory
         $response = new ViewResponse(
             $this->cookie(),
             $this->view(),
-            $template === '' ? $this->defaultTemplate() : $template,
+            $template,
             $code
         );
 
         return $response->assign($vars)->header($headers)->options($options);
+    }
+
+    /**
+     * @param array<string, mixed> $headers
+     * @param array<string, mixed> $options
+     */
+    public function createJump(
+        bool $success,
+        string $message,
+        ?string $url,
+        int $wait,
+        array $headers,
+        array $options
+    ): ViewResponse {
+        $target  = $this->jumpTarget($url, $success);
+        $seconds = max(0, $wait);
+        $config  = json_encode([
+            'url'  => $target['url'],
+            'back' => $target['back'],
+            'wait' => $seconds,
+        ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        if ($config === false) {
+            throw new ResponseException('Unable to encode jump configuration.');
+        }
+
+        if ($target['back']) {
+            $hint = $seconds > 0 ? $seconds . ' 秒后返回上一页' : '正在返回上一页';
+        } elseif ($target['url'] !== '') {
+            $hint = $seconds > 0 ? $seconds . ' 秒后自动跳转' : '正在跳转';
+        } else {
+            $hint = '';
+        }
+
+        return $this->createHtml($this->jumpTemplate(), [
+            'code' => $success ? 1 : 0,
+            'msg'  => $message,
+            'url'  => $target['url'],
+            'wait' => $seconds,
+            'back' => $target['back'],
+            'jump' => $config,
+            'hint' => $hint,
+        ], 200, $headers, $options);
     }
 
     /**
@@ -102,17 +145,82 @@ final class ResponseFactory
         return new Cookie($request, $config);
     }
 
+    /**
+     * @return array{url: string, back: bool}
+     */
+    private function jumpTarget(?string $url, bool $success): array
+    {
+        if ($url === null) {
+            return $success
+                ? ['url' => $this->sameOriginReferer(), 'back' => false]
+                : ['url' => '', 'back' => true];
+        }
+
+        $url = trim($url);
+
+        return $url === '' || !self::safeUrl($url)
+            ? ['url' => '', 'back' => false]
+            : ['url' => $url, 'back' => false];
+    }
+
+    private function sameOriginReferer(): string
+    {
+        $request = $this->app['request'];
+        if (!$request instanceof Request) {
+            return '';
+        }
+
+        $referer = $request->header('referer');
+        if (!is_string($referer) || !self::safeUrl($referer)) {
+            return '';
+        }
+
+        $source  = parse_url($referer);
+        $current = parse_url($request->domain());
+        if (!is_array($source) || !is_array($current)) {
+            return '';
+        }
+
+        return strtolower($source['scheme'] ?? '') === strtolower($current['scheme'] ?? '')
+            && strtolower($source['host'] ?? '') === strtolower($current['host'] ?? '')
+            && ($source['port'] ?? null) === ($current['port'] ?? null)
+            ? $referer
+            : '';
+    }
+
+    private static function safeUrl(string $url): bool
+    {
+        if ($url === '' || preg_match('/[\x00-\x1F\x7F]/', $url) === 1) {
+            return false;
+        }
+        if (str_starts_with($url, '//') || str_starts_with($url, '\\')) {
+            return false;
+        }
+        if (preg_match('/^([A-Za-z][A-Za-z0-9+.-]*):/', $url, $matches) === 1) {
+            return in_array(strtolower($matches[1]), ['http', 'https'], true);
+        }
+
+        return true;
+    }
+
+    private function jumpTemplate(): string
+    {
+        if ($this->config->templatePath !== '') {
+            $custom = rtrim($this->config->templatePath, '/\\') . DIRECTORY_SEPARATOR . 'dispatch_jump.html';
+            if (is_file($custom)) {
+                return $custom;
+            }
+        }
+
+        return dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'tpl' . DIRECTORY_SEPARATOR . 'dispatch_jump.html';
+    }
+
     private function templatePath(): string
     {
-        $builtIn = dirname(__DIR__, 3) . DIRECTORY_SEPARATOR . 'resources' . DIRECTORY_SEPARATOR;
+        $builtIn = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'tpl' . DIRECTORY_SEPARATOR;
 
         return $this->config->templatePath === ''
             ? $builtIn
             : rtrim($this->config->templatePath, '/\\') . DIRECTORY_SEPARATOR;
-    }
-
-    private function defaultTemplate(): string
-    {
-        return dirname(__DIR__, 3) . DIRECTORY_SEPARATOR . 'resources' . DIRECTORY_SEPARATOR . 'response.html';
     }
 }

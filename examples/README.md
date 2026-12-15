@@ -9,7 +9,7 @@
 | `BizCode.php` | `app/enum/BizCode.php` | 定义 6 位业务码并实现 `EnhancedEnum` |
 | `lang/zh-cn/enums.php` | `lang/zh-cn/enums.php` | 中文业务码描述语言包 |
 | `lang/en/enums.php` | `lang/en/enums.php` | 英文业务码描述语言包 |
-| `controller/UserController.php` | `app/controller/UserController.php` | 注入 `Response`，演示四种意图与 `html()` |
+| `controller/UserController.php` | `app/controller/UserController.php` | 注入 `Response`，演示四种意图与跳转页入口 |
 | `route/app.php` | `route/app.php` | 注册 `/users`、`/users/show` 与 `/users/html` |
 | `exception/BusinessException.php` | `app/exception/BusinessException.php` | 实现 `ResponsiveException` 的自定义异常 |
 | `support/CustomFormatter.php` | `app/support/CustomFormatter.php` | 自定义 `Formatter` 契约实现 |

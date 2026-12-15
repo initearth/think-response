@@ -59,24 +59,26 @@ $this->response->json(['ticket' => 'wx123']);          // {"ticket":"wx123"}
 $this->response->json(['ok' => true], 202, ['X-Sign' => 'abc']);
 ```
 
-`$code` 只决定 HTTP 状态，规则与 `html()` 相同：支持 3 位状态码、6 位业务码与 `int` backed enum，默认 `strict` 策略下非法码会抛 `ResponseException`。
+`$code` 只决定 HTTP 状态：支持 3 位状态码、6 位业务码与 `int` backed enum，默认 `strict` 策略下非法码会抛 `ResponseException`。
 
-## HTML 模板入口
+## 跳转页入口
 
-`html()` 使用 `think-view` 渲染模板，不套用五字段结构：
+`$this->response->jumpSuccess()` / `jumpError()` 用于传统的页面跳转提示，不是 JSON 结构：
 
 ```php
-public function html(string $template = '', array $vars = [], BackedEnum|int $code = 200, array $headers = [], array $options = []): ViewResponse;
+public function jumpSuccess(string $message = '操作成功', ?string $url = null, int $wait = 3, array $headers = [], array $options = []): ViewResponse;
+public function jumpError(string $message = '操作失败', ?string $url = null, int $wait = 3, array $headers = [], array $options = []): ViewResponse;
 ```
 
 ```php
-$this->response->html('maintenance', ['message' => '维护中'], 503, ['Retry-After' => '3600']);
-$this->response->html('', ['title' => '通知', 'message' => '升级中']);
+$this->response->jumpSuccess('保存成功', '/users/1');
+$this->response->jumpError('操作失败');          // 3 秒后 history.back()
+$this->response->jumpError('操作失败', '', 0);   // 只显示提示
 ```
 
-`$template` 为相对模板名（可省略 `.html` 后缀）时从 `template_path` 解析，留空时使用包内置模板；为绝对路径时直接使用。
+内置模板在 `src/tpl/dispatch_jump.html`；宿主 `template_path` 目录下若存在同名 `dispatch_jump.html` 则优先使用。成功且未传 `$url` 时取同源 `Referer`，失败且未传 `$url` 时返回上一页；显式传 `''` 表示不跳转。非 http/https 协议、协议相对地址与控制字符会被丢弃，`wait` 为 0 时立即执行。
 
-模板渲染会合并宿主 `config/view.php` 的视图配置（视图目录名、模板后缀、模板编译缓存等），只有 `view_path` 由本包决定：配置了 `template_path` 时使用该目录，留空时使用包内置 `resources`，避免宿主 `view_path` 遮蔽内置模板。模板引擎实例在进程内复用，多次渲染不会重复构建。
+方法返回 `ViewResponse`，控制器需要 `return` 该响应；不会像 think-jump 那样抛 `HttpResponseException` 中断后续代码。模板渲染会合并宿主 `config/view.php` 的视图配置（视图目录名、模板后缀、编译缓存等），只有 `view_path` 由本包决定；模板引擎实例在进程内复用，多次渲染不会重复构建。
 
 ## 下一步
 

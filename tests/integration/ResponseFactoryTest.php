@@ -13,14 +13,22 @@ final class ResponseFactoryTest extends TestCase
 {
     public function testTemplateVariablesDoNotLeakAcrossRenders(): void
     {
-        $factory = new ResponseFactory(new App(sys_get_temp_dir()), ResponseConfig::fromArray());
+        $root = $this->tempRoot('response-factory-vars', 'templates');
+        $template = $root . '/templates/notice.html';
+        $this->writeTempFile($template, '<h1>{$message|default="维护中"}</h1>');
 
-        $first  = $factory->createHtml('', ['title' => '第一次', 'message' => '内容一'], 200, [], []);
-        $second = $factory->createHtml('', [], 200, [], []);
+        try {
+            $factory = new ResponseFactory(new App($root), ResponseConfig::fromArray());
 
-        self::assertStringContainsString('第一次', $first->getContent());
-        self::assertStringNotContainsString('第一次', $second->getContent());
-        self::assertStringContainsString('维护中', $second->getContent());
+            $first  = $factory->createHtml($template, ['message' => '内容一'], 200, [], []);
+            $second = $factory->createHtml($template, [], 200, [], []);
+
+            self::assertStringContainsString('内容一', $first->getContent());
+            self::assertStringNotContainsString('内容一', $second->getContent());
+            self::assertStringContainsString('维护中', $second->getContent());
+        } finally {
+            $this->removeTempRoot($root);
+        }
     }
 
     public function testCustomTemplatePathIsUsed(): void

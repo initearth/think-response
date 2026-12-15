@@ -14,7 +14,7 @@ description: think-response 全部配置项、类型、默认值与含义。
 | `ResponseContext` | 请求级 | `enums` | 语言包分组由请求参数 `locale` 或请求头 `X-Response-Locale` 指定 |
 | `code_policy` | `string` | `strict` | `strict` / `coerce` |
 | `enum_output` | `string` | `value` | `value` / `description` / `label_value` |
-| `template_path` | `string` | `''` | `html()` 模板根目录，留空使用包内置 `resources`；宿主 `config/view.php` 的其余视图配置继续生效 |
+| `template_path` | `string` | `''` | 跳转页模板根目录，留空使用包内置 `src/tpl`；宿主 `config/view.php` 的其余视图配置继续生效 |
 | `messages` | `array` | `200` / `500` 中文消息 | 完整业务码对应消息，整块替换包内默认值 |
 | `default_message` | `array` | 成功/错误/失败中文 | 兜底消息，整块替换包内默认值 |
 | `exception.enable` | `bool` | `false` | 是否接管默认异常处理器，需显式开启 |

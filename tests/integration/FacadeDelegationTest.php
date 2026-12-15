@@ -55,18 +55,33 @@ final class FacadeDelegationTest extends TestCase
             }
 
             /**
-             * @param array<string, mixed> $vars
              * @param array<string, mixed> $headers
              * @param array<string, mixed> $options
              */
-            public function html(
-                string $template = '',
-                array $vars = [],
-                BackedEnum|int $code = 200,
+            public function jumpSuccess(
+                string $message = '操作成功',
+                ?string $url = null,
+                int $wait = 3,
                 array $headers = [],
                 array $options = []
             ): ViewResponse {
-                $this->calls[] = ['html', $template, $vars, $code, $headers, $options];
+                $this->calls[] = ['jumpSuccess', $message, $url, $wait, $headers, $options];
+
+                return create_html_response();
+            }
+
+            /**
+             * @param array<string, mixed> $headers
+             * @param array<string, mixed> $options
+             */
+            public function jumpError(
+                string $message = '操作失败',
+                ?string $url = null,
+                int $wait = 3,
+                array $headers = [],
+                array $options = []
+            ): ViewResponse {
+                $this->calls[] = ['jumpError', $message, $url, $wait, $headers, $options];
 
                 return create_html_response();
             }
@@ -92,11 +107,16 @@ final class FacadeDelegationTest extends TestCase
         ResponseFacade::success(['id' => 1], 'created', 201);
         ResponseFacade::fail(['boom'], 'failed');
         ResponseFacade::json(['raw' => 1], 202, ['X-Raw' => '1']);
-        ResponseFacade::html('notice', ['message' => 'delegated'], 202);
+        ResponseFacade::jumpSuccess('已保存', '/ok');
+
+        // create_html_response() 会创建 App 并替换容器实例，需要重新绑定后再调用。
+        Container::getInstance()->instance(Response::class, $service);
+        ResponseFacade::jumpError('失败', '', 0);
 
         self::assertSame(['success', ['id' => 1], 'created', 201, [], []], $service->calls[0]);
         self::assertSame(['fail', ['boom'], 'failed', 500, [], []], $service->calls[1]);
         self::assertSame(['json', ['raw' => 1], 202, ['X-Raw' => '1'], []], $service->calls[2]);
-        self::assertSame(['html', 'notice', ['message' => 'delegated'], 202, [], []], $service->calls[3]);
+        self::assertSame(['jumpSuccess', '已保存', '/ok', 3, [], []], $service->calls[3]);
+        self::assertSame(['jumpError', '失败', '', 0, [], []], $service->calls[4]);
     }
 }

@@ -36,13 +36,18 @@ final class FacadeTest extends TestCase
         ResponseFacade::redirect(['id' => 1], 'moved', 302, ['Location' => '/users/1']);
         ResponseFacade::error(['email' => ['required']], 'invalid', 422);
         ResponseFacade::fail(null, 'failed', 500);
-        ResponseFacade::html('maintenance', ['message' => 'facade'], 201, ['X-Page' => '1']);
+        ResponseFacade::jumpSuccess('已保存', '/users/1');
+
+        // 上一个调用会创建 App 并替换容器实例，需要重新绑定后再调用。
+        Container::getInstance()->instance(Response::class, $this->spy);
+        ResponseFacade::jumpError('失败', '', 0);
 
         self::assertSame(['success', [], 'via facade', 200, [], []], $this->spy->calls[0]);
         self::assertSame(['redirect', ['id' => 1], 'moved', 302, ['Location' => '/users/1'], []], $this->spy->calls[1]);
         self::assertSame(['error', ['email' => ['required']], 'invalid', 422, [], []], $this->spy->calls[2]);
         self::assertSame(['fail', null, 'failed', 500, [], []], $this->spy->calls[3]);
-        self::assertSame(['html', 'maintenance', ['message' => 'facade'], 201, ['X-Page' => '1'], []], $this->spy->calls[4]);
+        self::assertSame(['jumpSuccess', '已保存', '/users/1', 3, [], []], $this->spy->calls[4]);
+        self::assertSame(['jumpError', '失败', '', 0, [], []], $this->spy->calls[5]);
     }
 }
 
@@ -116,18 +121,33 @@ final class ResponseSpy
     }
 
     /**
-     * @param array<string, mixed> $vars
      * @param array<string, mixed> $headers
      * @param array<string, mixed> $options
      */
-    public function html(
-        string $template = '',
-        array $vars = [],
-        BackedEnum|int $code = 200,
+    public function jumpSuccess(
+        string $message = '操作成功',
+        ?string $url = null,
+        int $wait = 3,
         array $headers = [],
         array $options = []
     ): ViewResponse {
-        $this->calls[] = ['html', $template, $vars, $code, $headers, $options];
+        $this->calls[] = ['jumpSuccess', $message, $url, $wait, $headers, $options];
+
+        return create_html_response();
+    }
+
+    /**
+     * @param array<string, mixed> $headers
+     * @param array<string, mixed> $options
+     */
+    public function jumpError(
+        string $message = '操作失败',
+        ?string $url = null,
+        int $wait = 3,
+        array $headers = [],
+        array $options = []
+    ): ViewResponse {
+        $this->calls[] = ['jumpError', $message, $url, $wait, $headers, $options];
 
         return create_html_response();
     }

@@ -183,7 +183,7 @@ final class ExamplesTest extends TestCase
         self::assertSame('登录已过期', $error['message']);
         self::assertSame(['token' => ['登录状态已失效']], $error['error']);
 
-        self::assertStringContainsString('系统升级中', $controller->html()->getContent());
+        self::assertStringContainsString('系统升级中', $controller->notice()->getContent());
     }
 
     public function testExampleCustomFormatterKeepsFiveFieldShape(): void

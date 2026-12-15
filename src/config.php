@@ -17,7 +17,7 @@ return [
     |              value：输出 backing value
     |              description：输出描述文案
     |              label_value：输出 ['label' => 描述, 'value' => backing value]
-    | template_path：html() 模板根目录，留空使用包内置模板目录
+    | template_path：跳转页模板根目录，留空使用包内置 src/tpl 目录
     */
     'enum'          => null,
     'code_policy'   => 'strict',

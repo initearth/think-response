@@ -14,6 +14,11 @@ description: think-response 各版本的变更记录与升级提示。
 ### Added
 
 - 新增 `Response::json()` 原始数据入口：跳过 `Formatter` 直接编码 `$data`，供第三方回调等需要原始 JSON 负载的场景使用；`JsonResponse` 的负载类型放宽为 `mixed`。
+- 新增 `Response::jumpSuccess()` / `Response::jumpError()` 跳转页入口：渲染 `src/tpl/dispatch_jump.html`，支持定时跳转、失败返回上一页、同源 Referer 回退与危险 URL 过滤。
+
+### Removed
+
+- **破坏性**：删除 `Response::html()` 模板入口与内置 `resources/response.html`；模板渲染能力仅保留在 `jumpSuccess()` / `jumpError()` 跳转页中。
 
 ## [9.0.0] - 2026-12-07
 

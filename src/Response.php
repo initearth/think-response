@@ -108,23 +108,6 @@ final class Response
     }
 
     /**
-     * @param array<string, mixed> $vars
-     * @param array<string, mixed> $headers
-     * @param array<string, mixed> $options
-     */
-    public function html(
-        string $template = '',
-        array $vars = [],
-        BackedEnum|int $code = HttpStatusCode::OK->value,
-        array $headers = [],
-        array $options = []
-    ): ViewResponse {
-        $status = Code::parse($code, $this->config->codePolicy)->httpStatus;
-
-        return $this->responses->createHtml($template, $vars, $status, $headers, $options);
-    }
-
-    /**
      * 返回未经格式化器包装的原始 JSON 数据，供第三方回调等特殊场景使用。
      *
      * @param array<string, mixed> $headers
@@ -142,6 +125,38 @@ final class Response
             $headers,
             $options
         );
+    }
+
+    /**
+     * 渲染成功跳转页：默认沿用同源 Referer，$url 传空字符串表示不跳转。
+     *
+     * @param array<string, mixed> $headers
+     * @param array<string, mixed> $options
+     */
+    public function jumpSuccess(
+        string $message = '操作成功',
+        ?string $url = null,
+        int $wait = 3,
+        array $headers = [],
+        array $options = []
+    ): ViewResponse {
+        return $this->responses->createJump(true, $message, $url, $wait, $headers, $options);
+    }
+
+    /**
+     * 渲染失败跳转页：$url 为 null 时页面返回上一页，传空字符串表示不跳转。
+     *
+     * @param array<string, mixed> $headers
+     * @param array<string, mixed> $options
+     */
+    public function jumpError(
+        string $message = '操作失败',
+        ?string $url = null,
+        int $wait = 3,
+        array $headers = [],
+        array $options = []
+    ): ViewResponse {
+        return $this->responses->createJump(false, $message, $url, $wait, $headers, $options);
     }
 
     /**

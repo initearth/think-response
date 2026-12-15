@@ -29,8 +29,8 @@
 ## 特性
 
 - 四个意图入口：`success()`、`redirect()`、`error()`、`fail()`，参数顺序统一
-- `html()` 模板入口：使用 `think-view` 渲染模板，合并宿主视图配置，留空使用内置默认模板，不套用 JSON 响应结构
 - `json()` 原始入口：直接编码原始数据，不套用五字段结构，供第三方回调等特殊场景使用
+- `jumpSuccess()` / `jumpError()` 跳转页入口：渲染成功/失败提示页，自动跳转或返回上一页
 - 固定五字段响应：`status`、`code`、`message`、`data`、`error`
 - 3 位 HTTP 状态码与 6 位业务码，业务码前三位决定 HTTP 状态
 - 内置基础业务码 `ResponseCode`：19 个常用码值与中文文案，开箱即用
@@ -54,7 +54,7 @@
 
 `initearth/think-enums` 使用稳定 tag 约束，不锁定提交哈希；不提交 `composer.lock`，CI 使用 `composer update` 解析满足约束的最新稳定版本。
 
-`html()` 使用 `topthink/think-view` 的 `think` 模板驱动；未配置 `template_path` 时，相对模板与内置默认模板都从本包的 `resources` 目录解析。
+`jumpSuccess()` / `jumpError()` 使用 `topthink/think-view` 的 `think` 模板驱动；未配置 `template_path` 时使用包内置 `src/tpl/dispatch_jump.html`。
 
 ## 安装
 
@@ -86,7 +86,7 @@ php think response:config
 | 全局中间件 | 不注册 | 本包不提供全局中间件；如需拦截请在宿主 `middleware.php` 中手动挂载 |
 | 事件监听 | 不注册 | 只注册服务，不监听宿主业务事件 |
 | 注解扫描 | 不注册 | 本包不使用注解 |
-| HTML 模板 | 可用 | `html()` 使用内置 `resources/response.html`，可通过 `template_path` 覆盖 |
+| 跳转页模板 | 可用 | `jumpSuccess()` / `jumpError()` 使用内置 `src/tpl/dispatch_jump.html`，可通过 `template_path` 覆盖 |
 
 异常响应开启前，宿主项目原有的 `think\exception\Handle` 不会被替换；开启后请确认 `json_mode` 与 `map` 规则符合预期。
 
@@ -183,7 +183,7 @@ Facade 只委托容器中的 `Response`，`@method static` 文档块由测试保
 
 ### 方法签名
 
-四个意图方法参数顺序一致：`(mixed $payload, string $message, BackedEnum|int $code, array $headers, array $options)`。`html()` 为模板入口：`(string $template, array $vars, BackedEnum|int $code, array $headers, array $options)`，通过 `think-view` 渲染 `text/html` 响应，不套用五字段结构；`$template` 留空时渲染内置默认模板。`json()` 为原始数据入口：`(mixed $data, BackedEnum|int $code, array $headers, array $options)`，不做格式化，直接把 `$data` 编码为 JSON 响应体，同样不套用五字段结构。
+四个意图方法参数顺序一致：`(mixed $payload, string $message, BackedEnum|int $code, array $headers, array $options)`。`json()` 为原始数据入口：`(mixed $data, BackedEnum|int $code, array $headers, array $options)`，不做格式化，直接把 `$data` 编码为 JSON 响应体，同样不套用五字段结构。`jumpSuccess()` / `jumpError()` 为跳转页入口：`(string $message, ?string $url, int $wait, array $headers, array $options)`，渲染内置 `src/tpl/dispatch_jump.html`；`$url` 为 `null` 时成功沿用同源 Referer、失败返回上一页，传空字符串表示不跳转。
 
 ```php
 public function __construct(
@@ -195,8 +195,9 @@ public function success(mixed $data = null, string $message = '', BackedEnum|int
 public function redirect(mixed $data = null, string $message = '', BackedEnum|int $code = 302, array $headers = [], array $options = []): JsonResponse;
 public function error(mixed $errors = null, string $message = '', BackedEnum|int $code = 400, array $headers = [], array $options = []): JsonResponse;
 public function fail(mixed $errors = null, string $message = '', BackedEnum|int $code = 500, array $headers = [], array $options = []): JsonResponse;
-public function html(string $template = '', array<string, mixed> $vars = [], BackedEnum|int $code = 200, array<string, mixed> $headers = [], array<string, mixed> $options = []): View;
 public function json(mixed $data = null, BackedEnum|int $code = 200, array $headers = [], array $options = []): JsonResponse;
+public function jumpSuccess(string $message = '操作成功', ?string $url = null, int $wait = 3, array $headers = [], array $options = []): View;
+public function jumpError(string $message = '操作失败', ?string $url = null, int $wait = 3, array $headers = [], array $options = []): View;
 ```
 
 签名按类型短名书写：`Formatter` 指 `Initearth\ThinkResponse\contract\Formatter`，`ResponseFactory` 指 `Initearth\ThinkResponse\support\formatting\ResponseFactory`，`ResponseConfig` 指 `Initearth\ThinkResponse\value\ResponseConfig`，`JsonResponse` 指 `Initearth\ThinkResponse\http\JsonResponse`，`View` 指 `think\response\View`。完整签名见 [文档站 · API 参考](https://initearth.github.io/think-response/api/)。
@@ -206,12 +207,13 @@ $this->response->success(User::select(), '获取成功', 200000);
 $this->response->redirect(['url' => '/users/1'], '已迁移', 302, ['Location' => '/users/1']);
 $this->response->error(['email' => ['邮箱格式不正确']], '验证失败', 422001);
 $this->response->fail(null, '删除失败', 500001);
-$this->response->html('maintenance', ['message' => '维护中'], 503, ['Retry-After' => '3600']);
-$this->response->html('', ['title' => '通知', 'message' => '升级中']);
 $this->response->json(['ticket' => 'wx123']); // 响应体即 {"ticket":"wx123"}
+$this->response->jumpSuccess('保存成功', '/users/1');
+$this->response->jumpError('操作失败'); // 3 秒后返回上一页
+$this->response->jumpError('操作失败', '', 0); // 只显示提示，不跳转
 ```
 
-`$template` 为相对模板名（可省略 `.html` 后缀）时从 `template_path` 解析，为绝对路径时直接使用。模板渲染会合并宿主 `config/view.php` 的视图配置，只有 `view_path` 由本包决定；模板引擎实例在进程内复用。`html()` 的 `code` 同样支持 `BackedEnum` 与业务码（取 HTTP 状态部分），默认 `strict` 策略下非法码会抛出包异常 `ResponseException`（兼容 `InvalidArgumentException` 捕获）；需要旧的归一化行为时显式配置 `'code_policy' => 'coerce'`。
+跳转页渲染会合并宿主 `config/view.php` 的视图配置，只有 `view_path` 由本包决定；模板引擎实例在进程内复用。`template_path` 目录下存在 `dispatch_jump.html` 时优先使用宿主模板，否则使用包内置模板。
 
 ## 业务码
 
@@ -254,7 +256,7 @@ $this->response->fail(null, '', ResponseCode::SERVER_ERROR);
 | `ResponseContext` | 请求级 | `enums` | 语言包分组由请求参数 `locale` 或请求头 `X-Response-Locale` 指定 |
 | `code_policy` | `string` | `strict` | `strict` / `coerce` |
 | `enum_output` | `string` | `value` | `value` / `description` / `label_value` |
-| `template_path` | `string` | `''` | `html()` 模板根目录，留空使用包内置 `resources` |
+| `template_path` | `string` | `''` | 跳转页模板根目录，留空使用包内置 `src/tpl` |
 | `messages` | `array` | `200` / `500` 中文消息 | 完整业务码对应消息，整块替换包内默认值 |
 | `default_message` | `array` | 成功/错误/失败中文 | 兜底消息，整块替换包内默认值 |
 | `exception.enable` | `bool` | `false` | 是否接管默认异常处理器，需显式开启 |
@@ -271,7 +273,7 @@ $this->response->fail(null, '', ResponseCode::SERVER_ERROR);
 
 ## 常见问题
 
-摘要与排查思路见 [文档站 · 常见问题](https://initearth.github.io/think-response/guide/faq)，涵盖异常响应未生效、配置发布、`html()` 模板路径、替换实现、TP8.1 对象参数等场景。
+摘要与排查思路见 [文档站 · 常见问题](https://initearth.github.io/think-response/guide/faq)，涵盖异常响应未生效、配置发布、跳转页模板路径、替换实现、TP8.1 对象参数等场景。
 ## 开发
 
 ```bash

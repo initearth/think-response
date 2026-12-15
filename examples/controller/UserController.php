@@ -33,12 +33,8 @@ final class UserController
         );
     }
 
-    public function html(): ViewResponse
+    public function notice(): ViewResponse
     {
-        return $this->response->html(
-            '',
-            ['title' => '服务通知', 'message' => '系统升级中，请稍后再试。'],
-            503
-        );
+        return $this->response->jumpError('系统升级中，请稍后再试。', '', 0);
     }
 }

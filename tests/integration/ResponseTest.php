@@ -4,7 +4,12 @@ declare(strict_types=1);
 
 namespace tests\integration;
 
+use Initearth\ThinkResponse\Response;
+use Initearth\ThinkResponse\support\formatting\ResponseFactory;
+use Initearth\ThinkResponse\value\ResponseConfig;
 use tests\TestCase;
+use think\App;
+use think\Request;
 use think\response\View as ViewResponse;
 
 final class ResponseTest extends TestCase
@@ -62,6 +67,53 @@ final class ResponseTest extends TestCase
         self::assertSame(404, $response->getCode());
     }
 
+    public function testJumpSuccessRendersRedirectPage(): void
+    {
+        $response = api_response()->jumpSuccess('保存成功', '/users/1', 5);
+
+        self::assertInstanceOf(ViewResponse::class, $response);
+        self::assertSame(200, $response->getCode());
+
+        $content = $response->getContent();
+        self::assertStringContainsString('保存成功', $content);
+        self::assertStringContainsString('5 秒后自动跳转', $content);
+        self::assertStringContainsString('window.location.href = config.url', $content);
+        self::assertStringContainsString('"url":"/users/1"', $content);
+        self::assertStringContainsString('"back":false', $content);
+    }
+
+    public function testJumpErrorWithoutUrlGoesBack(): void
+    {
+        $content = api_response()->jumpError('操作失败')->getContent();
+
+        self::assertStringContainsString('操作失败', $content);
+        self::assertStringContainsString('3 秒后返回上一页', $content);
+        self::assertStringContainsString('window.history.back()', $content);
+        self::assertStringContainsString('"back":true', $content);
+    }
+
+    public function testJumpRejectsDangerousUrl(): void
+    {
+        $content = api_response()->jumpSuccess('提示', "javascript:alert('x')")->getContent();
+
+        self::assertStringNotContainsString('javascript:', $content);
+        self::assertStringContainsString('"url":""', $content);
+    }
+
+    public function testJumpSuccessFallsBackToSameOriginReferer(): void
+    {
+        $app = new App(sys_get_temp_dir());
+        $app->instance('request', (new Request())
+            ->withHeader(['Referer' => 'http://example.com/prev'])
+            ->withServer(['HTTP_HOST' => 'example.com']));
+
+        $config = ResponseConfig::fromArray();
+        $response = new Response(make_formatter(), new ResponseFactory($app, $config), $config);
+        $content = $response->jumpSuccess('返回')->getContent();
+
+        self::assertStringContainsString('"url":"http://example.com/prev"', $content);
+    }
+
     public function testBackedEnumCodeIsAccepted(): void
     {
         $response = api_response()->success(null, '', TestResponseCode::LoginSuccess);
@@ -79,46 +131,6 @@ final class ResponseTest extends TestCase
         self::assertSame(204, $response->getCode());
     }
 
-    public function testHtmlRendersTemplateFromConfiguredPath(): void
-    {
-        $directory = $this->tempRoot('response', 'templates');
-        $template  = $directory . '/templates/maintenance.html';
-        $this->writeTempFile($template, '<h1>{$message}</h1>');
-
-        try {
-            $response = api_response(['template_path' => $directory . '/templates'])->html(
-                'maintenance',
-                ['message' => '维护中'],
-                503,
-                ['X-Page' => '1']
-            );
-
-            self::assertInstanceOf(ViewResponse::class, $response);
-            self::assertSame(503, $response->getCode());
-            self::assertSame('<h1>维护中</h1>', trim($response->getContent()));
-            self::assertSame('text/html; charset=utf-8', $response->getHeader('Content-Type'));
-            self::assertSame('1', $response->getHeader('X-Page'));
-        } finally {
-            $this->removeTempRoot($directory);
-        }
-    }
-
-    public function testHtmlUsesBuiltInDefaultTemplate(): void
-    {
-        $response = api_response()->html('', ['title' => '通知', 'message' => '升级中']);
-
-        self::assertSame(200, $response->getCode());
-        self::assertStringContainsString('<title>通知</title>', $response->getContent());
-        self::assertStringContainsString('<h1>升级中</h1>', $response->getContent());
-    }
-
-    public function testHtmlAcceptsBackedEnumCode(): void
-    {
-        $response = api_response()->html('', [], TestResponseCode::LoginSuccess);
-
-        self::assertSame(200, $response->getCode());
-        self::assertStringContainsString('维护中', $response->getContent());
-    }
 }
 
 enum TestResponseCode: int
