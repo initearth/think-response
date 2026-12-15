@@ -5,6 +5,7 @@
 /.idea/
 /.vscode/
 /.php-cs-fixer.cache
+/.codeartsdoer/
 
 node_modules/
 /build/
